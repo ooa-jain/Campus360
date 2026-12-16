@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Failed, Head, Loading, Stats } from '../components/common'
 import { Flood, Reveal, Roll } from '../components/Motion'
 import { api, useMeta } from '../lib/api'
+import { DownloadApp } from '../components/DownloadApp'
 import { file } from '../lib/file'
 
 const tracks = [
@@ -58,6 +59,7 @@ export default function Home() {
           <Link className="btn" to="/student">Open student portal <ArrowRight size={17} /></Link>
           <Link className="btn sun" to="/how-it-works"><CirclePlay size={18} /> Watch how it works</Link>
           <Link className="btn ghost" to="/faculty">Faculty desk</Link>
+          <DownloadApp className="btn navy" />
         </div>
       </header>
 

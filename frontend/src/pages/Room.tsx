@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Failed, Loading } from '../components/common'
 import { Bellbox, useSignOut } from '../components/Layout'
+import { SideMenu } from '../components/SideMenu'
 import { api, useCourses, useMe, useMeta, useRegister, useRequests, useShelf, type Req, type User } from '../lib/api'
 import { makeBooks, matches, plain, type Book, type Kind } from '../lib/books'
 import { createShelf } from '../lib/shelf'
@@ -199,7 +200,8 @@ function Shelves({ me, books, requests }: { me: User; books: Book[]; requests: R
               </Popover.Content>
             </Popover.Portal>
           </Popover.Root>
-          <button className="pill round" onClick={signOut} aria-label="Sign out"><LogOut size={17} /></button>
+          <button className="pill round max-md:hidden!" onClick={signOut} aria-label="Sign out"><LogOut size={17} /></button>
+          <SideMenu />
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+import mimetypes
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -48,9 +49,14 @@ DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if DIST.exists():
     app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
 
-    for folder in ("media", "art"):
+    mimetypes.add_type("application/manifest+json", ".webmanifest")
+    for folder in ("media", "art", "icons"):
         if (DIST / folder).exists():
             app.mount(f"/{folder}", StaticFiles(directory=DIST / folder), name=folder)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        return FileResponse(DIST / "favicon.ico")
 
     @app.get("/{path:path}", include_in_schema=False)
     def website(path: str):

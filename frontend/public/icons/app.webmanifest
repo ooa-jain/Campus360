@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Campus360 · JAIN CMS",
+  "short_name": "Campus360",
+  "description": "Plan, track and prove learning while you represent the university.",
+  "start_url": "/room",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f2ec",
+  "theme_color": "#121c3b",
+  "icons": [
+    { "src": "/icons/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/app-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/app-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

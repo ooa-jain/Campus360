@@ -12,3 +12,6 @@ video/away-game/stills/
 # Trial pictures
 art/tries/
 art/comfy.log
+
+# Sign-in details. Never upload these
+logins.txt
