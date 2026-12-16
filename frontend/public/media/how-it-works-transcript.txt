@@ -1,0 +1,24 @@
+﻿EAA & AoL portal: how it works
+
+0:00  [Welcome] Welcome to the EAA and AoL portal for BBA students at JAIN. It helps you represent the university without falling behind in class.
+0:12  [Welcome] It covers college fests, university sports, experiential learning, and Earn While You Learn.
+0:20  [11 steps] Every request follows the same eleven steps, shared between the student and the faculty.
+0:27  [Sign in] Let us follow one request from start to finish, using example people. The student signs in with an email or register number.
+0:37  [Study Room] Everyone starts in the Study Room. Each book opens a tool, a course or a request. Click one to open it.
+0:45  [Student · Step 1] In the event planner, enter the event, the track, and the dates.
+0:52  [Student · Step 2] Tick the courses you will miss. The yellow card adds up the learning hours.
+0:57  [Student · Step 3] Write how you will cover the work, then send the request.
+1:02  [Student · Step 3] It now waits under My plans, and the dates appear on the calendar.
+1:08  [Faculty · Step 4] The course in-charge gets a notification, and finds the request on the faculty desk.
+1:21  [Faculty · Step 4] They open it, write an academic plan with a due date, and send it to the student.
+1:30  [Student · Step 5] The student reads the plan, and logs the hours they studied, with a link to evidence if they have one.
+1:47  [Student · Step 5] When all the hours are complete, the work can go for review.
+1:53  [Faculty · Steps 6 and 7] The course in-charge checks the work log, adds feedback, and approves it. They can also send it back for changes.
+2:10  [Student · Step 9] Back with the student. After approval, they open the outcome report, pick the programme outcomes they built, and write a short reflection as evidence.
+2:29  [Faculty · Step 10] Every Friday, faculty tick four checks: learning loss, attendance, class performance, and continuous assessment.
+2:44  [Faculty · Step 11] After the last Friday of the month, a student with every tick and an approved activity can be recognised.
+2:52  [Faculty · Step 11] The letter is created at once, ready to print or save as a PDF.
+2:59  [Anyone] Every letter has a code. Employers can type it on the Verify page to check the letter.
+3:06  [Faculty and office] Insights shows where requests stand, whether the weekly checks are met, and which outcomes students are building.
+3:14  [Academic office] Finally, the academic office. They add people one at a time, or paste in a whole class list, and keep the list of courses up to date.
+3:33  [EAA and AoL] That is the full journey. Play the match. Keep the marks.

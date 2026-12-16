@@ -1,0 +1,23 @@
+1
+00:00:05,150 --> 00:00:07,980
+One match. Three missed classes.
+
+2
+00:00:10,100 --> 00:00:11,590
+Finance!
+
+3
+00:00:11,600 --> 00:00:12,950
+Marketing!
+
+4
+00:00:12,950 --> 00:00:15,350
+Organisational behaviour!
+
+5
+00:00:22,500 --> 00:00:24,220
+All caught up.
+
+6
+00:00:25,500 --> 00:00:28,350
+Play the match. Keep the marks.

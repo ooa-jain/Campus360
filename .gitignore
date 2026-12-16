@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+video/tmp/
+video/film/tmp/
+video/away-game/out/
+video/away-game/stills/
+
+# Trial pictures
+art/tries/
+art/comfy.log

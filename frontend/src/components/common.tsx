@@ -1,0 +1,116 @@
+import * as Dialog from '@radix-ui/react-dialog'
+import { CircleCheck, Clock, FileText, Hourglass, LoaderCircle, MinusCircle, Undo2, X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { fmtDate, fmtRange } from '../lib/utils'
+import type { Req, Status } from '../lib/api'
+
+export const Loading = () => (
+  <div className="wrap sec flex items-center gap-3" role="status"><LoaderCircle className="animate-spin" /> Loading…</div>
+)
+
+export const Failed = ({ error, retry }: { error: Error; retry?: () => void }) => (
+  <div className="wrap sec" role="alert">
+    <p className="note r">{error.message}</p>
+    {retry && <button className="btn sm mt-4" onClick={() => retry()}>Try again</button>}
+  </div>
+)
+
+export const Head = ({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) => (
+  <div><div className="kicker">{kicker}</div><h2>{title}</h2>{sub && <p className="sub">{sub}</p>}</div>
+)
+
+export const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+  <label className="field"><span>{label}</span>{children}</label>
+)
+
+export const Stats = ({ items }: { items: [label: string, value: number, unit?: string][] }) => (
+  <dl className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+    {items.map(([label, value, unit]) => (
+      <div key={label} className="flex flex-col-reverse justify-end rounded-[18px] bg-white p-4.5">
+        <dt className="text-sm text-muted">{label}</dt>
+        <dd className="num-display text-[34px]">{value % 1 ? value.toFixed(1) : value}{unit}</dd>
+      </div>
+    ))}
+  </dl>
+)
+
+const icons: Record<Status, typeof Clock> = {
+  requested: Clock, planned: FileText, submitted: Hourglass, approved: CircleCheck, declined: MinusCircle, withdrawn: Undo2,
+}
+export const Badge = ({ r }: { r: Pick<Req, 'status' | 'status_label'> }) => {
+  const Icon = icons[r.status]
+  return <span className={`badge ${r.status}`}><Icon size={13} aria-hidden />{r.status_label}</span>
+}
+
+export const NoteBox = ({ tone = '', title, children }: { tone?: '' | 'g' | 'r'; title: string; children: ReactNode }) =>
+  children ? <div className={`note ${tone}`}><b>{title}:</b> {children}</div> : null
+
+export function Modal({ title, onClose, wide, children }: { title: string; onClose: () => void; wide?: boolean; children: ReactNode }) {
+  return (
+    <Dialog.Root open onOpenChange={o => !o && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay" />
+        <Dialog.Content className={`modal ${wide ? 'wide' : ''}`} aria-describedby={undefined}>
+          <div className="no-print mb-4 flex items-start justify-between gap-4">
+            <Dialog.Title className="text-2xl">{title}</Dialog.Title>
+            <Dialog.Close className="rounded-full p-1.5 hover:bg-paper" aria-label="Close"><X size={22} /></Dialog.Close>
+          </div>
+          {children}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}
+
+export const HoursBar = ({ r }: { r: Req }) => {
+  const pct = Math.min(100, (r.hours_logged / r.hours_required) * 100)
+  return (
+    <div>
+      <div className="flex justify-between text-[13px]"><span>Learning hours</span><b>{r.hours_logged} of {r.hours_required} h</b></div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-label="Learning hours logged" aria-valuemin={0} aria-valuemax={r.hours_required} aria-valuenow={Math.min(r.hours_logged, r.hours_required)}>
+        <div className="h-full rounded-full bg-green transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  )
+}
+
+/** Everything on record for one request. Used by students and faculty. */
+export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string, string> }) {
+  return (
+    <div className="grid gap-3.5 text-sm">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-muted">
+        <Badge r={r} /><span>{r.id}</span><span>{r.track}</span><span>{fmtRange(r.date_from, r.date_to)}</span>
+        {r.late && <span className="badge">Sent after the start date</span>}
+      </div>
+      <div><b>{r.student_name}</b> · {r.usn}{r.section && ` · Section ${r.section}`}</div>
+      <div className="table-wrap">
+        <table className="data">
+          <thead><tr><th>Course</th><th>Concept missed</th><th>Assessment</th><th>In-charge</th><th>Hours</th></tr></thead>
+          <tbody>{r.courses.map(c => <tr key={c.code}><td><b>{c.code}</b><br />{c.name}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <HoursBar r={r} />
+      <NoteBox title="Student plan">{r.sdl}</NoteBox>
+      <NoteBox title={`Academic plan by ${r.plan_by}`}>{r.plan && r.plan + (r.plan_due ? `\nDue ${fmtDate(r.plan_due)}` : '')}</NoteBox>
+      <NoteBox tone="r" title={r.status === 'declined' ? 'Declined' : 'Sent back'}>{r.returned}</NoteBox>
+      {r.work.length > 0 && (
+        <div>
+          <h3 className="mb-1 text-base">Work log</h3>
+          <ul>{r.work.map(w => <li key={w.id} className="border-b border-line py-2 break-words"><b>{fmtDate(w.date)} · {w.hours} h</b> {w.note} {w.link && <a className="text-blue underline" href={w.link} target="_blank" rel="noreferrer">Evidence</a>}</li>)}</ul>
+        </div>
+      )}
+      <NoteBox tone="g" title="Faculty feedback">{r.feedback}</NoteBox>
+      <NoteBox tone="g" title={r.outcomes.map(o => `${o} ${outcomes[o]}`).join(', ')}>{r.reflection}</NoteBox>
+      <div>
+        <h3 className="mb-2 text-base">History</h3>
+        <ol className="ml-1.5 border-l-2 border-line">
+          {r.timeline.map((t, i) => (
+            <li key={i} className="relative pb-3 pl-5 before:absolute before:top-1.5 before:-left-[6px] before:size-2.5 before:rounded-full before:bg-blue">
+              <b>{t.action}</b> <span className="text-muted">by {t.by}, {fmtDate(t.at)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  )
+}

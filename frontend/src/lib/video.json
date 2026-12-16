@@ -1,0 +1,117 @@
+{
+ "seconds": 220,
+ "full": 25513904,
+ "small": 9818120,
+ "lines": [
+  {
+   "at": 0,
+   "label": "Welcome",
+   "text": "Welcome to the EAA and AoL portal for BBA students at JAIN. It helps you represent the university without falling behind in class."
+  },
+  {
+   "at": 12.7,
+   "label": "Welcome",
+   "text": "It covers college fests, university sports, experiential learning, and Earn While You Learn."
+  },
+  {
+   "at": 20.5,
+   "label": "11 steps",
+   "text": "Every request follows the same eleven steps, shared between the student and the faculty."
+  },
+  {
+   "at": 27.5,
+   "label": "Sign in",
+   "text": "Let us follow one request from start to finish, using example people. The student signs in with an email or register number."
+  },
+  {
+   "at": 37.4,
+   "label": "Study Room",
+   "text": "Everyone starts in the Study Room. Each book opens a tool, a course or a request. Click one to open it."
+  },
+  {
+   "at": 46,
+   "label": "Student · Step 1",
+   "text": "In the event planner, enter the event, the track, and the dates."
+  },
+  {
+   "at": 52,
+   "label": "Student · Step 2",
+   "text": "Tick the courses you will miss. The yellow card adds up the learning hours."
+  },
+  {
+   "at": 57.8,
+   "label": "Student · Step 3",
+   "text": "Write how you will cover the work, then send the request."
+  },
+  {
+   "at": 62.6,
+   "label": "Student · Step 3",
+   "text": "It now waits under My plans, and the dates appear on the calendar."
+  },
+  {
+   "at": 68.2,
+   "label": "Faculty · Step 4",
+   "text": "The course in-charge gets a notification, and finds the request on the faculty desk."
+  },
+  {
+   "at": 81.9,
+   "label": "Faculty · Step 4",
+   "text": "They open it, write an academic plan with a due date, and send it to the student."
+  },
+  {
+   "at": 90.8,
+   "label": "Student · Step 5",
+   "text": "The student reads the plan, and logs the hours they studied, with a link to evidence if they have one."
+  },
+  {
+   "at": 108,
+   "label": "Student · Step 5",
+   "text": "When all the hours are complete, the work can go for review."
+  },
+  {
+   "at": 113,
+   "label": "Faculty · Steps 6 and 7",
+   "text": "The course in-charge checks the work log, adds feedback, and approves it. They can also send it back for changes."
+  },
+  {
+   "at": 130.2,
+   "label": "Student · Step 9",
+   "text": "Back with the student. After approval, they open the outcome report, pick the programme outcomes they built, and write a short reflection as evidence."
+  },
+  {
+   "at": 149.6,
+   "label": "Faculty · Step 10",
+   "text": "Every Friday, faculty tick four checks: learning loss, attendance, class performance, and continuous assessment."
+  },
+  {
+   "at": 164.5,
+   "label": "Faculty · Step 11",
+   "text": "After the last Friday of the month, a student with every tick and an approved activity can be recognised."
+  },
+  {
+   "at": 172.8,
+   "label": "Faculty · Step 11",
+   "text": "The letter is created at once, ready to print or save as a PDF."
+  },
+  {
+   "at": 179.6,
+   "label": "Anyone",
+   "text": "Every letter has a code. Employers can type it on the Verify page to check the letter."
+  },
+  {
+   "at": 186.3,
+   "label": "Faculty and office",
+   "text": "Insights shows where requests stand, whether the weekly checks are met, and which outcomes students are building."
+  },
+  {
+   "at": 194.7,
+   "label": "Academic office",
+   "text": "Finally, the academic office. They add people one at a time, or paste in a whole class list, and keep the list of courses up to date."
+  },
+  {
+   "at": 213.9,
+   "label": "EAA and AoL",
+   "text": "That is the full journey. Play the match. Keep the marks."
+  }
+ ]
+}

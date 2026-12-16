@@ -1,0 +1,8 @@
+fastapi==0.168.1
+httpx==0.29.0
+mongomock==4.3.0
+pydantic-settings==2.16.4
+PyJWT==2.15.1
+pymongo==4.20.3
+pytest==9.2.0
+uvicorn[standard]==0.57.0

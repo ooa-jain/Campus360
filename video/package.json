@@ -1,0 +1,1 @@
+{"name":"eaa-aol-video","private":true,"type":"module","scripts":{"make":"node make.mjs"},"dependencies":{"playwright-core":"^1.66.0"}}
