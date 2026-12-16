@@ -22,7 +22,11 @@ try {
     $install = "umask 077; cat > $remote && tar -xzOf $remote deploy/install.sh > /root/campus360-install.sh && bash /root/campus360-install.sh $remote $Domain"
     Write-Host "`nType the server password within 2 minutes, then press Enter. Nothing shows while you type." -ForegroundColor Yellow
     Write-Host "The upload is about 60 MB and can take a few minutes.`n"
-    $run = Start-Process $ssh "-o ServerAliveInterval=15 ${User}@${Server} `"$install`"" -NoNewWindow -Wait -PassThru -RedirectStandardInput $package
+    do {
+        $run = Start-Process $ssh "-o ServerAliveInterval=15 ${User}@${Server} `"$install`"" -NoNewWindow -Wait -PassThru -RedirectStandardInput $package
+        # 255: ssh itself gave up, so nothing was installed
+        if ($run.ExitCode -eq 255) { Write-Host "`nWrong password, or it waited too long. Asking again (close the window to stop).`n" -ForegroundColor Yellow; Start-Sleep 3 }
+    } while ($run.ExitCode -eq 255)
     if ($run.ExitCode -ne 0) { throw 'The upload or the installation did not work. See the messages above.' }
     Write-Host "`nThe portal is at https://$Domain" -ForegroundColor Green
 } finally {

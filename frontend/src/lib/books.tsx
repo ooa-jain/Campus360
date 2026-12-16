@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Course, Meta, Req, User } from './api'
 import { fmtRange } from './utils'
+import { file } from './file'
 
 export type Kind = 'Tools' | 'Requests' | 'Courses' | 'Tracks'
 type Look = { cover: string; spine: string; end: string; ink: string }
@@ -40,7 +41,7 @@ const art: Record<string, ReactNode> = {
 const courseArt = ['arch', 'split', 'wave', 'cap']
 const trackPic: Record<string, string> = { 'College fests': 'fest', 'University sports': 'sport', 'Experiential learning': 'field', 'Earn While You Learn': 'work' }
 const draw = (name: string) => <svg viewBox="0 0 100 84" aria-hidden="true">{art[name]}</svg>
-const photo = (track: string) => <img src={`/art/${trackPic[track] ?? 'field'}.webp`} alt="" draggable={false} />
+const photo = (track: string) => <img src={file(`/art/${trackPic[track] ?? 'field'}.webp`)} alt="" draggable={false} />
 
 export const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 export const matches = (b: Book, q: string) => plain(`${b.title} ${b.by} ${b.tag} ${b.kind}`).includes(plain(q.trim()))

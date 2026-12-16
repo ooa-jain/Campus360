@@ -2,6 +2,7 @@ import { Download, FileText, Play } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Head } from '../components/common'
 import video from '../lib/video.json'
+import { file } from '../lib/file'
 
 const mb = (bytes: number) => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -37,8 +38,8 @@ export default function HowItWorks() {
     <section className="pt-9 pb-16"><div className="wrap">
       <Head kicker={`Video · ${clock(video.seconds)}`} title="How it works" sub="Follow one request from the first form to the final letter. The people and events in the video are examples." />
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1fr_300px]">
-        <video ref={player} className="aspect-video w-full rounded-[22px] bg-navy" controls playsInline preload="metadata" poster="/media/how-it-works.jpg" onTimeUpdate={e => setNow(e.currentTarget.currentTime)}>
-          <source src="/media/how-it-works-1080p.mp4" type="video/mp4" />
+        <video ref={player} className="aspect-video w-full rounded-[22px] bg-navy" controls playsInline preload="metadata" poster={file('/media/how-it-works.jpg')} onTimeUpdate={e => setNow(e.currentTarget.currentTime)}>
+          <source src={file('/media/how-it-works-1080p.mp4')} type="video/mp4" />
         </video>
         <nav className="card p-3!" aria-label="Video chapters">
           <ol className="max-h-[400px] overflow-y-auto">
@@ -57,9 +58,9 @@ export default function HowItWorks() {
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
         {films.map(f => (
           <article key={f.id} className="rounded-[22px] bg-navy p-5 text-white md:p-6">
-            <video className="aspect-video w-full rounded-2xl" controls playsInline preload="metadata" poster={`/media/${f.id}.jpg`} aria-label={f.label}>
-              <source src={`/media/${f.id}.mp4`} type="video/mp4" />
-              {f.captions && <track kind="captions" src={`/media/${f.id}.vtt`} srcLang="en" label="English" />}
+            <video className="aspect-video w-full rounded-2xl" controls playsInline preload="metadata" poster={file(`/media/${f.id}.jpg`)} aria-label={f.label}>
+              <source src={file(`/media/${f.id}.mp4`)} type="video/mp4" />
+              {f.captions && <track kind="captions" src={file(`/media/${f.id}.vtt`)} srcLang="en" label="English" />}
             </video>
             <div className="kicker mt-5 text-sun!">{f.kicker}</div>
             <h3 className="text-2xl text-white">{f.title}</h3>
@@ -71,7 +72,7 @@ export default function HowItWorks() {
       <h3 className="mt-10 text-2xl">Download</h3>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {downloads.map(d => (
-          <a key={d.file} href={`/media/${d.file}`} download className="flex items-start gap-4 rounded-[22px] bg-sun p-5 transition-transform hover:-translate-y-1">
+          <a key={d.file} href={file(`/media/${d.file}`)} download className="flex items-start gap-4 rounded-[22px] bg-sun p-5 transition-transform hover:-translate-y-1">
             <span className="num size-10!"><d.icon size={18} aria-hidden /></span>
             <span><b className="font-display text-lg font-extrabold text-navy">{d.title}</b><span className="block text-sm">{d.sub}</span></span>
           </a>

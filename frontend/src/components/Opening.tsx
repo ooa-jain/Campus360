@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { file } from '../lib/file'
 
 // The same opening as the Office of Academics micro site: a line draws itself in the centre of the screen,
 // the logo arrives piece by piece, then flies up to its place in the header.
-const LOGO = '/art/logo.png'
+const LOGO = file('/art/logo.png')
 const NAME = 'JAIN (Deemed-to-be University)'
 const EDGES = [0, 365, 560, 794, 890, 1103].map(x => (x / 1103) * 100)   // where the logo is cut into pieces, in %
 const EASE = 'cubic-bezier(.22,1,.36,1)'

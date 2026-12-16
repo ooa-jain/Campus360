@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Failed, Head, Loading, Stats } from '../components/common'
 import { Flood, Reveal, Roll } from '../components/Motion'
 import { api, useMeta } from '../lib/api'
+import { file } from '../lib/file'
 
 const tracks = [
   ['College fests', 'Organising, performing and competing.', '#ffe3dc', 'fest'],
@@ -65,7 +66,7 @@ export default function Home() {
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tracks.map(([t, d, bg, pic], i) => (
             <Reveal key={t} delay={i * 0.07} className="h-full">
-              <div className="track" style={{ background: bg }}><div className="mb-5 flex items-start justify-between"><b>0{i + 1}</b><img src={`/art/${pic}.webp`} alt="" width="512" height="512" loading="lazy" /></div><h3>{t}</h3>{d}</div>
+              <div className="track" style={{ background: bg }}><div className="mb-5 flex items-start justify-between"><b>0{i + 1}</b><img src={file(`/art/${pic}.webp`)} alt="" width="512" height="512" loading="lazy" /></div><h3>{t}</h3>{d}</div>
             </Reveal>
           ))}
         </div>
