@@ -48,7 +48,7 @@ Then sign in, open **Admin**, and add faculty first, then courses, then the clas
 powershell -ExecutionPolicy Bypass -File deploy.ps1
 ```
 
-This builds the site and installs it on the Hostinger server as https://campus360.juooa.cloud. It asks for the server password twice. Run it again to update the site. On the server everything is named `campus360`: the folder `/var/www/campus360`, the service and the nginx site. Messages: `journalctl -u campus360`.
+This builds the site and installs it on the Hostinger server as https://campus360.juooa.cloud. It asks for the server password once. Run it again to update the site. On the server everything is named `campus360`: the folder `/var/www/campus360`, the service and the nginx site. Messages: `journalctl -u campus360`.
 
 The real data is in the database `cms_jain` on MongoDB Atlas. The site on this computer and the online one share it. Back it up from Atlas.
 
