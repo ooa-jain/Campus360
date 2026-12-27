@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pymongo.errors import ServerSelectionTimeoutError
 
-from . import routes_auth, routes_misc, routes_register, routes_requests
+from . import routes_auth, routes_calendar, routes_misc, routes_register, routes_requests
 from .config import settings
 from .db import db, ensure_indexes, in_memory
 from .seed import seed_demo
@@ -28,7 +28,7 @@ async def lifespan(_: FastAPI):
 # The API documentation is for developers, so the public (https) site does not show it.
 docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.cookie_secure else {}
 app = FastAPI(title="EAA & AoL API", version="3.0.0", lifespan=lifespan, **docs)
-for module in (routes_auth, routes_requests, routes_register, routes_misc):
+for module in (routes_auth, routes_requests, routes_register, routes_misc, routes_calendar):
     app.include_router(module.router)
 
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Field, Head } from '../components/common'
+import { MyRoles } from './EventsCalendar'
 import { useAct, useMe } from '../lib/api'
 
 export default function Account() {
@@ -14,6 +15,7 @@ export default function Account() {
     <section className="pt-9 pb-16"><div className="wrap">
       <Head kicker="Account" title={me.name} sub={[me.email, me.usn, me.department].filter(Boolean).join(' · ')} />
       {me.must_change_password && <p className="note mt-5 max-w-xl">You signed in with a temporary password. Choose your own to continue.</p>}
+      <MyRoles />
       <form className="card mt-6 grid max-w-xl gap-4" onSubmit={e => {
         e.preventDefault()
         act.mutate({ path: '/auth/password', body: { current: f.current, new: f.new }, done: 'Password changed. Other devices are signed out.' }, { onSuccess: () => { setF({ current: '', new: '', again: '' }); if (me.must_change_password) navigate('/room') } })

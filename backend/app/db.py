@@ -22,6 +22,7 @@ def ensure_indexes() -> None:
     db.recognitions.create_index(
         [("student_id", ASCENDING), ("month", ASCENDING), ("type", ASCENDING)], unique=True
     )
+    db.memberships.create_index("keys")
     db.notifications.create_index([("user_id", ASCENDING), ("at", DESCENDING)])
 
 

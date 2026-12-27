@@ -5,6 +5,8 @@ import Layout from './components/Layout'
 import { useMe, type Role } from './lib/api'
 import Account from './pages/Account'
 import Admin from './pages/Admin'
+import Committees from './pages/Committees'
+import EventsCalendar from './pages/EventsCalendar'
 import Faculty from './pages/Faculty'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
@@ -63,6 +65,8 @@ export default function App() {
           <Route path="/register" element={<Guard><RegisterPage /></Guard>} />
           <Route path="/insights" element={<Guard roles={staff}><Insights /></Guard>} />
           <Route path="/admin" element={<Guard roles={['admin']}><Admin /></Guard>} />
+          <Route path="/calendar" element={<Guard><EventsCalendar /></Guard>} />
+          <Route path="/committees" element={<Guard roles={staff}><Committees /></Guard>} />
           <Route path="/account" element={<Guard><Account /></Guard>} />
           <Route path="*" element={<section className="sec wrap"><h2>This page does not exist</h2><Link className="btn mt-6" to="/">Go to home</Link></section>} />
         </Routes>

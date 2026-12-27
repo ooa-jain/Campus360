@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Field, Head } from '../components/common'
@@ -42,16 +43,22 @@ export default function Login() {
       </div>
       {demo.data?.length ? (
         <div className="rounded-[22px] bg-sun p-7">
-          <h3>Try it with a sample account</h3>
-          <p className="mt-1 text-sm">Shown only while the site runs in demo mode.</p>
-          {([['student', 'Students'], ['faculty', 'Faculty'], ['admin', 'Academic office']] as const).map(([role, label]) => (
-            <div key={role} className="mt-5">
-              <b className="text-sm">{label}</b>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {demo.data.filter(u => u.role === role).map(u => <button key={u.id} className="chip bg-white" disabled={busy} onClick={() => enter('/auth/demo', { user_id: u.id })}>{u.name}</button>)}
-              </div>
-            </div>
-          ))}
+          <h3>Demo login</h3>
+          <p className="mt-1 text-sm">One click, no password. Everyone and everything inside is made up.</p>
+          <div className="mt-5 grid gap-3">
+            {([['student', 'Student', 'Calendar, own committees, requests and record'], ['faculty', 'Faculty', 'Class lists, plans, reviews and the register'], ['admin', 'Admin', 'Everything, with people, courses and events']] as const).map(([role, label, about]) => {
+              const first = demo.data.find(u => u.role === role)
+              return first && (
+                <button key={role} className="flex items-center justify-between gap-4 rounded-2xl bg-white p-4 text-left transition-transform hover:-translate-y-0.5" disabled={busy} onClick={() => enter('/auth/demo', { user_id: first.id })}>
+                  <span><b className="block text-navy">{label} demo</b><span className="text-sm text-muted">{about}</span></span><ArrowRight className="shrink-0" aria-hidden />
+                </button>
+              )
+            })}
+          </div>
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer font-semibold">Other sample people</summary>
+            <div className="mt-3 flex flex-wrap gap-2">{demo.data.map(u => <button key={u.id} className="chip bg-white" disabled={busy} onClick={() => enter('/auth/demo', { user_id: u.id })}>{u.name}</button>)}</div>
+          </details>
         </div>
       ) : <p className="big hidden pt-10 text-[clamp(40px,5.2vw,64px)] text-navy lg:block"><Roll text="Play the match." /><br /><Roll text="Keep the marks." from={0.22} /></p>}
     </div></section>

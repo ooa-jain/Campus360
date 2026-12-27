@@ -13,7 +13,19 @@ Open http://localhost:8000. The first run installs what it needs. API documentat
 
 You need Python 3.12 or newer, Node 20 or newer, and MongoDB running (`winget install MongoDB.Server`, or put a MongoDB Atlas connection string in `backend/.env` as `MONGO_URL`).
 
-The site starts empty, with no sample data. To practise with made-up people, run `start.ps1 -Demo`. It uses its own database, `eaa_aol`, and never touches real data.
+The site starts empty, with no sample data. To practise with made-up people, run `start.ps1 -Demo`. It uses its own database, `eaa_aol`, and never touches real data. Without MongoDB on the computer, it keeps the practice data in memory until you stop it.
+
+### Demo login
+
+In demo mode the sign-in page has one-click **Student demo**, **Faculty demo** and **Admin demo** buttons. The same accounts also work with a password, `sample-pass-2026`:
+
+| Role | Email |
+|---|---|
+| Student | `student.a@example.com` |
+| Faculty | `faculty.a@example.com` |
+| Admin | `admin@example.com` |
+
+They do not exist on the real site. `deploy.ps1` always switches demo mode off, because an open admin login would show real student details to anyone.
 
 ## First sign-in
 
@@ -34,6 +46,18 @@ Then sign in, open **Admin**, and add faculty first, then courses, then the clas
 | Admin | All of the above for every course, plus Admin | Add people one by one or from a class list, switch accounts off, reset passwords, manage courses |
 | Anyone | Home, Verify a letter | Check that a letter code is genuine |
 
+## Calendar, class lists and committees
+
+- **Calendar** (`/calendar`): everyone signed in sees every event. Admin uploads the calendar workbook, then adds, edits or deletes events. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
+- The page opens with what is on today, was on yesterday, and is on this week. Once a day the bell lists what starts today and tomorrow.
+- **Google Calendar**: one event from its details, or all of them through a personal link that Google re-reads by itself. Students get events for their own semester. The link stops working when the account is switched off.
+- **Classes** (`/committees`): faculty upload a class list (USN, Name, and optionally Section and Semester). Each student is matched by USN to their committees, teams and roles. This does not create sign-ins; admin does that in **Admin**.
+- Admin uploads the committee lists (Committee, Team, Role, Name, USN, Section). A new upload replaces the committees named in the file.
+- `JUUG26BBA12345` and `26BBA12345` count as the same USN. A matching name alone is never enough: admin confirms it with **Same person**.
+- Students see their own committees and roles on the Calendar and Account pages.
+
+Never commit these lists: they hold student details.
+
 ## Rules built in
 
 - Work can go for review only when the logged hours reach the hours the courses require.
@@ -49,6 +73,8 @@ powershell -ExecutionPolicy Bypass -File deploy.ps1
 ```
 
 This builds the site and installs it on the Hostinger server as https://campus360.juooa.cloud. It asks for the server password twice. Run it again to update the site. On the server everything is named `campus360`: the folder `/var/www/campus360`, the service and the nginx site. Messages: `journalctl -u campus360`.
+
+Once it is installed, the server can also update itself from GitHub, with no other computer needed. In a git copy of this project on the server, run `bash deploy/update.sh`. It pulls, builds, and restarts the site.
 
 The real data is in the database `cms_jain` on MongoDB Atlas. The site on this computer and the online one share it. Back it up from Atlas.
 
@@ -84,6 +110,7 @@ Set `TEST_MONGO_URL` to run the tests against a real MongoDB instead of the in-m
 | `backend/app/routes_requests.py` | The request workflow, steps 1 to 9 |
 | `backend/app/routes_register.py` | Friday checks, scores, letters, verification, export |
 | `backend/app/routes_misc.py` | Insights, notifications, people and courses |
+| `backend/app/routes_calendar.py`, `sheets.py` | Calendar, committees, class lists, and reading Excel or CSV files |
 | `backend/app/reference.py` | The 11 steps, tracks, outcomes and pillars. Edit wording here |
 | `backend/app/seed.py` | Sample data |
 | `frontend/src/pages` | One file per screen |

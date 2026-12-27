@@ -8,6 +8,7 @@ from pymongo.errors import DuplicateKeyError
 from .config import settings, today
 from .db import db, in_memory
 from .reference import OUTCOMES, PILLARS, RECOGNITIONS, STATUSES, STEPS, TRACKS
+from .routes_calendar import remind
 from .routes_register import last_friday
 from .routes_requests import COURSE_KEYS
 from .schemas import ActiveIn, CourseIn, UserIn, UsersIn
@@ -46,6 +47,7 @@ def courses(user: dict = Depends(current_user)):
 
 @router.get("/notifications", tags=["notifications"])
 def notifications(user: dict = Depends(current_user)):
+    remind(user)
     rows = db.notifications.find({"user_id": user["_id"]}).sort("at", -1).limit(30)
     return [{"id": r["_id"], **{k: r[k] for k in ("text", "link", "read", "at")}} for r in rows]
 
