@@ -1,14 +1,16 @@
 """The calendar of events, committee and forum lists, and class lists matched to them by register number."""
 import hashlib
+import hmac
 import re
 import secrets
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import Field, StringConstraints, model_validator
+from pymongo.errors import DuplicateKeyError
 
-from .config import now_iso
+from .config import now_iso, settings, today
 from .db import db
 from .schemas import Body, Short
 from .security import admin_only, current_user, staff_only
@@ -99,6 +101,92 @@ def event_doc(body: EventIn) -> dict:
 def calendar(user: dict = Depends(current_user)):
     rows = [event_out(e, user["role"] != "student") for e in db.calendar.find()]
     return sorted(rows, key=lambda e: (e["start"] or "9999", e["end"] or "", e["title"]))
+
+
+ROMAN = {"I": "1", "II": "2", "III": "3", "IV": "4", "V": "5", "VI": "6"}
+
+
+def concerns(event: dict, user: dict) -> bool:
+    """Is this event for the person? Students skip staff-only events and other semesters, when theirs is known."""
+    wanted = event.get("semester") or ""
+    if user["role"] != "student" or wanted in ("", "All"):
+        return True
+    if wanted == "Faculty":
+        return False
+    typed = (user.get("semester") or "").strip().upper()
+    mine = ROMAN.get(typed) or "".join(re.findall(r"\d", typed)[:1])
+    return not mine or mine in re.findall(r"\d", wanted)
+
+
+def remind(user: dict) -> None:
+    """Once a day, put what starts today and tomorrow in the person's bell."""
+    day = today()
+    key = f"calendar:{user['_id']}:{day.isoformat()}"
+    if db.notifications.find_one({"_id": key}, {"_id": 1}):
+        return
+    days = {"Today": day.isoformat(), "Tomorrow": (day + timedelta(days=1)).isoformat()}
+    live = {"start": {"$in": list(days.values())}, "status": {"$nin": ["Cancelled", "Postponed"]}}
+    events = [e for e in db.calendar.find(live).sort("title", 1) if concerns(e, user)]
+    parts = []
+    for label, iso in days.items():
+        titles = [e["title"] for e in events if e["start"] == iso]
+        if titles:
+            more = f" and {len(titles) - 3} more" if len(titles) > 3 else ""
+            parts.append(f"{label}: {', '.join(titles[:3])}{more}")
+    if parts:
+        try:
+            db.notifications.insert_one({
+                "_id": key, "user_id": user["_id"], "text": ". ".join(parts), "link": "/calendar", "read": False, "at": now_iso(),
+            })
+        except DuplicateKeyError:
+            pass   # two open tabs asked at the same moment
+
+
+# ---- Google Calendar, Outlook and phones read this feed. They cannot sign in, so the address itself is the secret. ----
+
+
+def feed_key(user_id: str) -> str:
+    return hmac.new(settings.secret_key.encode(), f"calendar-feed:{user_id}".encode(), hashlib.sha256).hexdigest()[:40]
+
+
+@router.get("/calendar/feed-link", tags=["calendar"])
+def feed_link(user: dict = Depends(current_user)):
+    return {"path": f"/api/calendar/feed/{user['_id']}/{feed_key(user['_id'])}.ics"}
+
+
+def ics_line(name: str, value: str) -> str:
+    """One line of an .ics file: special characters escaped, folded at 75 bytes as the format requires."""
+    for a, b in (("\\", "\\\\"), (";", "\\;"), (",", "\\,"), ("\r", ""), ("\n", "\\n")):
+        value = value.replace(a, b)
+    out, size = [], 0
+    for ch in f"{name}:{value}":
+        n = len(ch.encode())
+        if size + n > 74:
+            out.append("\r\n ")
+            size = 1
+        out.append(ch)
+        size += n
+    return "".join(out) + "\r\n"
+
+
+@router.get("/calendar/feed/{user_id}/{key}.ics", tags=["calendar"])
+def feed(user_id: str, key: str):
+    user = db.users.find_one({"_id": user_id, "active": True}) if hmac.compare_digest(key.encode(), feed_key(user_id).encode()) else None
+    if not user:
+        raise HTTPException(404, "Not found")
+    lines = ["BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Campus360//Calendar of events//EN\r\n", ics_line("X-WR-CALNAME", "BBA Calendar of Events")]
+    for e in db.calendar.find({"start": {"$ne": None}, "status": {"$nin": ["Cancelled", "Postponed"]}}).sort("start", 1):
+        if not concerns(e, user):
+            continue
+        after = date.fromisoformat(e["end"]) + timedelta(days=1)   # the format wants the day after the last one
+        stamp = datetime.fromisoformat(e["updated_at"]).astimezone(timezone.utc)
+        about = "\n".join(filter(None, [e["description"], e["led_by"] and f"Led by: {e['led_by']}", e["coordinator"] and f"Coordinator: {e['coordinator']}"]))
+        lines += [
+            "BEGIN:VEVENT\r\n", ics_line("UID", f"{e['_id']}@campus360"), f"DTSTAMP:{stamp:%Y%m%dT%H%M%SZ}\r\n",
+            f"DTSTART;VALUE=DATE:{e['start'].replace('-', '')}\r\nDTEND;VALUE=DATE:{after:%Y%m%d}\r\n",
+            ics_line("SUMMARY", e["title"]), ics_line("DESCRIPTION", about), "TRANSP:TRANSPARENT\r\nEND:VEVENT\r\n",
+        ]
+    return Response("".join(lines) + "END:VCALENDAR\r\n", media_type="text/calendar; charset=utf-8", headers={"Cache-Control": "private, max-age=900"})
 
 
 @router.post("/admin/calendar", status_code=201, tags=["calendar"])

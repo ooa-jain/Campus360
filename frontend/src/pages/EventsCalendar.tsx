@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Failed, Field, Head, Loading, Modal, NoteBox } from '../components/common'
 import { UploadButton, UploadErrors } from '../components/Upload'
 import { useAct, useMe, useMeta } from '../lib/api'
-import { eventStatuses, roleLine, useCalendar, useMyRoles, useUpload, type CalEvent } from '../lib/calendar'
-import { fmtMonth, fmtRange, plural, shiftMonth } from '../lib/utils'
+import { addDays, eventStatuses, googleLink, roleLine, useCalendar, useFeed, useMyRoles, useUpload, type CalEvent } from '../lib/calendar'
+import { fmtDate, fmtMonth, fmtRange, fmtShort, plural, shiftMonth } from '../lib/utils'
 
 const blank: Omit<CalEvent, 'id'> = { title: '', category: '', description: '', start: '', end: '', semester: 'All', led_by: '', coordinator: '', team: '', date_status: '', status: 'Planned', remarks: '' }
 const palette = ['bg-[#dcefff]', 'bg-[#ffeeb8]', 'bg-[#dff0e3]', 'bg-[#ffe3dc]', 'bg-[#e9e2f7]', 'bg-[#ebe8df]']
@@ -23,6 +24,62 @@ export function MyRoles() {
         {roles.data.map(r => <li key={r.id} className="rounded-2xl bg-paper p-4"><b className="text-navy">{r.group}</b><div className="text-sm">{roleLine(r)}</div></li>)}
       </ul>
     </div>
+  )
+}
+
+/** What is on today, was on yesterday, and is on this week, Monday to Sunday. */
+function Now({ events, today, onOpen }: { events: CalEvent[]; today: string; onOpen: (id: string) => void }) {
+  const [more, setMore] = useState('')
+  const monday = addDays(today, -((new Date(today + 'T00:00Z').getUTCDay() + 6) % 7))
+  const yesterday = addDays(today, -1), sunday = addDays(monday, 6)
+  // One-day events first; long-running ones, such as assessments, after them.
+  const between = (a: string, b: string) => events.filter(e => e.start && e.start <= b && e.end! >= a).sort((x, y) => Number(x.start! < a) - Number(y.start! < a) || x.start!.localeCompare(y.start!))
+  const boxes: [string, string, CalEvent[], string][] = [
+    ['Today', fmtDate(today), between(today, today), 'bg-sun'],
+    ['Yesterday', fmtDate(yesterday), between(yesterday, yesterday), 'bg-white'],
+    ['This week', fmtRange(monday, sunday), between(monday, sunday), 'bg-white'],
+  ]
+  const next = events.find(e => e.start && e.start > sunday && !off(e))
+  return (
+    <div className="mt-6 grid items-start gap-4 md:grid-cols-3">
+      {boxes.map(([label, dates, list, tone]) => (
+        <section key={label} aria-label={label} className={`min-w-0 rounded-[22px] p-5 ${tone}`}>
+          <div className="flex items-baseline justify-between gap-2"><h3>{label}</h3><span className="text-xs">{dates}</span></div>
+          <ul className="mt-2">{list.slice(0, more === label ? undefined : 5).map(e => (
+            <li key={e.id}><button className="w-full border-t border-navy/10 py-2 text-left text-sm" onClick={() => onOpen(e.id)}>
+              <b className={off(e) ? 'line-through' : ''}>{e.title}</b>
+              <span className="block text-xs">{off(e) ? e.status : e.start === e.end ? (label === 'This week' ? fmtShort(e.start!) : e.led_by) : `${fmtShort(e.start!)} – ${fmtShort(e.end!)}`}</span>
+            </button></li>
+          ))}</ul>
+          {list.length > 5 && <button className="mt-1 text-[13px] font-semibold underline" onClick={() => setMore(more === label ? '' : label)}>{more === label ? 'Show fewer' : `Show all ${list.length}`}</button>}
+          {list.length === 0 && <p className="text-sm">{label === 'Yesterday' ? 'Nothing was on.' : 'Nothing on.'}</p>}
+          {label === 'This week' && next && <p className="mt-3 text-xs">Next: <button className="font-semibold underline" onClick={() => onOpen(next.id)}>{next.title}</button>, {fmtShort(next.start!)}</p>}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function Subscribe({ onClose }: { onClose: () => void }) {
+  const feed = useFeed()
+  const url = feed.data && location.origin + feed.data.path
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname)
+  return (
+    <Modal title="Add all events to Google Calendar" onClose={onClose}>
+      <div className="grid gap-4 text-sm">
+        <p>Google Calendar opens and asks you to add the calendar. Choose <b>Add</b>. New events and changed dates then arrive by themselves, though Google can take up to a day to show them.</p>
+        {feed.isError && <p className="note r" role="alert">{feed.error.message}</p>}
+        {local && <p className="note">This works only on the online site. Google cannot reach a site running on your own computer.</p>}
+        {url && (
+          <>
+            <a className="btn justify-self-start" target="_blank" rel="noreferrer" href={'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(url.replace(/^https?:/, 'webcal:'))}><CalendarPlus size={17} /> Open Google Calendar</a>
+            <Field label="For Outlook or an iPhone, subscribe with this link"><input className="input" readOnly value={url} onFocus={e => e.target.select()} /></Field>
+            <button className="btn sm ghost justify-self-start" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success('Link copied'), () => toast.error('Select the link and copy it.'))}>Copy link</button>
+            <p className="text-muted">The link is yours. Anyone who has it can read the calendar, so do not post it publicly.</p>
+          </>
+        )}
+      </div>
+    </Modal>
   )
 }
 
@@ -69,6 +126,7 @@ function EventView({ event: e, admin, onEdit, onClose }: { event: CalEvent; admi
         {e.description && !/^as listed in/i.test(e.description) && <p className="whitespace-pre-line">{e.description}</p>}
         <dl className="grid gap-3 sm:grid-cols-2">{facts.map(([k, v]) => v && <div key={k}><dt className="text-xs font-semibold text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
         <NoteBox title="Staff notes">{e.remarks}</NoteBox>
+        {e.start && !off(e) && <a className="btn sm justify-self-start" href={googleLink(e)} target="_blank" rel="noreferrer"><CalendarPlus size={15} /> Add to Google Calendar</a>}
         {admin && (
           <div className="flex gap-2.5">
             <button className="btn sm" onClick={onEdit}>Edit</button>
@@ -93,6 +151,7 @@ export default function EventsCalendar() {
   const [semester, setSemester] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   const [form, setForm] = useState<CalEvent | 'new' | null>(null)
+  const [subscribe, setSubscribe] = useState(false)
   if (events.isError) return <Failed error={events.error} retry={events.refetch} />
   if (!events.data || !meta) return <Loading />
 
@@ -123,9 +182,10 @@ export default function EventsCalendar() {
     <section className="pt-9 pb-16"><div className="wrap">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <Head kicker="BBA Lalbagh Campus" title="Calendar of events" sub="Everything happening this semester. Select an event to see who is leading it." />
-        {admin && <div className="flex flex-wrap gap-2.5"><button className="btn sm ghost" onClick={() => setForm('new')}><Plus size={15} /> Add an event</button><UploadButton label="Upload calendar (Excel)" busy={file.busy} onFile={file.send} /></div>}
+        <div className="flex flex-wrap gap-2.5"><button className="btn sm sun" onClick={() => setSubscribe(true)}><CalendarPlus size={15} /> Add all to Google Calendar</button>{admin && <><button className="btn sm ghost" onClick={() => setForm('new')}><Plus size={15} /> Add an event</button><UploadButton label="Upload calendar (Excel)" busy={file.busy} onFile={file.send} /></>}</div>
       </div>
       <UploadErrors errors={file.errors} />
+      {all.length > 0 && <Now events={all} today={meta.today} onOpen={setOpen} />}
       <MyRoles />
       <div className="card mt-6">
         <div className="two mb-5">
@@ -157,6 +217,7 @@ export default function EventsCalendar() {
         {inMonth.length === 0 && <p className="mt-3 text-sm text-muted">{all.length ? 'No events match in this month.' : admin ? 'No events yet. Upload the calendar workbook to fill this page.' : 'No events have been added yet.'}</p>}
       </div>
       {undated.length > 0 && <div className="card mt-6"><h3>Dates to be announced · {undated.length}</h3><ul className="mt-2">{undated.map(e => <Row key={e.id} e={e} />)}</ul></div>}
+      {subscribe && <Subscribe onClose={() => setSubscribe(false)} />}
       {current && !form && <EventView event={current} admin={admin} onEdit={() => setForm(current)} onClose={() => setOpen(null)} />}
       {form && <EventForm event={form === 'new' ? null : form} onClose={() => { setForm(null); setOpen(null) }} />}
     </div></section>

@@ -1,9 +1,12 @@
 import io
-from datetime import datetime
+from datetime import datetime, timedelta
 
+from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
+from app.config import today
 from app.db import db
+from app.main import app
 from app.routes_calendar import usn_key
 
 EVENT = {"title": "Youth Day", "start": "2027-01-12"}
@@ -128,3 +131,30 @@ def test_bad_files_are_refused(as_user):
     for bad in (b"", b"%PDF-1.7 x", b"PKnot a workbook", b"a,b\n1,2"):
         assert admin.post("/api/admin/memberships/import", content=bad).status_code == 422
     assert admin.post("/api/class-list/import", content=b"x" * 4_000_001).status_code == 413
+
+
+def test_daily_reminder_and_calendar_feed(as_user):
+    admin, s, f = as_user("admin-a"), as_user("student-a"), as_user("faculty-a")   # student A is in semester IV
+    now, tomorrow = today().isoformat(), (today() + timedelta(days=1)).isoformat()
+    before = len(s.get("/api/notifications").json())
+    for title, start, extra in (
+        ("Quiz, final; round", now, {"semester": "2, 4", "remarks": "secret note"}), ("Sixth only", now, {"semester": "6"}),
+        ("Staff meeting", now, {"semester": "Faculty"}), ("Called off", now, {"status": "Cancelled"}), ("Trek " + "é" * 60, tomorrow, {}), ("No date", None, {}),
+    ):
+        assert admin.post("/api/admin/calendar", json={"title": title, "start": start, **extra}).status_code == 201
+    for _ in range(2):   # asked again and again, told once
+        notes = s.get("/api/notifications").json()
+    assert len(notes) == before + 1
+    note = next(n for n in notes if n["link"] == "/calendar")
+    assert note["text"].startswith("Today: Quiz, final; round. Tomorrow: Trek")
+    assert "Staff meeting" in next(n for n in f.get("/api/notifications").json() if n["link"] == "/calendar")["text"]
+
+    path = s.get("/api/calendar/feed-link").json()["path"]
+    r = TestClient(app).get(path)   # no sign-in, as Google reads it
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/calendar")
+    assert r.text.count("BEGIN:VEVENT") == 2 and "SUMMARY:Quiz\\, final\\; round\r\n" in r.text
+    assert f"DTEND;VALUE=DATE:{tomorrow.replace('-', '')}" in r.text and "secret note" not in r.text
+    assert all(len(line.encode()) <= 75 for line in r.text.split("\r\n"))
+    assert TestClient(app).get(path.replace("student-a", "faculty-a")).status_code == 404
+    admin.patch("/api/admin/users/student-a", json={"active": False})
+    assert TestClient(app).get(path).status_code == 404

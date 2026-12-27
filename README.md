@@ -37,6 +37,8 @@ Then sign in, open **Admin**, and add faculty first, then courses, then the clas
 ## Calendar, class lists and committees
 
 - **Calendar** (`/calendar`): everyone signed in sees every event. Admin uploads the calendar workbook, then adds, edits or deletes events. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
+- The page opens with what is on today, was on yesterday, and is on this week. Once a day the bell lists what starts today and tomorrow.
+- **Google Calendar**: one event from its details, or all of them through a personal link that Google re-reads by itself. Students get events for their own semester. The link stops working when the account is switched off.
 - **Classes** (`/committees`): faculty upload a class list (USN, Name, and optionally Section and Semester). Each student is matched by USN to their committees, teams and roles. This does not create sign-ins; admin does that in **Admin**.
 - Admin uploads the committee lists (Committee, Team, Role, Name, USN, Section). A new upload replaces the committees named in the file.
 - `JUUG26BBA12345` and `26BBA12345` count as the same USN. A matching name alone is never enough: admin confirms it with **Same person**.

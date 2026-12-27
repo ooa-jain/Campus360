@@ -45,3 +45,13 @@ export function useUpload<T extends { errors: string[] }>(path: string, done: (r
   }
   return { send, busy, errors }
 }
+
+/** Adds days to a yyyy-mm-dd date without time zone surprises. */
+export const addDays = (d: string, n: number) => new Date(Date.parse(d + 'T00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
+
+/** Opens Google Calendar with this one event filled in. All-day events end on the day after. */
+export const googleLink = (e: CalEvent) => 'https://calendar.google.com/calendar/render?' + new URLSearchParams({
+  action: 'TEMPLATE', text: e.title, dates: `${e.start}/${addDays(e.end ?? e.start!, 1)}`.replace(/-/g, ''),
+  details: [e.description, e.led_by && `Led by: ${e.led_by}`, e.coordinator && `Coordinator: ${e.coordinator}`].filter(Boolean).join('\n').slice(0, 1200),
+})
+export const useFeed = () => useQuery({ queryKey: ['feed'], queryFn: () => api<{ path: string }>('/calendar/feed-link') })
