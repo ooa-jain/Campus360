@@ -67,6 +67,10 @@ export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course
     tool('report', 'Outcome Report', 'Steps 9 to 11', 'sun', 'target', '/student#report', 'Open the report', 'After approval, pick the programme outcomes you built and write a short reflection.', [[requests.filter(r => r.status === 'approved' && !r.reflection).length, 'to write'], [requests.filter(r => r.reflection).length, 'finished']]),
     tool('register', 'My AoL Record', 'Checked every Friday', 'green', 'ticks', '/register', 'Open my record', 'Your four Assurance of Learning pillars, week by week.', [...(score === null ? [] : [[`${score}%`, 'this month']] as Book['facts']), [4, 'pillars']]),
   ]
+  tools.unshift(
+    tool('events', 'Calendar of Events', 'BBA Lalbagh Campus', 'sun', 'month', '/calendar', 'Open the calendar', 'Every fest, workshop, assessment and club event this semester, and who is leading it.', []),
+    ...(staff ? [tool('classes', 'Classes & Committees', 'Matched by USN', 'blue', 'person', '/committees', 'Open the lists', 'Upload a class list and see which committee or forum each student is in, and their role.', [])] : []),
+  )
   tools.push(
     tool('guide', 'How It Works', 'Video and films', 'cream', 'play', '/how-it-works', 'Watch the video', 'Follow one request from the first form to the final letter, then watch two short films.', [[meta.steps.length, 'steps']]),
     tool('verify', 'Verify a Letter', 'Open to anyone', 'blue', 'seal', '/verify', 'Check a letter', 'Type the code on a letter to see whether it is real.', []),

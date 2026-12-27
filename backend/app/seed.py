@@ -8,7 +8,7 @@ from .routes_register import last_friday
 from .routes_requests import COURSE_KEYS
 from .security import hash_password
 
-COLLECTIONS = ("users", "courses", "requests", "checks", "recognitions", "notifications", "counters")
+COLLECTIONS = ("users", "courses", "requests", "checks", "recognitions", "notifications", "counters", "calendar", "memberships", "class_list")
 
 COURSES = [
     ("BBA401", "Financial Management", "Capital budgeting", "CA-2 case analysis", 4, "faculty-a"),

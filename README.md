@@ -34,6 +34,16 @@ Then sign in, open **Admin**, and add faculty first, then courses, then the clas
 | Admin | All of the above for every course, plus Admin | Add people one by one or from a class list, switch accounts off, reset passwords, manage courses |
 | Anyone | Home, Verify a letter | Check that a letter code is genuine |
 
+## Calendar, class lists and committees
+
+- **Calendar** (`/calendar`): everyone signed in sees every event. Admin uploads the calendar workbook, then adds, edits or deletes events. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
+- **Classes** (`/committees`): faculty upload a class list (USN, Name, and optionally Section and Semester). Each student is matched by USN to their committees, teams and roles. This does not create sign-ins; admin does that in **Admin**.
+- Admin uploads the committee lists (Committee, Team, Role, Name, USN, Section). A new upload replaces the committees named in the file.
+- `JUUG26BBA12345` and `26BBA12345` count as the same USN. A matching name alone is never enough: admin confirms it with **Same person**.
+- Students see their own committees and roles on the Calendar and Account pages.
+
+Never commit these lists: they hold student details.
+
 ## Rules built in
 
 - Work can go for review only when the logged hours reach the hours the courses require.
@@ -84,6 +94,7 @@ Set `TEST_MONGO_URL` to run the tests against a real MongoDB instead of the in-m
 | `backend/app/routes_requests.py` | The request workflow, steps 1 to 9 |
 | `backend/app/routes_register.py` | Friday checks, scores, letters, verification, export |
 | `backend/app/routes_misc.py` | Insights, notifications, people and courses |
+| `backend/app/routes_calendar.py`, `sheets.py` | Calendar, committees, class lists, and reading Excel or CSV files |
 | `backend/app/reference.py` | The 11 steps, tracks, outcomes and pillars. Edit wording here |
 | `backend/app/seed.py` | Sample data |
 | `frontend/src/pages` | One file per screen |

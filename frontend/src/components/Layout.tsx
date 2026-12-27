@@ -9,9 +9,9 @@ import { FlyingLogo, Logo, useOpening } from './Opening'
 
 const tabs: Record<Role | 'guest', [string, string][]> = {
   guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/student', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
-  student: [['/room', 'My room'], ['/student', 'Student portal'], ['/register', 'My AoL record']],
-  faculty: [['/room', 'My room'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
-  admin: [['/room', 'My room'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
+  student: [['/room', 'My room'], ['/calendar', 'Calendar'], ['/student', 'Student portal'], ['/register', 'My AoL record']],
+  faculty: [['/room', 'My room'], ['/calendar', 'Calendar'], ['/committees', 'Classes'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
+  admin: [['/room', 'My room'], ['/calendar', 'Calendar'], ['/committees', 'Classes'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
 }
 
 /** The menu. A blue pill slides to the page you are on. */
@@ -90,7 +90,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="wrap flex flex-wrap items-center justify-between gap-3.5">
           <Link to="/" className="flex items-center gap-3">
             {opening.over ? <Logo /> : <FlyingLogo show={opening.show} end={opening.end} />}
-            <small className={`${late} hidden border-l-2 border-line pl-3 text-[10px] font-semibold tracking-[.14em] text-muted sm:block`}>CENTER FOR<br />MANAGEMENT STUDIES</small>
+            <small className={`${late} hidden border-l-2 border-line pl-3 text-[10px] font-semibold tracking-[.14em] text-muted sm:block ${me && me.role !== 'student' ? 'xl:hidden' : ''}`}>CENTER FOR<br />MANAGEMENT STUDIES</small>
           </Link>
           <div className={`${late} order-3 w-full xl:order-none xl:w-auto`}>
             <Tabs items={tabs[me?.role ?? 'guest']} />
