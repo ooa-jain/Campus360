@@ -1,16 +1,16 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Failed, Field, Head, Loading, Modal, NoteBox } from '../components/common'
 import { UploadButton, UploadErrors } from '../components/Upload'
 import { useAct, useMe, useMeta } from '../lib/api'
-import { addDays, eventStatuses, googleLink, roleLine, useCalendar, useFeed, useMyRoles, useUpload, type CalEvent } from '../lib/calendar'
+import { addDays, eventStatuses, googleLink, off, roleLine, useCalendar, useFeed, useMyRoles, useUpload, type CalEvent } from '../lib/calendar'
 import { fmtDate, fmtMonth, fmtRange, fmtShort, plural, shiftMonth } from '../lib/utils'
 
-const blank: Omit<CalEvent, 'id'> = { title: '', category: '', description: '', start: '', end: '', semester: 'All', led_by: '', coordinator: '', team: '', date_status: '', status: 'Planned', remarks: '' }
+const blank: Omit<CalEvent, 'id' | 'mine'> = { title: '', category: '', description: '', start: '', end: '', semester: 'All', led_by: '', coordinator: '', team: '', date_status: '', status: 'Planned', remarks: '' }
 const palette = ['bg-[#dcefff]', 'bg-[#ffeeb8]', 'bg-[#dff0e3]', 'bg-[#ffe3dc]', 'bg-[#e9e2f7]', 'bg-[#ebe8df]']
 const when = (e: CalEvent) => (e.start ? fmtRange(e.start, e.end ?? e.start) : 'Date to be announced')
-const off = (e: CalEvent) => ['Postponed', 'Cancelled'].includes(e.status)
 const forSemester = (e: CalEvent, s: string) => !s || !e.semester || e.semester === 'All' || e.semester.split(/\D+/).includes(s)
 
 export function MyRoles() {
@@ -88,7 +88,7 @@ function Subscribe({ onClose }: { onClose: () => void }) {
 function EventForm({ event, onClose }: { event: CalEvent | null; onClose: () => void }) {
   const act = useAct()
   const [f, setF] = useState(() => {
-    const { id: _, ...rest } = event ?? { id: '', ...blank }
+    const { id: _, mine: __, ...rest } = event ?? { id: '', mine: true, ...blank }
     return { ...rest, start: rest.start ?? '', end: rest.end ?? '' }
   })
   const bind = (k: keyof typeof f, max = 300) => ({ className: 'input', maxLength: max, value: f[k] ?? '', onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
@@ -118,7 +118,7 @@ function EventForm({ event, onClose }: { event: CalEvent | null; onClose: () => 
   )
 }
 
-function EventView({ event: e, admin, onEdit, onClose }: { event: CalEvent; admin: boolean; onEdit: () => void; onClose: () => void }) {
+function EventView({ event: e, admin, student, today, onEdit, onClose }: { event: CalEvent; admin: boolean; student: boolean; today: string; onEdit: () => void; onClose: () => void }) {
   const act = useAct()
   const facts: [string, string | undefined][] = [['Category', e.category], ['Semester', e.semester], ['Led by', e.led_by], ['Coordinator', e.coordinator], ['Student team', e.team]]
   return (
@@ -129,6 +129,7 @@ function EventView({ event: e, admin, onEdit, onClose }: { event: CalEvent; admi
         <dl className="grid gap-3 sm:grid-cols-2">{facts.map(([k, v]) => v && <div key={k}><dt className="text-xs font-semibold text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
         <NoteBox title="Staff notes">{e.remarks}</NoteBox>
         {e.start && !off(e) && <a className="btn sm justify-self-start" href={googleLink(e)} target="_blank" rel="noreferrer"><CalendarPlus size={15} /> Add to Google Calendar</a>}
+        {student && e.mine && e.start && e.end! >= today && !off(e) && <Link className="btn justify-self-start" to={`/plan?event=${encodeURIComponent(e.id)}`}>I am going. Plan my absence</Link>}
         {admin && (
           <div className="flex gap-2.5">
             <button className="btn sm" onClick={onEdit}>Edit</button>
@@ -157,7 +158,7 @@ export default function EventsCalendar() {
   if (events.isError) return <Failed error={events.error} retry={events.refetch} />
   if (!events.data || !meta) return <Loading />
 
-  const admin = me?.role === 'admin'
+  const admin = me?.role === 'admin', student = me?.role === 'student'
   const all = events.data
   const categories = [...new Set(all.map(e => e.category).filter(Boolean))].sort()
   const tone = (e: CalEvent) => palette[Math.max(0, categories.indexOf(e.category)) % palette.length]
@@ -183,12 +184,17 @@ export default function EventsCalendar() {
   return (
     <section className="pt-9 pb-16"><div className="wrap">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <Head kicker="BBA Lalbagh Campus" title="Calendar of events" sub="Everything happening this semester. Select an event to see who is leading it." />
+        <Head kicker="BBA Lalbagh Campus" title={student ? 'Student events' : 'Calendar of events'} sub="Everything happening this semester. Select an event to see who is leading it." />
         <div className="flex flex-wrap gap-2.5"><button className="btn sm sun" onClick={() => setSubscribe(true)}><CalendarPlus size={15} /> Add all to Google Calendar</button>{admin && <><button className="btn sm ghost" onClick={() => setForm('new')}><Plus size={15} /> Add an event</button><UploadButton label="Upload calendar (Excel)" busy={file.busy} onFile={file.send} /></>}</div>
       </div>
       <UploadErrors errors={file.errors} />
+      {student && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-navy p-6 text-white">
+          <div><h3 className="text-2xl text-white">Going for something?</h3><p className="text-[#c3cbe2]">Tell your teachers a week before, and miss nothing.</p></div>
+          <div className="flex flex-wrap gap-2.5"><Link className="btn sun" to="/plan?for=sports">Sports</Link><Link className="btn sun" to="/plan?for=fest">Fest</Link><Link className="btn ghost border-white! text-white!" to="/plan">Something else</Link></div>
+        </div>
+      )}
       {all.length > 0 && <Now events={all} today={meta.today} onOpen={setOpen} />}
-      <MyRoles />
       <div className="card mt-6">
         <div className="two mb-5">
           <input className="input" aria-label="Search events" placeholder="Search event, team or coordinator" value={q} onChange={e => setQ(e.target.value)} />
@@ -220,7 +226,7 @@ export default function EventsCalendar() {
       </div>
       {undated.length > 0 && <div className="card mt-6"><h3>Dates to be announced · {undated.length}</h3><ul className="mt-2">{undated.map(e => <Row key={e.id} e={e} />)}</ul></div>}
       {subscribe && <Subscribe onClose={() => setSubscribe(false)} />}
-      {current && !form && <EventView event={current} admin={admin} onEdit={() => setForm(current)} onClose={() => setOpen(null)} />}
+      {current && !form && <EventView event={current} admin={admin} student={student} today={meta.today} onEdit={() => setForm(current)} onClose={() => setOpen(null)} />}
       {form && <EventForm event={form === 'new' ? null : form} onClose={() => { setForm(null); setOpen(null) }} />}
     </div></section>
   )

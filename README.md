@@ -47,8 +47,8 @@ Then sign in, open **Admin**, and add faculty first, then courses, then the clas
 
 | Role | Screens | Can do |
 |---|---|---|
-| Student | Student portal, My AoL record | Send requests, log hours, send work for review, map to outcomes, see letters |
-| Faculty | Faculty desk, AoL register, Insights | Prescribe a plan, decline, approve or send back (only for their own courses), tick the register, issue letters |
+| Student | Student Events, My Plans, My Library, profile | Plan an absence, finish the activities, submit, write what they learned, see letters |
+| Faculty | Faculty desk, AoL register, Insights | Approve with activities, decline, mark work complete or send it back (only for their own courses), tick the register, issue letters |
 | Admin | All of the above for every course, plus Admin | Add people one by one or from a class list, switch accounts off, reset passwords, manage courses |
 | Anyone | Home, Verify a letter | Check that a letter code is genuine |
 
@@ -60,16 +60,19 @@ Then sign in, open **Admin**, and add faculty first, then courses, then the clas
 - **Classes** (`/committees`): faculty upload a class list (USN, Name, and optionally Section and Semester). Each student is matched by USN to their committees, teams and roles. This does not create sign-ins; admin does that in **Admin**.
 - Admin uploads the committee lists (Committee, Team, Role, Name, USN, Section). A new upload replaces the committees named in the file.
 - `JUUG26BBA12345` and `26BBA12345` count as the same USN. A matching name alone is never enough: admin confirms it with **Same person**.
-- Students see their own committees and roles on the Calendar and Account pages.
+- Students see their own committees and roles on their profile.
 
 Never commit these lists: they hold student details.
 
 ## Rules built in
 
-- Work can go for review only when the logged hours reach the hours the courses require.
-- If a request covers several courses, any one of those course in-charges can act on it.
+- Each subject a student misses is its own request, to its own teacher. All the subjects of one event are shown together as one plan.
+- Teachers should approve **7 days** before the event. Students submit **2 days** before it. With less than a week's notice, the student gets 2 days from the approval. The two numbers are `ASK_DAYS` and `SUBMIT_DAYS` in `backend/app/reference.py`, and in `frontend/src/lib/utils.ts`.
+- An event picked from the college calendar counts as approved by the college, so the teacher only gives activities. An event a student adds is marked "Added by the student", for the teacher to check.
+- Work can be submitted only when every activity is done and the hours reach what the course requires.
+- Reminders appear in the bell when the person opens the site: work due soon, work not submitted, and requests waiting for approval. No email or phone message is sent.
 - Register checks are recorded for Fridays that have already come round. A week nobody recorded counts as zero.
-- A letter can be issued only after the month's last Friday, for a student with every tick that month and an approved activity.
+- A letter can be issued only after the month's last Friday, for a student with every tick that month and a completed activity.
 - Letters made in demo mode are marked as samples, on the letter and on the verify page.
 
 ## Put it on the internet
@@ -86,13 +89,15 @@ The real data is in the database `cms_jain` on MongoDB Atlas. The site on this c
 
 ## The "How it works" video
 
-The video, the small version and the transcript are in `frontend/public/media`. To change it, edit the words in `video/script.json` and run:
+The video, the small version and the transcript are in `frontend/public/media`. To change it, edit the words in `video/script.json`, build the website, and run:
 
-```powershell
-cd video; npm install; npm run make
+```bash
+cd video
+npm install
+npm run make
 ```
 
-It records a temporary database with made-up people, then deletes it. It needs Chrome, MongoDB, and `imageio-ffmpeg` in the backend environment.
+It records made-up people kept in memory, never your own data. It needs ffmpeg, Chrome, the backend environment, and the Lemo-Opuscar library with its voice (the top of `video/make.mjs` says how to point to them).
 
 Two short films are drawn, scored and voiced entirely by code. Both voices are made on this computer; nothing is sent online.
 
@@ -132,13 +137,16 @@ When the site opens on the home page, the logo draws itself in the centre and fl
 
 ## The study room
 
-Everyone lands here after signing in (`/room`). Each book is real: a tool, one of your requests, a course or a track. Click one to open it, and its black button goes to the task. "Add to shelf" is saved to the account.
+Everyone lands here after signing in (`/room`). Students have three books: **Student Events**, **My Plans** and **My Library**. Staff have one book for each tool. The profile is at the top right.
+
+In **My Library** each approved subject is a book. Inside are the days missed, the teacher's activities, and the submit button.
 
 | File | What it does |
 |---|---|
 | `frontend/src/lib/books.tsx` | Which books appear, their covers and wording |
 | `frontend/src/lib/shelf.ts` | Places the books in rows and opens them |
 | `frontend/src/pages/Room.tsx`, `room.css` | The page and its look |
+| `frontend/src/pages/Plan.tsx`, `Plans.tsx`, `Library.tsx` | Plan my absence, My Plans, My Library |
 
 The four small pictures on the home page cards were made on this computer with [ComfyUI](https://github.com/comfyanonymous/ComfyUI), installed in `~/ComfyUI`. To make them again, run `~/ComfyUI/.venv/Scripts/python art/make.py`, then `npm run build` in `frontend`. To use your own, replace the files in `frontend/public/art`.
 

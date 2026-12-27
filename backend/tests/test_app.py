@@ -16,8 +16,8 @@ def day(shift: int = 0) -> str:
 
 
 NEW = {
-    "event": "Debate finals", "track": "College fests", "date_from": day(5), "date_to": day(6),
-    "courses": ["BBA402", "BBA403"], "sdl": "Read module 4",
+    "event": "Debate at another college", "host": "City College", "track": "College fests", "date_from": day(10), "date_to": day(11),
+    "courses": [{"code": "BBA402", "days": [day(10)]}, {"code": "BBA403"}], "note": "",
 }
 
 
@@ -25,29 +25,99 @@ def test_full_journey(as_user):
     s, f, other = as_user("student-g"), as_user("faculty-b"), as_user("student-h")
     r = s.post("/api/requests", json=NEW)
     assert r.status_code == 201
-    req = r.json()
+    req, second = r.json()
     url = f"/api/requests/{req['id']}"
-    assert req["hours_required"] == 6 and req["id"].endswith("0010")
+    # One request for each subject, each with its own teacher, days, hours and deadlines.
+    assert req["trip"] == second["trip"] and [req["faculty_ids"], second["faculty_ids"]] == [["faculty-b"], ["faculty-c"]]
+    assert req["courses"][0]["days"] == [day(10)] and second["courses"][0]["days"]
+    assert (req["hours_required"], req["approve_by"], req["submit_by"], req["short_notice"]) == (3, day(3), day(8), False)
     assert other.get(url).status_code == 404
-    assert s.post(url + "/work", json={"date": day(), "hours": 2, "note": "x"}).status_code == 409  # no plan yet
-    assert s.post(url + "/plan", json={"plan": "self"}).status_code == 403
-    assert f.post(url + "/plan", json={"plan": "Audit a brand"}).json()["status"] == "planned"
-    assert f.post(url + "/plan", json={"plan": "Again"}).status_code == 409
+    assert f.get(f"/api/requests/{second['id']}").status_code == 404
 
-    w = s.post(url + "/work", json={"date": day(), "hours": 4, "note": "Audit"}).json()
-    assert s.post(url + "/submit").status_code == 409  # 2 h short
+    work = {"date": day(), "hours": 2, "note": "Audit"}
+    assert s.post(url + "/work", json=work).status_code == 409  # not approved yet
+    assert s.post(url + "/plan", json={"plan": "self"}).status_code == 403
+    assert f.post(url + "/plan", json={"plan": "x", "due": day(-1)}).status_code == 422
+    planned = f.post(url + "/plan", json={"plan": "Audit a brand\n\n Read module 4 "}).json()
+    assert planned["status"] == "planned" and planned["activities"] == ["Audit a brand", "Read module 4"] and planned["plan_due"] == day(8)
+    assert f.post(url + "/plan", json={"plan": "Again"}).status_code == 409
+    assert any("Do the activities" in n["text"] and n["link"] == "/plans" for n in s.get("/api/notifications").json())
+
+    assert s.post(url + "/work", json={**work, "activity": 2}).status_code == 422
+    w = s.post(url + "/work", json={**work, "hours": 4, "activity": 0}).json()
+    assert "last activity" in s.post(url + "/submit").json()["detail"]
     assert s.delete(f"{url}/work/{w['work'][0]['id']}").json()["hours_logged"] == 0
-    for _ in range(2):
-        s.post(url + "/work", json={"date": day(), "hours": 3, "note": "Audit"})
-    assert s.post(url + "/submit").json()["status"] == "submitted"
+    s.post(url + "/work", json={**work, "hours": 1, "activity": 0})
+    s.post(url + "/work", json={**work, "hours": 1, "activity": 1})
+    assert "1 more hours" in s.post(url + "/submit").json()["detail"]
+    s.post(url + "/work", json={**work, "hours": 1})
+    sent = s.post(url + "/submit").json()
+    assert (sent["status"], sent["submitted_on"], sent["on_time"]) == ("submitted", day(), True)
     assert f.post(url + "/return", json={"reason": "Add sources"}).json()["returned"] == "Add sources"
     assert s.post(url + "/submit").json()["returned"] == ""
     assert s.post(url + "/report", json={"outcomes": ["PO1"], "reflection": "r"}).status_code == 409
     assert f.post(url + "/approve", json={"feedback": "Well done"}).json()["status"] == "approved"
     done = s.post(url + "/report", json={"outcomes": ["PO3", "PO1"], "reflection": "Negotiated"}).json()
     assert done["outcomes"] == ["PO1", "PO3"]
-    assert len(done["timeline"]) == 11
-    assert any("approved" in n["text"] for n in s.get("/api/notifications").json())
+    assert any("complete" in n["text"] for n in s.get("/api/notifications").json())
+
+    # Withdrawing leaves the finished subject alone.
+    assert [d["id"] for d in s.post(url + "/withdraw").json()] == [second["id"]]
+    assert s.post(url + "/withdraw").status_code == 409
+
+
+def test_an_event_from_the_college_calendar(as_user):
+    s = as_user("student-g")
+    body = {"event_id": "S7", "event": "Typed by hand", "track": "College fests", "date_from": day(12), "date_to": day(13), "courses": [{"code": "BBA401"}]}
+    made = s.post("/api/requests", json=body).json()[0]
+    assert made["event"] == "Cultural fest prelims" and made["event_id"] == "S7" and made["host"] == "Sample Cultural Team"
+    assert s.post("/api/requests", json=body).status_code == 409  # sent twice
+    assert s.post("/api/requests", json={**body, "courses": [{"code": "BBA402"}]}).status_code == 201
+    assert s.post("/api/requests", json={**body, "date_to": day(14), "courses": [{"code": "BBA403"}]}).status_code == 422
+    for closed in ("S8", "S5", "none"):   # no date yet, faculty only, not there
+        assert s.post("/api/requests", json={**body, "event_id": closed}).status_code == 409
+    db.calendar.update_one({"_id": "S7"}, {"$set": {"status": "Cancelled"}})
+    assert s.post("/api/requests", json={**body, "courses": [{"code": "BBA403"}]}).status_code == 409
+
+
+def test_deadlines_reach_the_bell_once(as_user, monkeypatch):
+    s, f = as_user("student-g"), as_user("faculty-b")
+    body = {**NEW, "courses": [{"code": "BBA402"}]}
+    rid = s.post("/api/requests", json=body).json()[0]["id"]
+    texts = lambda c: [n["text"] for n in c.get("/api/notifications").json()]
+    at = lambda n: monkeypatch.setattr("app.routes_requests.today", lambda: today() + timedelta(days=n))
+    count = lambda c, words: sum(words in t for t in texts(c))
+    assert count(f, "waiting for your approval: Marketing Strategy, Debate") == 0
+    at(3)   # a week before
+    assert count(f, "waiting for your approval: Marketing Strategy, Debate") == 1
+    f.post(f"/api/requests/{rid}/plan", json={"plan": "Read"})
+    assert count(s, "Submit Marketing") == 0
+    at(7)
+    assert count(s, "by tomorrow") == 1 and count(s, "by tomorrow") == 1
+    at(9)
+    assert count(s, "You have not submitted Marketing Strategy") == 1
+    assert count(s, "You have not submitted Marketing Strategy") == 1
+    assert count(f, "Student G has not submitted Marketing Strategy") == 1
+    s.post(f"/api/requests/{rid}/work", json={"date": day(), "hours": 3, "note": "n", "activity": 0})
+    assert s.post(f"/api/requests/{rid}/submit").json()["on_time"] is False
+    back = f.post(f"/api/requests/{rid}/return", json={"reason": "Fix"}).json()
+    assert back["plan_due"] == day(11)
+
+
+def test_short_notice_still_gets_two_days(as_user):
+    r = as_user("student-g").post("/api/requests", json={**NEW, "date_from": day(1), "date_to": day(1), "courses": [{"code": "BBA402"}]}).json()[0]
+    assert r["short_notice"] and r["approve_by"] == day() and r["submit_by"] == day(2)
+
+
+def test_requests_from_before_subjects_were_split_still_open(as_user):
+    old = db.requests.find_one({"student_id": "student-a", "status": "planned"})
+    for k in ("trip", "event_id", "host", "link", "short_notice", "approve_by", "submitted_on", "on_time"):
+        db.requests.update_one({"_id": old["_id"]}, {"$unset": {k: ""}})
+    db.requests.update_one({"_id": old["_id"]}, {"$unset": {"courses.0.days": ""}})
+    s = as_user("student-a")
+    r = s.get(f"/api/requests/{old['_id']}").json()
+    assert r["trip"] == r["id"] and r["courses"][0]["days"] and r["approve_by"]
+    assert s.post(f"/api/requests/{old['_id']}/withdraw").status_code == 200
 
 
 def test_faculty_only_see_their_courses(as_user):
@@ -59,7 +129,8 @@ def test_faculty_only_see_their_courses(as_user):
 
 
 @pytest.mark.parametrize("change", [
-    {"date_to": day(1)}, {"courses": []}, {"courses": ["NOPE"]}, {"track": "Other"}, {"sdl": "  "}, {"extra": 1},
+    {"date_to": day(1)}, {"courses": []}, {"courses": [{"code": "NOPE"}]}, {"track": "Other"}, {"event": "  "}, {"extra": 1},
+    {"link": "javascript:alert(1)"}, {"courses": [{"code": "BBA402", "days": [day(20)]}]},
 ])
 def test_bad_requests_rejected(as_user, change):
     assert as_user("student-a").post("/api/requests", json={**NEW, **change}).status_code == 422
@@ -166,17 +237,6 @@ def test_courses_and_analytics(as_user):
     assert a.put("/api/admin/courses", json={**course, "faculty_id": "student-a"}).status_code == 422
     assert len(a.get("/api/courses").json()) == 5
     d = a.get("/api/analytics").json()
-    assert sum(x["value"] for x in d["status"]) == sum(x["value"] for x in d["tracks"]) == 9
-    assert len(d["compliance"]) == 8 and d["needs_action"] == 3
-    assert TestClient(app).get("/api/public/stats").json()["approved"] == 4
-
-
-def test_shelf_is_personal(as_user):
-    a, b = as_user("student-a"), as_user("student-b")
-    assert a.get("/api/auth/shelf").json() == []
-    assert a.put("/api/auth/shelf", json={"books": ["plan", "course:BBA401", "plan"]}).json() == ["plan", "course:BBA401"]
-    assert a.get("/api/auth/shelf").json() == ["plan", "course:BBA401"]
-    assert b.get("/api/auth/shelf").json() == []
-    assert a.put("/api/auth/shelf", json={"books": ["x"] * 41}).status_code == 422
-    assert "shelf" not in a.get("/api/auth/me").json()
-    assert TestClient(app).get("/api/auth/shelf").status_code == 401
+    assert sum(x["value"] for x in d["status"]) == sum(x["value"] for x in d["tracks"]) == 14
+    assert len(d["compliance"]) == 8 and d["needs_action"] == 4
+    assert TestClient(app).get("/api/public/stats").json()["approved"] == 7

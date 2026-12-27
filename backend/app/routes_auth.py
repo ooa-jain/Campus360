@@ -3,8 +3,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from .config import settings
 from .db import db, practice_db
 from .practice import ACCOUNTS, practice_database
-from .schemas import DemoLoginIn, LoginIn, PasswordIn, ShelfIn
-from .security import COOKIE, current_user, hash_password, public_user, session_user, start_session, throttle, verify_password
+from .schemas import DemoLoginIn, LoginIn, PasswordIn
+from .security import COOKIE, hash_password, public_user, session_user, start_session, throttle, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -50,19 +50,6 @@ def demo_login(body: DemoLoginIn, response: Response):
 @router.get("/me")
 def me(user: dict = Depends(session_user)):
     return public_user(user)
-
-
-@router.get("/shelf")
-def shelf(user: dict = Depends(current_user)) -> list[str]:
-    """The books this person keeps on their shelf in the book room."""
-    return user.get("shelf", [])
-
-
-@router.put("/shelf")
-def keep_shelf(body: ShelfIn, user: dict = Depends(current_user)) -> list[str]:
-    books = list(dict.fromkeys(body.books))
-    db.users.update_one({"_id": user["_id"]}, {"$set": {"shelf": books}})
-    return books
 
 
 @router.post("/logout", status_code=204)

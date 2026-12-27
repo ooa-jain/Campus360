@@ -11,8 +11,10 @@ import Faculty from './pages/Faculty'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import Login from './pages/Login'
+import Library from './pages/Library'
+import Plan from './pages/Plan'
+import Plans from './pages/Plans'
 import RegisterPage from './pages/Register'
-import Student from './pages/Student'
 import Verify from './pages/Verify'
 
 // The chart library is large, so it loads only when Insights is opened.
@@ -60,7 +62,10 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/verify/:code?" element={<Verify />} />
           <Route path="/room" element={<Guard><Room /></Guard>} />
-          <Route path="/student" element={<Guard roles={['student']}><Student /></Guard>} />
+          <Route path="/plan" element={<Guard roles={['student']}><Plan /></Guard>} />
+          <Route path="/plans" element={<Guard roles={['student']}><Plans /></Guard>} />
+          <Route path="/library" element={<Guard roles={['student']}><Library /></Guard>} />
+          <Route path="/student" element={<Navigate to="/room" replace />} />
           <Route path="/faculty" element={<Guard roles={staff}><Faculty /></Guard>} />
           <Route path="/register" element={<Guard><RegisterPage /></Guard>} />
           <Route path="/insights" element={<Guard roles={staff}><Insights /></Guard>} />

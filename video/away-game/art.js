@@ -111,7 +111,7 @@ export const icons = {
 };
 export const board = () => cut(.21, .1, (x, W, H) => {
   rr(x, 0, 0, W, H, 16); sh(x, '#9a6a3c', 9); rr(x, 26, 26, W - 52, H - 52, 8); sh(x, '#2f5d4c', 6);
-  x.globalAlpha = .92; txt(x, 'THIS FRIDAY', W / 2, H * .5, 118, '#f3f6ea'); x.globalAlpha = 1;
+  x.globalAlpha = .92; txt(x, 'NEXT FRIDAY', W / 2, H * .5, 118, '#f3f6ea'); x.globalAlpha = 1;
 });
 export const poster = () => cut(.1, .135, (x, W, H) => {
   rr(x, 0, 0, W, H, 18); sh(x, RED, 9);
@@ -174,7 +174,7 @@ export const signCard = () => cut(.34, .098, (x, W, H) => {
 export const LIVE = {
   form: { w: .108, h: .14, draw(x, W, H, s) {
     rr(x, 0, 0, W, H, 16); sh(x, '#fffaf0', 9); x.save(); rr(x, 0, 0, W, H, 16); x.clip(); x.fillStyle = '#4a78c8'; x.fillRect(0, 0, W, 118); x.restore(); rr(x, 0, 0, W, H, 16); sh(x, null, 9);
-    txt(x, 'REQUEST', W / 2, 62, 80, '#fff'); txt(x, 'Basketball match', 34, 176, 52, NAVY, { f: 'Fredoka', w: 600, al: 'left' }); txt(x, 'This Friday', 34, 238, 44, '#6b5a50', { f: 'Fredoka', w: 500, al: 'left' });
+    txt(x, 'REQUEST', W / 2, 62, 80, '#fff'); txt(x, 'Basketball match', 34, 176, 52, NAVY, { f: 'Fredoka', w: 600, al: 'left' }); txt(x, 'Next Friday', 34, 238, 44, '#6b5a50', { f: 'Fredoka', w: 500, al: 'left' });
     x.fillStyle = '#e6dcc6'; x.fillRect(34, 280, W - 68, 6); txt(x, 'Classes missed', 34, 324, 42, '#6b5a50', { f: 'Fredoka', w: 500, al: 'left' });
     ['Finance', 'Marketing', 'Org. Behaviour'].forEach((n, i) => { const y = 402 + i * 88; rr(x, 36, y - 30, 60, 60, 10); sh(x, '#fff', 7); tick(x, 68, y - 2, 38, RED, s[i], 16); txt(x, n, 120, y + 2, 52, INK, { f: 'Fredoka', w: 600, al: 'left', max: W - 150 }); });
     if (s[3] > 0) { x.save(); x.translate(W * .68, H * .915); x.rotate(-.1); x.globalAlpha = clamp(s[3] * 2); const k = 1.7 - .7 * s[3]; x.scale(k, k); rr(x, -112, -38, 224, 76, 14); x.lineWidth = 9; x.strokeStyle = GREEN; x.stroke(); txt(x, 'SENT', 0, 2, 64, GREEN); x.restore(); }
@@ -183,7 +183,7 @@ export const LIVE = {
     rr(x, 0, 0, W, H, 16); sh(x, '#fffaf0', 9); x.save(); rr(x, 0, 0, W, H, 16); x.clip(); x.fillStyle = '#2f8f8a'; x.fillRect(0, 0, W, 118); x.restore(); rr(x, 0, 0, W, H, 16); sh(x, null, 9);
     txt(x, 'THE PLAN', W / 2, 62, 80, '#fff');
     [['Finance', 'Read chapter 4'], ['Marketing', 'One case note'], ['Org. Behaviour', 'Worksheet 3']].forEach(([a, b], i) => { const y = 178 + i * 134; x.save(); x.beginPath(); x.rect(0, y - 40, 34 + (W - 40) * s[i], 120); x.clip(); txt(x, a, 34, y, 52, NAVY, { f: 'Fredoka', w: 600, al: 'left' }); txt(x, b, 34, y + 54, 46, '#6b5a50', { f: 'Fredoka', w: 500, al: 'left' }); x.restore(); });
-    if (s[3] > 0) { x.save(); x.globalAlpha = clamp(s[3] * 2); x.translate(W / 2, H - 92); const k = 1.4 - .4 * s[3]; x.scale(k, k); rr(x, -W / 2 + 34, -44, W - 68, 88, 18); sh(x, GOLD, 8); txt(x, 'DUE MONDAY', 0, 2, 64, NAVY); x.restore(); }
+    if (s[3] > 0) { x.save(); x.globalAlpha = clamp(s[3] * 2); x.translate(W / 2, H - 92); const k = 1.4 - .4 * s[3]; x.scale(k, k); rr(x, -W / 2 + 34, -44, W - 68, 88, 18); sh(x, GOLD, 8); txt(x, 'DUE WEDNESDAY', 0, 2, 56, NAVY); x.restore(); }
   } },
   log: { w: .13, h: .12, draw(x, W, H, s) {
     rr(x, 0, 0, W, H, 16); sh(x, '#fffaf0', 9); txt(x, 'STUDY LOG', W / 2, 74, 88, NAVY);

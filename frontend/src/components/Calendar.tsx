@@ -12,7 +12,8 @@ export default function Calendar({ requests, today, showNames, onOpen }: { reque
   const [y, m] = month.split('-').map(Number)
   const days = new Date(y, m, 0).getDate()
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7
-  const live = requests.filter(r => r.status in tones)
+  // One line for each event, though each subject has its own request.
+  const live = requests.filter((r, i) => r.status in tones && requests.findIndex(x => x.trip === r.trip && x.status in tones) === i)
   const inMonth = live
     .filter(r => r.date_from.slice(0, 7) <= month && r.date_to.slice(0, 7) >= month)
     .sort((a, b) => a.date_from.localeCompare(b.date_from))

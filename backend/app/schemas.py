@@ -1,7 +1,7 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .reference import OUTCOMES, RECOGNITIONS, TRACKS
 
@@ -13,6 +13,15 @@ AnyPassword = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
 Usn = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=3, max_length=40)]
 Month = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+
+
+def web_link(v: str) -> str:
+    if v and not v.lower().startswith(("https://", "http://")):
+        raise ValueError("The link must start with https://")
+    return v
+
+
+Link = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500), AfterValidator(web_link)]
 
 
 class Body(BaseModel):
@@ -33,17 +42,21 @@ class PasswordIn(Body):
     new: Password
 
 
-class ShelfIn(Body):
-    books: list[Short] = Field(max_length=40)
+class MissedIn(Body):
+    code: Short
+    days: list[date] = Field(default=[], max_length=121)   # empty means every day of the event
 
 
 class RequestIn(Body):
-    event: Short
     track: str
+    event_id: Blankable = ""   # an event on the college calendar. Empty when the student adds their own
+    event: Blankable = ""
+    host: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    link: Link = ""
     date_from: date
     date_to: date
-    courses: list[Short] = Field(min_length=1, max_length=12)
-    sdl: Long
+    courses: list[MissedIn] = Field(min_length=1, max_length=12)
+    note: Blankable = ""
 
     @field_validator("track")
     @classmethod
@@ -54,15 +67,19 @@ class RequestIn(Body):
 
     @model_validator(mode="after")
     def window(self):
+        if not self.event_id and not 1 <= len(self.event) <= 160:
+            raise ValueError("Write the name of the event")
         if self.date_to < self.date_from:
             raise ValueError("The end date is before the start date")
         if (self.date_to - self.date_from).days > 120:
             raise ValueError("The window is longer than 120 days")
+        if any(not self.date_from <= d <= self.date_to for c in self.courses for d in c.days):
+            raise ValueError("A missed day is outside the event dates")
         return self
 
 
 class PlanIn(Body):
-    plan: Long
+    plan: Long   # one activity on each line
     due: date | None = None
 
 
@@ -74,14 +91,8 @@ class WorkIn(Body):
     date: date
     hours: float = Field(gt=0, le=12)
     note: Long
-    link: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
-
-    @field_validator("link")
-    @classmethod
-    def web_link(cls, v: str) -> str:
-        if v and not v.lower().startswith(("https://", "http://")):
-            raise ValueError("The evidence link must start with https://")
-        return v
+    link: Link = ""
+    activity: int | None = Field(default=None, ge=0)   # which line of the teacher's list this finishes
 
 
 class FeedbackIn(Body):

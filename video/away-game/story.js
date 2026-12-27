@@ -2,12 +2,12 @@
 export const DUR = 61;
 export const OPEN = [2.0, 3.8], TURNS = [[10.0, 11.6], [24.4, 26.0], [33.9, 35.5], [41.5, 43.1]], CLOSE = [54.3, 55.8];
 export const VO = [
-  ['l1', 3.9, 'Number Seven has a match on Friday.'],
+  ['l1', 3.9, 'Number Seven has a match next Friday.'],
   ['l2', 6.9, 'And three classes, on the very same day.'],
-  ['l3', 11.8, 'So, before packing a bag, Number Seven asks.'],
+  ['l3', 11.8, 'So, a whole week before, Number Seven asks.'],
   ['l4', 17.3, 'The teacher reads the request, and writes back a plan.|What to study, and by when.', 3.3],
   ['l5', 26.3, 'Then Friday comes, and Number Seven plays.'],
-  ['l6', 35.9, 'The studying gets done, too.|Hour by hour, it goes in the log.', 1.75],
+  ['l6', 35.9, 'And the studying?|All done, and handed in, two days before the match.', 1.3],
   ['l7', 43.3, 'And every Friday, the teacher ticks four checks.'],
   ['l8', 48.5, 'A whole month of ticks,|and there is a letter to show for it.', 1.4],
   ['l9', 57.0, 'Play the match. Keep the marks.'],

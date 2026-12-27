@@ -5,7 +5,7 @@ import { api, ApiError } from './api'
 
 export type CalEvent = {
   id: string; title: string; category: string; description: string; start: string | null; end: string | null; semester: string
-  led_by: string; coordinator: string; team: string; date_status: string; status: string; remarks?: string
+  led_by: string; coordinator: string; team: string; date_status: string; status: string; remarks?: string; mine: boolean
 }
 export type Held = { group: string; team: string; role: string }
 export type Membership = Held & { id: string; name: string; usn: string; section: string }
@@ -14,6 +14,7 @@ export type Member = Membership & { match: Person | null; maybe: Person[]; check
 export type ListedStudent = { id: string; name: string; usn: string; section: string; semester: string; added_by: string; roles: Held[] }
 
 export const eventStatuses = ['Planned', 'In Progress', 'Done', 'Postponed', 'Cancelled']
+export const off = (e: { status: string }) => ['Postponed', 'Cancelled'].includes(e.status)
 export const useCalendar = () => useQuery({ queryKey: ['calendar'], queryFn: () => api<CalEvent[]>('/calendar') })
 export const useMyRoles = () => useQuery({ queryKey: ['my-roles'], queryFn: () => api<Membership[]>('/memberships/mine') })
 export const useMembers = () => useQuery({ queryKey: ['members'], queryFn: () => api<Member[]>('/memberships') })

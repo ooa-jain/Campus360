@@ -6,7 +6,7 @@ from .db import db
 from .reference import PILLARS
 from .routes_calendar import usn_key
 from .routes_register import last_friday
-from .routes_requests import COURSE_KEYS
+from .routes_requests import COURSE_KEYS, missed_days
 from .security import hash_password
 
 COLLECTIONS = ("users", "courses", "requests", "checks", "recognitions", "notifications", "counters", "calendar", "memberships", "class_list")
@@ -18,30 +18,35 @@ COURSES = [
     ("BBA404", "Business Analytics", "Regression and decision trees", "CA-2 lab", 8, "faculty-a"),
 ]
 
-# student, event, track, start day, end day, courses, status, plan, hours per entry, outcomes, reflection, feedback
+# student, event, track, start day, end day, college calendar event, subjects, outcomes, reflection.
+# Each subject: course, status, the teacher's activities, hours logged on each, feedback.
 REQUESTS = [
-    ("a", "Inter-college management fest", "College fests", -42, -39, ["BBA401", "BBA402"], "approved",
-     "Write a capital budgeting note on the fest sponsorship tiers and finish the CA-2 workbook.", [3, 2, 2],
-     ["PO1", "PO2", "PO3"], "Ran the sponsorship budget and used break-even analysis to set the sponsor tiers.",
-     "Good link between theory and the event budget."),
-    ("a", "Zonal basketball championship", "University sports", -10, -5, ["BBA401", "BBA403"], "submitted",
-     "Solve the working capital problem set and write a team dynamics reflection.", [4, 3], [], "", ""),
-    ("b", "Rural enterprise field study", "Experiential learning", 1, 4, ["BBA404"], "requested", "", [], [], "", ""),
-    ("c", "Startup incubation fellowship", "Earn While You Learn", -1, 3, ["BBA404"], "planned",
-     "Regression forecast on one dataset, with a short summary.", [2.5], [], "", ""),
-    ("c", "Campus venture showcase", "Earn While You Learn", -35, -33, ["BBA402"], "approved",
-     "Prepare a positioning statement for two showcase ventures.", [3], ["PO1", "PO5"],
-     "Compared two venture pitches and rebuilt one positioning statement.",
-     "Clear thinking. Keep the customer evidence in the next one."),
-    ("d", "National case competition", "College fests", -28, -26, ["BBA402", "BBA403"], "approved",
-     "Turn your case deck into a brand audit and complete the leadership quiz.", [2, 2, 2], ["PO3", "PO5"],
-     "Led the marketing section and defended it in the final round.", "Strong audit."),
-    ("d", "Spring cultural fest planning", "College fests", 12, 15, ["BBA401"], "requested", "", [], [], "", ""),
-    ("e", "University football trials", "University sports", -2, 1, ["BBA403"], "planned",
-     "Keep a conflict diary during the trials and relate it to two course models.", [], [], "", ""),
-    ("f", "Community audit immersion", "Experiential learning", -20, -16, ["BBA401", "BBA404"], "approved",
-     "Build a cash flow sheet for one community shop and test one regression.", [4, 4, 4], ["PO1", "PO4", "PO5"],
-     "Helped a small shop track credit sales for the first time.", "Very good field evidence."),
+    ("a", "Inter-college management fest", "College fests", -42, -39, "", [
+        ("BBA401", "approved", ["Write a capital budgeting note on the sponsorship tiers", "Finish the CA-2 workbook"], [2, 2], "Good link between theory and the event budget."),
+        ("BBA402", "approved", ["Prepare a one-page positioning of the fest"], [3], "Sharp positioning."),
+    ], ["PO1", "PO2", "PO3"], "Ran the sponsorship budget and used break-even analysis to set the sponsor tiers."),
+    ("a", "Zonal basketball championship", "University sports", 3, 5, "", [
+        ("BBA401", "submitted", ["Solve the working capital problem set", "Summarise unit 3 in one page"], [2, 2], ""),
+        ("BBA403", "planned", ["Read chapter 5 on conflict", "Write a team dynamics reflection"], [1.5], ""),
+    ], [], ""),
+    ("a", "Cultural fest prelims", "College fests", 12, 13, "S7", [("BBA402", "requested", [], [], "")], [], ""),
+    ("b", "Rural enterprise field study", "Experiential learning", 7, 10, "", [("BBA404", "requested", [], [], "")], [], ""),
+    ("c", "Startup incubation fellowship", "Earn While You Learn", 5, 8, "", [
+        ("BBA404", "planned", ["Regression forecast on one dataset", "Write a short summary"], [4], "")], [], ""),
+    ("c", "Campus venture showcase", "Earn While You Learn", -35, -33, "", [
+        ("BBA402", "approved", ["Prepare a positioning statement for two ventures"], [3], "Clear thinking. Keep the customer evidence in the next one."),
+    ], ["PO1", "PO5"], "Compared two venture pitches and rebuilt one positioning statement."),
+    ("d", "National case competition", "College fests", -28, -26, "", [
+        ("BBA402", "approved", ["Turn your case deck into a brand audit"], [3], "Strong audit."),
+        ("BBA403", "approved", ["Complete the leadership quiz", "List three conflicts your team solved"], [2, 1], "Good examples."),
+    ], ["PO3", "PO5"], "Led the marketing section and defended it in the final round."),
+    ("d", "Cultural fest prelims", "College fests", 12, 13, "S7", [("BBA401", "requested", [], [], "")], [], ""),
+    ("e", "University football trials", "University sports", 1, 2, "", [
+        ("BBA403", "planned", ["Keep a conflict diary during practice", "Relate it to two course models"], [], "")], [], ""),
+    ("f", "Community audit immersion", "Experiential learning", -20, -16, "", [
+        ("BBA401", "approved", ["Build a cash flow sheet for one community shop"], [4], "Very good field evidence."),
+        ("BBA404", "approved", ["Test one regression on the shop's sales", "Explain the result to the owner"], [4, 4], "Clear and honest."),
+    ], ["PO1", "PO4", "PO5"], "Helped a small shop track credit sales for the first time."),
 ]
 # title, category, first day, last day (counted from today), semester, led by
 EVENTS = [
@@ -53,6 +58,8 @@ EVENTS = [
     ("Tree planting drive", "Committee-led", 6, 6, "All", "Sample Green Forum"),
     ("Cultural fest prelims", "Co-Scholastic (Student-led)", 12, 13, "All", "Sample Cultural Team"),
     ("Industry visit", "Experiential Learning", None, None, "4", "Course in-charge C"),
+    ("Inter-department basketball tournament", "Sports", 16, 17, "All", "Sample Sports Council"),
+    ("Annual management fest", "Co-Scholastic (Student-led)", 20, 22, "All", "Sample Student Council"),
 ]
 # student, committee, team, role
 MEMBERS = [
@@ -60,7 +67,7 @@ MEMBERS = [
     ("b", "Sample Debate Forum", "", "Member"), ("c", "Sample Green Forum", "Logistics", "Member"),
     ("d", "Sample Cultural Team", "Music", "Member"),
 ]
-SELF_STUDY = "I will finish the LMS module, use peer notes for the missed classes and ask for a compensatory assessment date."
+SELF_STUDY = "I will use peer notes for the classes I miss."
 
 
 def _people() -> list[dict]:
@@ -107,41 +114,48 @@ def seed_demo(wipe: bool = False) -> None:
     }
     db.courses.insert_many([{"_id": code, **c} for code, c in courses.items()])
 
-    for i, row in enumerate(REQUESTS, 1):
-        s, event, track, start, end, codes, status, plan, logged, outcomes, reflection, feedback = row
+    n = 0
+    for t, (s, event, track, start, end, known, subjects, outcomes, reflection) in enumerate(REQUESTS, 1):
         st = people[f"student-{s}"]
-        picked = [{"code": c, **{k: courses[c][k] for k in COURSE_KEYS}} for c in codes]
-        lead = picked[0]["faculty_name"]
-        sent = 3 - start if start < 0 else 2
-        reviewed = max(-end - 2, 0)
+        sent = 12 - start if start < 0 else 4   # days ago
+        due = start - 2
+        days = missed_days(day + timedelta(days=start), day + timedelta(days=end))
+        for code, status, tasks, logged, feedback in subjects:
+            n += 1
+            course = {"code": code, **{k: courses[code][k] for k in COURSE_KEYS}, "days": days}
+            lead = course["faculty_name"]
+            handed = max(-due + 1, 1) if start < 0 else 1
 
-        def line(days_ago: int, by: str, role: str, action: str, note: str = "") -> dict:
-            return {"at": at(days_ago), "by": by, "role": role, "action": action, "note": note}
+            def line(days_ago: int, by: str, role: str, action: str, note: str = "") -> dict:
+                return {"at": at(days_ago), "by": by, "role": role, "action": action, "note": note}
 
-        timeline = [line(sent, st["name"], "student", "Request sent")]
-        if plan:
-            timeline.append(line(sent - 1, lead, "faculty", "Academic plan prescribed"))
-        if status in ("submitted", "approved"):
-            timeline.append(line(reviewed + 1, st["name"], "student", "Sent for review"))
-        if status == "approved":
-            timeline.append(line(reviewed, lead, "faculty", "Approved", feedback))
-        db.requests.insert_one({
-            "_id": f"EAA-{day.year}-{i:04d}", "student_id": st["_id"], "student_name": st["name"],
-            "usn": st["usn"], "section": st["section"], "event": event, "track": track,
-            "date_from": on(start), "date_to": on(end), "late": False,
-            "courses": picked, "faculty_ids": list(dict.fromkeys(c["faculty_id"] for c in picked)),
-            "hours_required": sum(c["hours"] for c in picked), "hours_logged": sum(logged),
-            "sdl": SELF_STUDY, "status": status,
-            "plan": plan, "plan_by": lead if plan else "", "plan_due": on(end + 5) if plan else None,
-            "work": [
-                {"id": f"w{i}{k}", "date": on(min(end, 0) - k), "hours": h, "note": f"Worked on part {k + 1} of the plan.", "link": ""}
-                for k, h in enumerate(logged)
-            ],
-            "returned": "", "feedback": feedback, "reviewed_by": lead if status == "approved" else "",
-            "outcomes": outcomes, "reflection": reflection,
-            "timeline": timeline, "created_at": at(sent), "updated_at": timeline[-1]["at"],
-        })
-    db.counters.insert_one({"_id": f"requests-{day.year}", "n": len(REQUESTS)})
+            timeline = [line(sent, st["name"], "student", "Request sent")]
+            if tasks:
+                timeline.append(line(sent - 1, lead, "faculty", "Approved, with activities"))
+            if status in ("submitted", "approved"):
+                timeline.append(line(handed, st["name"], "student", "Work submitted"))
+            if status == "approved":
+                timeline.append(line(handed - 1, lead, "faculty", "Completed", feedback))
+            db.requests.insert_one({
+                "_id": f"EAA-{day.year}-{n:04d}", "trip": f"trip-{t}", "student_id": st["_id"], "student_name": st["name"],
+                "usn": st["usn"], "section": st["section"], "event": event, "event_id": known, "track": track,
+                "host": "Sample Cultural Team" if known else "Sample City College", "link": "",
+                "date_from": on(start), "date_to": on(end), "late": False, "short_notice": False, "approve_by": on(start - 7),
+                "courses": [course], "faculty_ids": [course["faculty_id"]],
+                "hours_required": course["hours"], "hours_logged": sum(logged),
+                "sdl": SELF_STUDY, "status": status,
+                "plan": "\n".join(tasks), "plan_by": lead if tasks else "", "plan_due": on(due) if tasks else None,
+                "work": [
+                    {"id": f"w{n}{k}", "date": on(-handed), "hours": h, "note": f"Finished: {tasks[k]}.", "link": "", "activity": k}
+                    for k, h in enumerate(logged)
+                ],
+                "submitted_on": on(-handed) if status in ("submitted", "approved") else None,
+                "on_time": True if status in ("submitted", "approved") else None,
+                "returned": "", "feedback": feedback, "reviewed_by": lead if status == "approved" else "",
+                "outcomes": outcomes if status == "approved" else [], "reflection": reflection if status == "approved" else "",
+                "timeline": timeline, "created_at": at(sent), "updated_at": timeline[-1]["at"],
+            })
+    db.counters.insert_one({"_id": f"requests-{day.year}", "n": n})
 
     # Ten weeks of Friday checks, enough to always cover the whole previous month. Students C and F are complete, the others have gaps.
     for w in range(10):
@@ -182,9 +196,8 @@ def seed_demo(wipe: bool = False) -> None:
     ])
 
     notes = [
-        ("faculty-a", "Student B sent a request: Rural enterprise field study", "/faculty", 2),
-        ("faculty-a", "Student A sent work for review: Zonal basketball championship", "/faculty", 4),
-        ("student-c", "Your plan for Startup incubation fellowship is ready", "/student", 3),
+        ("faculty-a", "Student A submitted work for Financial Management: Zonal basketball championship", "/faculty", 1),
+        ("student-a", "Organisational Behaviour is approved for Zonal basketball championship. Do the activities and submit 2 days before.", "/plans", 3),
     ]
     db.notifications.insert_many([
         {"_id": f"n{i}", "user_id": u, "text": t, "link": link, "read": False, "at": at(ago)}

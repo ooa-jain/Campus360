@@ -10,8 +10,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 const chapters = video.lines.filter((l, i) => l.label !== video.lines[i - 1]?.label)
 
 const films = [
-  { id: 'away-game', title: 'Away Game', kicker: 'Short film · 1:01 · with narration', text: 'A pop-up storybook about Number Seven, who has a match and three classes on the same Friday.', label: 'Away Game, a one-minute narrated film with subtitles', captions: false },
-  { id: 'keep-the-marks', title: 'Keep the marks', kicker: 'Short film · 0:29 · with commentary', text: 'A student leaves class for a match, and the three classes they miss come flying after them.', label: 'Keep the marks, a 29-second animated film with a commentator', captions: true },
+  { id: 'away-game', title: 'Away Game', kicker: 'Short film · 1:01 · with narration', text: 'A pop-up storybook about Number Seven, who has a match and three classes on the same Friday, and asks a whole week before.', label: 'Away Game, a one-minute narrated film with subtitles', captions: false },
+  { id: 'keep-the-marks', title: 'Keep the marks', kicker: 'Short film · 0:29 · with commentary', text: 'A student leaves for a match, the three classes they miss come flying after them, and the work is done two days early.', label: 'Keep the marks, a 29-second animated film with a commentator', captions: true },
 ]
 
 const downloads = [
@@ -35,7 +35,7 @@ export default function HowItWorks() {
   }
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker={`Video · ${clock(video.seconds)}`} title="How it works" sub="Follow one request from the first form to the final letter. The people and events in the video are examples." />
+      <Head kicker={`Video · ${clock(video.seconds)}`} title="How it works" sub="Follow one student from the event to the final letter. The people and events in the video are examples." />
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[1fr_300px]">
         <video ref={player} className="aspect-video w-full rounded-[22px] bg-navy" controls playsInline preload="metadata" poster="/media/how-it-works.jpg" onTimeUpdate={e => setNow(e.currentTarget.currentTime)}>
           <source src="/media/how-it-works-1080p.mp4" type="video/mp4" />

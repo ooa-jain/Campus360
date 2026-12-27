@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { CircleCheck, Clock, FileText, Hourglass, LoaderCircle, MinusCircle, Undo2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { fmtDate, fmtRange } from '../lib/utils'
+import { fmtDate, fmtRange, fmtShort } from '../lib/utils'
 import type { Req, Status } from '../lib/api'
 
 export const Loading = () => (
@@ -80,26 +80,30 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
     <div className="grid gap-3.5 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-muted">
         <Badge r={r} /><span>{r.id}</span><span>{r.track}</span><span>{fmtRange(r.date_from, r.date_to)}</span>
+        <span className={`badge ${r.event_id ? 'approved' : ''}`}>{r.event_id ? 'On the college calendar' : 'Added by the student'}</span>
+        {r.short_notice && !r.late && <span className="badge">Less than a week's notice</span>}
         {r.late && <span className="badge">Sent after the start date</span>}
       </div>
       <div><b>{r.student_name}</b> · {r.usn}{r.section && ` · Section ${r.section}`}</div>
+      {(r.host || r.link) && <div>{r.host && <>Held by {r.host}. </>}{r.link && <a className="text-blue underline" href={r.link} target="_blank" rel="noreferrer">See the invitation</a>}</div>}
       <div className="table-wrap">
         <table className="data">
-          <thead><tr><th>Course</th><th>Concept missed</th><th>Assessment</th><th>In-charge</th><th>Hours</th></tr></thead>
-          <tbody>{r.courses.map(c => <tr key={c.code}><td><b>{c.code}</b><br />{c.name}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td></tr>)}</tbody>
+          <thead><tr><th>Course</th><th>Days missed</th><th>Current unit</th><th>Assessment</th><th>In-charge</th><th>Hours</th></tr></thead>
+          <tbody>{r.courses.map(c => <tr key={c.code}><td><b>{c.code}</b><br />{c.name}</td><td>{c.days.map(fmtShort).join(', ')}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td></tr>)}</tbody>
         </table>
       </div>
       <HoursBar r={r} />
-      <NoteBox title="Student plan">{r.sdl}</NoteBox>
-      <NoteBox title={`Academic plan by ${r.plan_by}`}>{r.plan && r.plan + (r.plan_due ? `\nDue ${fmtDate(r.plan_due)}` : '')}</NoteBox>
+      <NoteBox title="Note from the student">{r.sdl}</NoteBox>
+      <NoteBox title={`Activities from ${r.plan_by}`}>{r.plan && `\n${r.activities.map((a, i) => `${i + 1}. ${a}`).join('\n')}\nSubmit by ${fmtDate(r.submit_by)}`}</NoteBox>
       <NoteBox tone="r" title={r.status === 'declined' ? 'Declined' : 'Sent back'}>{r.returned}</NoteBox>
+      {r.submitted_on && <div><b>Submitted</b> {fmtDate(r.submitted_on)}, {r.on_time ? 'on time' : 'late'}</div>}
       {r.work.length > 0 && (
         <div>
           <h3 className="mb-1 text-base">Work log</h3>
           <ul>{r.work.map(w => <li key={w.id} className="border-b border-line py-2 break-words"><b>{fmtDate(w.date)} · {w.hours} h</b> {w.note} {w.link && <a className="text-blue underline" href={w.link} target="_blank" rel="noreferrer">Evidence</a>}</li>)}</ul>
         </div>
       )}
-      <NoteBox tone="g" title="Faculty feedback">{r.feedback}</NoteBox>
+      <NoteBox tone="g" title="Teacher's feedback">{r.feedback}</NoteBox>
       <NoteBox tone="g" title={r.outcomes.map(o => `${o} ${outcomes[o]}`).join(', ')}>{r.reflection}</NoteBox>
       <div>
         <h3 className="mb-2 text-base">History</h3>

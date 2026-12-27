@@ -140,7 +140,7 @@ def issue(body: RecognitionIn, user: dict = Depends(staff_only)):
     if not row["eligible"]:
         raise HTTPException(409, "Recognition opens after the month's last Friday. It needs an approved activity and all four pillars ticked every Friday.")
     done = db.requests.find({"student_id": body.student_id, "status": "approved"}).sort("date_from", -1)
-    events = [d["event"] for d in done if d["date_from"][:7] <= body.month][:3]
+    events = list(dict.fromkeys(d["event"] for d in done if d["date_from"][:7] <= body.month))[:3]
     doc = {
         "_id": secrets.token_hex(6).upper(), "student_id": body.student_id, "name": row["name"], "usn": row["usn"],
         "month": body.month, "type": body.type, "events": events,

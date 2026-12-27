@@ -27,9 +27,9 @@ export default function RegisterPage() {
 
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker="Steps 8 to 11" title={staff ? 'Assurance of Learning register' : 'My AoL record'} sub={staff
-        ? 'Tick the four pillars every Friday. After the last Friday, a student with every tick and an approved activity can be recognised.'
-        : 'Faculty tick four pillars every Friday. Every tick in the month, plus an approved activity, makes you eligible for recognition at month end.'} />
+      <Head kicker="Assurance of learning" title={staff ? 'Assurance of Learning register' : 'My AoL record'} sub={staff
+        ? 'Tick the four pillars every Friday. After the last Friday, a student with every tick and a completed activity can be recognised.'
+        : 'Faculty tick four pillars every Friday. Every tick in the month, plus a completed activity, makes you eligible for recognition at month end.'} />
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <div className="flex items-center rounded-full bg-white">
           <button className="rounded-full p-2.5" aria-label="Previous month" onClick={() => setMonth(shiftMonth(d.month, -1))}><ChevronLeft size={19} /></button>
@@ -64,7 +64,7 @@ export default function RegisterPage() {
                     <div className="flex flex-col items-center gap-1.5">
                       {r.recognitions.map(a => <button key={a.code} className="text-[13px] font-semibold text-blue underline" onClick={() => openLetter(a.code)}>{a.label}</button>)}
                       {staff && r.eligible && r.recognitions.length < Object.keys(meta.recognitions).length && <button className="btn sm green" onClick={() => setAward(r)}><Award size={15} /> Recognise</button>}
-                      {!r.eligible && !r.recognitions.length && <span className="text-[13px] text-muted">{r.on_track ? 'On track, opens at month end' : r.score === 100 ? 'Needs an approved activity' : 'In weekly review'}</span>}
+                      {!r.eligible && !r.recognitions.length && <span className="text-[13px] text-muted">{r.on_track ? 'On track, opens at month end' : r.score === 100 ? 'Needs a completed activity' : 'In weekly review'}</span>}
                       {!staff && r.eligible && !r.recognitions.length && <span className="text-[13px] font-semibold">Eligible</span>}
                     </div>
                   </td>

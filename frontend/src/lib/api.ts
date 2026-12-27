@@ -12,11 +12,14 @@ export type Meta = {
   statuses: Record<string, string>; recognitions: Record<string, string>; demo: boolean; in_memory: boolean; today: string
 }
 export type Course = { code: string; name: string; concept: string; assessment: string; hours: number; faculty_id: string; faculty_name: string }
-export type Work = { id: string; date: string; hours: number; note: string; link: string }
+export type Missed = Course & { days: string[] }
+export type Work = { id: string; date: string; hours: number; note: string; link: string; activity?: number | null }
 export type Status = 'requested' | 'planned' | 'submitted' | 'approved' | 'declined' | 'withdrawn'
 export type Req = {
   id: string; student_id: string; student_name: string; usn: string; section: string; event: string; track: string
-  date_from: string; date_to: string; late: boolean; courses: Course[]; hours_required: number; hours_logged: number
+  trip: string; event_id: string; host: string; link: string; short_notice: boolean; approve_by: string; submit_by: string
+  activities: string[]; submitted_on: string | null; on_time: boolean | null
+  date_from: string; date_to: string; late: boolean; courses: Missed[]; hours_required: number; hours_logged: number
   sdl: string; status: Status; status_label: string; plan: string; plan_by: string; plan_due: string | null; work: Work[]
   returned: string; feedback: string; reviewed_by: string; outcomes: string[]; reflection: string
   timeline: { at: string; by: string; role: string; action: string; note: string }[]
@@ -78,7 +81,6 @@ export const useCourses = () => get<Course[]>(['courses'], '/courses')
 export const useRegister = (month = '') => get<Register>(['register', month], '/register' + (month && `?month=${month}`))
 export const useLetters = () => get<LetterData[]>(['letters'], '/recognitions')
 export const useAnalytics = () => get<Analytics>(['analytics'], '/analytics')
-export const useShelf = () => get<string[]>(['shelf'], '/auth/shelf')
 export const useNotes = () =>
   useQuery({ queryKey: ['notes'], queryFn: () => api<Note[]>('/notifications'), refetchInterval: 60_000 })
 

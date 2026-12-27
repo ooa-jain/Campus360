@@ -8,8 +8,8 @@ import { fmtDate } from '../lib/utils'
 import { FlyingLogo, Logo, useOpening } from './Opening'
 
 const tabs: Record<Role | 'guest', [string, string][]> = {
-  guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/student', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
-  student: [['/room', 'My room'], ['/calendar', 'Calendar'], ['/student', 'Student portal'], ['/register', 'My AoL record']],
+  guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/room', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
+  student: [['/room', 'My room'], ['/calendar', 'Events'], ['/plans', 'My plans'], ['/library', 'My library']],
   faculty: [['/room', 'My room'], ['/calendar', 'Calendar'], ['/committees', 'Classes'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
   admin: [['/room', 'My room'], ['/calendar', 'Calendar'], ['/committees', 'Classes'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
 }

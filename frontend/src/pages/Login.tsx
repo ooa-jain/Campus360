@@ -48,7 +48,7 @@ export default function Login() {
           <h3>Try it with one click</h3>
           <p className="mt-1 text-sm">No password. These open with sample people and events, never real records.</p>
           <div className="mt-5 grid gap-3">
-            {([['student', 'Student', 'Calendar, own committees, requests and record'], ['faculty', 'Faculty', 'Class lists, plans, reviews and the register'], ['admin', 'Admin', 'Everything, with people, courses and events']] as const).map(([role, label, about]) => {
+            {([['student', 'Student', 'Events, plan an absence, plans and library'], ['faculty', 'Faculty', 'Approve requests, check work, class lists'], ['admin', 'Admin', 'Everything, with people, courses and events']] as const).map(([role, label, about]) => {
               const first = demo.data.find(u => u.role === role)
               return first && (
                 <button key={role} className="flex items-center justify-between gap-4 rounded-2xl bg-white p-4 text-left transition-transform hover:-translate-y-0.5" disabled={busy} onClick={() => enter('/auth/demo', { user_id: first.id })}>

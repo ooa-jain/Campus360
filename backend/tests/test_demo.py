@@ -11,7 +11,7 @@ from app.main import app
 def test_demo_sign_in_works_only_in_demo_mode(user_id, email, role, monkeypatch):
     c = TestClient(app)
     assert c.post("/api/auth/demo", json={"user_id": user_id}).json()["role"] == role
-    assert len(c.get("/api/calendar").json()) == 8
+    assert len(c.get("/api/calendar").json()) == 10
     assert TestClient(app).post("/api/auth/login", json={"identifier": email, "password": settings.demo_password}).status_code == 200
     monkeypatch.setattr(settings, "demo_mode", False)
     assert TestClient(app).post("/api/auth/demo", json={"user_id": "admin-a"}).status_code == 404

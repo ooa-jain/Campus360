@@ -99,7 +99,7 @@ def event_doc(body: EventIn) -> dict:
 
 @router.get("/calendar", tags=["calendar"])
 def calendar(user: dict = Depends(current_user)):
-    rows = [event_out(e, user["role"] != "student") for e in db.calendar.find()]
+    rows = [{**event_out(e, user["role"] != "student"), "mine": concerns(e, user)} for e in db.calendar.find()]
     return sorted(rows, key=lambda e: (e["start"] or "9999", e["end"] or "", e["title"]))
 
 
