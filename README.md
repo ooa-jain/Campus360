@@ -74,6 +74,8 @@ powershell -ExecutionPolicy Bypass -File deploy.ps1
 
 This builds the site and installs it on the Hostinger server as https://campus360.juooa.cloud. It asks for the server password twice. Run it again to update the site. On the server everything is named `campus360`: the folder `/var/www/campus360`, the service and the nginx site. Messages: `journalctl -u campus360`.
 
+Once it is installed, the server can also update itself from GitHub, with no other computer needed. In a git copy of this project on the server, run `bash deploy/update.sh`. It pulls, builds, and restarts the site.
+
 The real data is in the database `cms_jain` on MongoDB Atlas. The site on this computer and the online one share it. Back it up from Atlas.
 
 ## The "How it works" video
