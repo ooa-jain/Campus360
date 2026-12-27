@@ -15,7 +15,7 @@ const films = [
 ]
 
 const downloads = [
-  { file: 'away-game.mp4', title: 'Away Game', sub: 'MP4, 1080p, 15 MB, 1 minute. Best for orientation and class groups.', icon: Download },
+  { file: 'away-game.mp4', title: 'Away Game', sub: 'MP4, 1080p, 13 MB, 1 minute. Best for orientation and class groups.', icon: Download },
   { file: 'keep-the-marks.mp4', title: 'Keep the marks', sub: 'MP4, 1080p, 12 MB, 29 seconds. Best for events and social media.', icon: Download },
   { file: 'how-it-works-1080p.mp4', title: 'Walkthrough, Full HD', sub: `MP4, 1080p, ${mb(video.full)}. Best for a projector.`, icon: Download },
   { file: 'how-it-works-720p.mp4', title: 'Walkthrough, small', sub: `MP4, 720p, ${mb(video.small)}. Best for phones and messages.`, icon: Download },

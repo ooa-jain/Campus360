@@ -157,27 +157,44 @@ try {
 
   // 3. Record
   const frames = []
+  let paused = false, skipped = 0   // the recording leaves out signing in again and again
   const cdp = await ctx.newCDPSession(page)
   cdp.on('Page.screencastFrame', f => {
-    const file = path.join(tmp, 'f', String(frames.length).padStart(6, '0') + '.jpg')
-    frames.push({ file, t: f.metadata.timestamp })
-    fs.writeFileSync(file, Buffer.from(f.data, 'base64'))
     cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {})
+    if (paused) return
+    const file = path.join(tmp, 'f', String(frames.length).padStart(6, '0') + '.jpg')
+    frames.push({ file, t: f.metadata.timestamp - skipped })
+    fs.writeFileSync(file, Buffer.from(f.data, 'base64'))
   })
-  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 960 })
+  const record = () => cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1920, maxHeight: 960 })
+  await record()
   await page.goto(BASE, { waitUntil: 'commit' })
   await sleep(250)
   frames.length = 0   // forget the page before it
   await page.waitForFunction(() => document.querySelector('nav path'))
   while (!frames.length) await sleep(20)
 
+  /** Continue as someone else, on another page, without showing the sign-in. */
+  const swap = async (name, url) => {
+    const from = Date.now() / 1000
+    paused = true
+    await cdp.send('Page.stopScreencast')
+    const res = await ctx.request.post(BASE + '/api/auth/login', { data: { identifier: email(name), password: 'sample-pass-2026' } })
+    if (!res.ok()) throw new Error(`Could not sign in ${name}: ${await res.text()}`)
+    await page.goto(BASE + url, { waitUntil: 'networkidle' })
+    await sleep(url === '/room' ? 1500 : 300)
+    skipped += Date.now() / 1000 - from
+    paused = false
+    await record()
+  }
+  const now = () => Date.now() / 1000 - skipped
   const say = async (id, act) => {
     const l = script.find(x => x.id === id)
-    l.at = Date.now() / 1000
+    l.at = now()
     await act?.()
-    const left = l.dur * 1000 + 450 - (Date.now() - l.at * 1000)
+    const left = l.dur * 1000 + 450 - (now() - l.at) * 1000
     if (left > 0) await sleep(left)
-    console.log(id.padEnd(9), `voice ${l.dur.toFixed(1)}s`, `scene ${(Date.now() / 1000 - l.at).toFixed(1)}s`)
+    console.log(id.padEnd(9), `voice ${l.dur.toFixed(1)}s`, `scene ${(now() - l.at).toFixed(1)}s`)
   }
 
   const card = () => page.locator('article', { hasText: 'Annual management fest' }).first()
@@ -212,9 +229,9 @@ try {
     await click(btn('Send to my teachers'))
   })
   await say('plans', async () => { await page.waitForURL('**/plans'); await card().waitFor(); await sleep(900); await point(card().getByText('Waiting for teacher')) })
+  await swap('Course in-charge B', '/room')
   await say('fac1', async () => {
-    await signInAs('Course in-charge B')
-    await sleep(1200)
+    await sleep(400)
     await click(btn(/Notifications/))
     await sleep(1300)
     await page.keyboard.press('Escape')
@@ -229,9 +246,9 @@ try {
     await sleep(900)
     await closeModal()
   })
+  await swap('Student G', '/room')
   await say('bell', async () => {
-    await signInAs('Student G')
-    await sleep(1200)
+    await sleep(400)
     await click(btn(/Notifications/))
     await sleep(900)
     await click(page.locator('button', { hasText: /Annual management fest/ }).first())
@@ -256,19 +273,18 @@ try {
     }
   })
   await say('submit', async () => { await click(btn('Submit to my teacher')); await sleep(1500) })
+  await swap('Course in-charge B', '/faculty')
   await say('rev', async () => {
-    await signInAs('Course in-charge B')
-    await openBook('The Faculty Desk')
+    await sleep(500)
     await click(btn(/Annual management fest/))
     await type(modal().locator('textarea'), 'Clear positioning. Well done.')
     await click(btn('Work is complete', modal()))
     await sleep(700)
     await closeModal()
   })
+  await swap('Student G', '/library')
   await say('calc', async () => {
-    await signInAs('Student G')
-    await openBook('My Library')
-    await sleep(1500)
+    await sleep(2500)
     await click(page.locator('.tome').first())
     await page.locator('.spread').waitFor()
     await sleep(1200)
@@ -281,9 +297,8 @@ try {
     await click(btn('Save', modal()))
     await sleep(700)
   })
+  await swap('Course in-charge A', '/register')
   await say('reg1', async () => {
-    await signInAs('Course in-charge A')
-    await openBook('AoL Register')
     await page.locator('.tick').first().waitFor()
     const empty = page.locator('.tick[aria-pressed=false]')
     for (let i = 0; i < 2; i++) { await click(empty.first()); await sleep(350) }
@@ -308,11 +323,9 @@ try {
     await sleep(1500)
     await scrollTo(page.locator('figure').last())
   })
+  await swap('Office Admin', '/admin')
   await say('admin', async () => {
-    await top()
-    await signInAs('Office Admin')
-    await openBook('People & Courses')
-    await sleep(1200)
+    await sleep(1800)
     await scrollTo(page.getByRole('heading', { name: /^Courses/ }))
   })
   await say('end', async () => {
@@ -325,7 +338,7 @@ try {
     })
     await sleep(1800)
   })
-  const endAt = Date.now() / 1000 + 0.8
+  const endAt = now() + 0.8
   await sleep(800)
   await cdp.send('Page.stopScreencast')
   console.log(frames.length, 'frames')
@@ -358,16 +371,15 @@ try {
     ...strips, ...voice,
     `${script.map((_, i) => `[a${i}]`).join('')}amix=inputs=${n}:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=48000[a]`,
   ].join(';')
-  fs.writeFileSync(path.join(tmp, 'filter.txt'), filter)
   const full = path.join(out, 'how-it-works-1080p.mp4')
   const encode = crf => ['-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
   ff(['-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'),
     ...script.flatMap(l => ['-loop', '1', '-framerate', '30', '-i', path.join(tmp, l.id + '.png')]),
     ...script.flatMap(l => ['-i', path.join(tmp, 'a', l.id + '.wav')]),
-    '-/filter_complex', path.join(tmp, 'filter.txt'), '-map', `[v${n}]`, '-map', '[a]', '-t', total,
+    '-filter_complex', filter, '-map', `[v${n}]`, '-map', '[a]', '-t', total,
     ...encode(21), '-c:a', 'aac', '-b:a', '128k', full])
   ff(['-i', full, '-vf', 'scale=1280:-2', ...encode(26), '-c:a', 'aac', '-b:a', '96k', path.join(out, 'how-it-works-720p.mp4')])
-  ff(['-ss', '9', '-i', full, '-frames:v', '1', '-vf', 'crop=1920:960:0:0,scale=1280:-2', '-q:v', '3', path.join(out, 'how-it-works.jpg')])
+  ff(['-ss', String(script.find(l => l.id === 'room').at - t0 + 3), '-i', full, '-frames:v', '1', '-vf', 'crop=1920:960:0:0,scale=1280:-2', '-q:v', '3', path.join(out, 'how-it-works.jpg')])
 
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
   fs.writeFileSync(path.join(out, 'how-it-works-transcript.txt'), '﻿' + ['Campus 360: how it works', '', ...script.map(l => `${clock(l.at - t0)}  [${l.label}] ${l.text}`), ''].join('\r\n'))

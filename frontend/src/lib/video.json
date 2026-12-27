@@ -1,117 +1,122 @@
 {
- "seconds": 220,
- "full": 25513904,
- "small": 9818120,
+ "seconds": 154,
+ "full": 11507564,
+ "small": 5732534,
  "lines": [
   {
    "at": 0,
    "label": "Welcome",
-   "text": "Welcome to the EAA and AoL portal for BBA students at JAIN. It helps you represent the university without falling behind in class."
+   "text": "Welcome to Campus 360, for BBA students at JAIN. Go to your match or your fest, without falling behind in class."
   },
   {
-   "at": 12.7,
-   "label": "Welcome",
-   "text": "It covers college fests, university sports, experiential learning, and Earn While You Learn."
+   "at": 8.3,
+   "label": "The two rules",
+   "text": "There are two rules. Your teacher approves a week before. You submit your work two days before."
   },
   {
-   "at": 20.5,
-   "label": "11 steps",
-   "text": "Every request follows the same eleven steps, shared between the student and the faculty."
-  },
-  {
-   "at": 27.5,
+   "at": 13.9,
    "label": "Sign in",
-   "text": "Let us follow one request from start to finish, using example people. The student signs in with an email or register number."
+   "text": "Let us follow one student, using example people. Sign in with your email or register number."
   },
   {
-   "at": 37.4,
-   "label": "Study Room",
-   "text": "Everyone starts in the Study Room. Each book opens a tool, a course or a request. Click one to open it."
+   "at": 20.8,
+   "label": "Three books",
+   "text": "Students have just three books: Student Events, My Plans, and My Library. Your profile is at the top."
   },
   {
-   "at": 46,
-   "label": "Student · Step 1",
-   "text": "In the event planner, enter the event, the track, and the dates."
+   "at": 32.2,
+   "label": "Student Events",
+   "text": "Student Events shows what is on today, this week and this semester. Going for something? Choose sports or fest."
   },
   {
-   "at": 52,
-   "label": "Student · Step 2",
-   "text": "Tick the courses you will miss. The yellow card adds up the learning hours."
+   "at": 39,
+   "label": "Plan my absence",
+   "text": "Pick the event from the college calendar. It is already approved. Not in the list? Add an inter-college event yourself."
   },
   {
-   "at": 57.8,
-   "label": "Student · Step 3",
-   "text": "Write how you will cover the work, then send the request."
+   "at": 45.7,
+   "label": "Plan my absence",
+   "text": "Tick the classes you will miss, and the days. The yellow card shows every date. Then send it to your teachers."
   },
   {
-   "at": 62.6,
-   "label": "Student · Step 3",
-   "text": "It now waits under My plans, and the dates appear on the calendar."
+   "at": 52.2,
+   "label": "My Plans",
+   "text": "Everything you send is in My Plans. Each subject waits for its own teacher."
   },
   {
-   "at": 68.2,
-   "label": "Faculty · Step 4",
-   "text": "The course in-charge gets a notification, and finds the request on the faculty desk."
+   "at": 57.3,
+   "label": "Teacher · Approve",
+   "text": "The teacher gets a notification, and finds the request on the faculty desk."
   },
   {
-   "at": 81.9,
-   "label": "Faculty · Step 4",
-   "text": "They open it, write an academic plan with a due date, and send it to the student."
+   "at": 67,
+   "label": "Teacher · Approve",
+   "text": "They approve it by giving activities, one on each line. The last date is set by itself: two days before the event."
   },
   {
-   "at": 90.8,
-   "label": "Student · Step 5",
-   "text": "The student reads the plan, and logs the hours they studied, with a link to evidence if they have one."
+   "at": 76.5,
+   "label": "My Plans",
+   "text": "The student gets a notification. In My Plans, the subject is now approved."
   },
   {
-   "at": 108,
-   "label": "Student · Step 5",
-   "text": "When all the hours are complete, the work can go for review."
+   "at": 81.7,
+   "label": "My Library",
+   "text": "Every approved subject becomes a book in My Library. Open it to see the days you miss, and what the teacher gave you."
   },
   {
-   "at": 113,
-   "label": "Faculty · Steps 6 and 7",
-   "text": "The course in-charge checks the work log, adds feedback, and approves it. They can also send it back for changes."
+   "at": 88.6,
+   "label": "My Library",
+   "text": "Finish each activity, and mark it as done with the hours it took."
   },
   {
-   "at": 130.2,
-   "label": "Student · Step 9",
-   "text": "Back with the student. After approval, they open the outcome report, pick the programme outcomes they built, and write a short reflection as evidence."
+   "at": 94.6,
+   "label": "My Library",
+   "text": "Then submit, two days before you go. If you forget, the portal reminds you."
   },
   {
-   "at": 149.6,
-   "label": "Faculty · Step 10",
-   "text": "Every Friday, faculty tick four checks: learning loss, attendance, class performance, and continuous assessment."
+   "at": 99.4,
+   "label": "Teacher · Check",
+   "text": "The teacher checks the work, adds a comment, and marks it complete. Or sends it back for changes."
   },
   {
-   "at": 164.5,
-   "label": "Faculty · Step 11",
-   "text": "After the last Friday of the month, a student with every tick and an approved activity can be recognised."
+   "at": 106.8,
+   "label": "My Library",
+   "text": "The portal adds everything up: days missed, activities done, study hours, and what was submitted on time."
   },
   {
-   "at": 172.8,
-   "label": "Faculty · Step 11",
-   "text": "The letter is created at once, ready to print or save as a PDF."
+   "at": 113.1,
+   "label": "What I learned",
+   "text": "After the event, the student picks the programme outcomes they built, and writes what they learned."
   },
   {
-   "at": 179.6,
-   "label": "Anyone",
-   "text": "Every letter has a code. Employers can type it on the Verify page to check the letter."
+   "at": 121.6,
+   "label": "Teacher · Every Friday",
+   "text": "Every Friday, teachers tick four checks: learning loss, attendance, class performance, and continuous assessment."
   },
   {
-   "at": 186.3,
-   "label": "Faculty and office",
-   "text": "Insights shows where requests stand, whether the weekly checks are met, and which outcomes students are building."
+   "at": 128.4,
+   "label": "Teacher · Every month",
+   "text": "A student with every tick for the month, and a completed activity, can be recognised."
   },
   {
-   "at": 194.7,
+   "at": 133.7,
+   "label": "Teacher · Every month",
+   "text": "The letter is ready at once, to print or save as a PDF. Anyone can check its code."
+  },
+  {
+   "at": 140.4,
+   "label": "Teachers and office",
+   "text": "Insights shows where requests stand, and which outcomes students are building."
+  },
+  {
+   "at": 145.1,
    "label": "Academic office",
-   "text": "Finally, the academic office. They add people one at a time, or paste in a whole class list, and keep the list of courses up to date."
+   "text": "And the academic office adds the people, the courses, and the calendar of events."
   },
   {
-   "at": 213.9,
-   "label": "EAA and AoL",
-   "text": "That is the full journey. Play the match. Keep the marks."
+   "at": 149.9,
+   "label": "Campus 360",
+   "text": "That is Campus 360. Play the match. Keep the marks."
   }
  ]
 }

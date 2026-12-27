@@ -1,21 +1,21 @@
 1
 00:00:03,900 --> 00:00:06,800
-Number Seven has a match on Friday.
+Number Seven has a match next Friday.
 
 2
 00:00:06,900 --> 00:00:09,983
 And three classes, on the very same day.
 
 3
-00:00:11,800 --> 00:00:15,286
-So, before packing a bag, Number Seven asks.
+00:00:11,800 --> 00:00:15,135
+So, a whole week before, Number Seven asks.
 
 4
 00:00:17,300 --> 00:00:20,600
 The teacher reads the request, and writes back a plan.
 
 5
-00:00:20,600 --> 00:00:22,895
+00:00:20,600 --> 00:00:22,894
 What to study, and by when.
 
 6
@@ -23,12 +23,12 @@ What to study, and by when.
 Then Friday comes, and Number Seven plays.
 
 7
-00:00:35,900 --> 00:00:37,650
-The studying gets done, too.
+00:00:35,900 --> 00:00:37,200
+And the studying?
 
 8
-00:00:37,650 --> 00:00:40,364
-Hour by hour, it goes in the log.
+00:00:37,200 --> 00:00:40,360
+All done, and handed in, two days before the match.
 
 9
 00:00:43,300 --> 00:00:46,576
