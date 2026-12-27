@@ -25,7 +25,7 @@ In demo mode the sign-in page has one-click **Student demo**, **Faculty demo** a
 | Faculty | `faculty.a@example.com` |
 | Admin | `admin@example.com` |
 
-They do not exist on the real site. `deploy.ps1` always switches demo mode off, because an open admin login would show real student details to anyone.
+They do not exist on the real site, because an open admin login would show real student details to anyone. Its sign-in page links to a separate demo site instead, https://campus360-demo.juooa.cloud. `deploy/update.sh` installs that as `campus360-demo`, with its own folder, account and in-memory data. It never has the real database address, and it starts afresh every day.
 
 ## First sign-in
 

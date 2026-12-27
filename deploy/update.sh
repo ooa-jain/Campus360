@@ -25,6 +25,13 @@ main() {
   cp "$env" "$work/site/backend/.env"   # the database address stays on the server
   cp -r "$root/frontend/dist" "$work/site/frontend/"
   tar -czf "$work/campus360.tgz" -C "$work/site" --exclude __pycache__ backend frontend
+
+  echo "> Demo site"
+  echo 'MONGO_URL=memory' > "$work/site/backend/.env"   # made-up data only; the real address never goes near it
+  tar -czf "$work/demo.tgz" -C "$work/site" --exclude __pycache__ backend frontend
+  bash "$root/deploy/install.sh" "$work/demo.tgz" "${CAMPUS360_DEMO:-campus360-demo.juooa.cloud}" campus360-demo || echo "!! The demo site was not updated. Carrying on with the real one."
+
+  echo "> Real site"
   bash "$root/deploy/install.sh" "$work/campus360.tgz" "$domain"
   echo "Version: $(git -C "$root" log -1 --format='%h %s')"
 }

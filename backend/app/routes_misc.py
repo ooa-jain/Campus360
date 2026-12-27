@@ -25,7 +25,7 @@ def course_out(c: dict) -> dict:
 def meta():
     return {
         "steps": STEPS, "tracks": TRACKS, "outcomes": OUTCOMES, "pillars": PILLARS, "statuses": STATUSES,
-        "recognitions": RECOGNITIONS, "demo": settings.demo_mode, "in_memory": in_memory, "today": today().isoformat(),
+        "recognitions": RECOGNITIONS, "demo": settings.demo_mode, "demo_url": settings.demo_url, "in_memory": in_memory, "today": today().isoformat(),
     }
 
 

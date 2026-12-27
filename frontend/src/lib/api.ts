@@ -9,7 +9,7 @@ export type User = {
 export type Step = { who: string; title: string; text: string; output: string }
 export type Meta = {
   steps: Step[]; tracks: string[]; outcomes: Record<string, string>; pillars: Record<string, string>
-  statuses: Record<string, string>; recognitions: Record<string, string>; demo: boolean; in_memory: boolean; today: string
+  statuses: Record<string, string>; recognitions: Record<string, string>; demo: boolean; demo_url: string; in_memory: boolean; today: string
 }
 export type Course = { code: string; name: string; concept: string; assessment: string; hours: number; faculty_id: string; faculty_name: string }
 export type Work = { id: string; date: string; hours: number; note: string; link: string }
