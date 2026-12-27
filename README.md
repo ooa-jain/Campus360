@@ -13,7 +13,19 @@ Open http://localhost:8000. The first run installs what it needs. API documentat
 
 You need Python 3.12 or newer, Node 20 or newer, and MongoDB running (`winget install MongoDB.Server`, or put a MongoDB Atlas connection string in `backend/.env` as `MONGO_URL`).
 
-The site starts empty, with no sample data. To practise with made-up people, run `start.ps1 -Demo`. It uses its own database, `eaa_aol`, and never touches real data.
+The site starts empty, with no sample data. To practise with made-up people, run `start.ps1 -Demo`. It uses its own database, `eaa_aol`, and never touches real data. Without MongoDB on the computer, it keeps the practice data in memory until you stop it.
+
+### Demo login
+
+In demo mode the sign-in page has one-click **Student demo**, **Faculty demo** and **Admin demo** buttons. The same accounts also work with a password, `sample-pass-2026`:
+
+| Role | Email |
+|---|---|
+| Student | `student.a@example.com` |
+| Faculty | `faculty.a@example.com` |
+| Admin | `admin@example.com` |
+
+They do not exist on the real site. `deploy.ps1` always switches demo mode off, because an open admin login would show real student details to anyone.
 
 ## First sign-in
 

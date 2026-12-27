@@ -1,6 +1,7 @@
 import io
 from datetime import datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
 
@@ -8,6 +9,14 @@ from app.config import today
 from app.db import db
 from app.main import app
 from app.routes_calendar import usn_key
+
+
+@pytest.fixture(autouse=True)
+def empty(fresh):
+    """These tests bring their own events and lists, so the sample ones go first."""
+    for name in ("calendar", "memberships", "class_list"):
+        db[name].delete_many({})
+
 
 EVENT = {"title": "Youth Day", "start": "2027-01-12"}
 

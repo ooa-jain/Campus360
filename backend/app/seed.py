@@ -4,6 +4,7 @@ from datetime import timedelta
 from .config import settings, today
 from .db import db
 from .reference import PILLARS
+from .routes_calendar import usn_key
 from .routes_register import last_friday
 from .routes_requests import COURSE_KEYS
 from .security import hash_password
@@ -41,6 +42,23 @@ REQUESTS = [
     ("f", "Community audit immersion", "Experiential learning", -20, -16, ["BBA401", "BBA404"], "approved",
      "Build a cash flow sheet for one community shop and test one regression.", [4, 4, 4], ["PO1", "PO4", "PO5"],
      "Helped a small shop track credit sales for the first time.", "Very good field evidence."),
+]
+# title, category, first day, last day (counted from today), semester, led by
+EVENTS = [
+    ("Inter-class quiz", "Co-Scholastic (Student-led)", -1, -1, "All", "Sample Quiz Club"),
+    ("Debate finals", "Co-Scholastic (Student-led)", 0, 0, "All", "Sample Debate Forum"),
+    ("Continuous assessment 1", "Continuous Assessment", -4, 8, "2, 4, 6", "Course in-charge A"),
+    ("Marketing workshop", "Academic (Area Chair-led)", 1, 2, "4", "Course in-charge B"),
+    ("Faculty development session", "Committee-led", 3, 3, "Faculty", "Office Admin"),
+    ("Tree planting drive", "Committee-led", 6, 6, "All", "Sample Green Forum"),
+    ("Cultural fest prelims", "Co-Scholastic (Student-led)", 12, 13, "All", "Sample Cultural Team"),
+    ("Industry visit", "Experiential Learning", None, None, "4", "Course in-charge C"),
+]
+# student, committee, team, role
+MEMBERS = [
+    ("a", "Sample Cultural Team", "Dance", "Coordinator"), ("a", "Sample Student Council", "", "Treasurer"),
+    ("b", "Sample Debate Forum", "", "Member"), ("c", "Sample Green Forum", "Logistics", "Member"),
+    ("d", "Sample Cultural Team", "Music", "Member"),
 ]
 SELF_STUDY = "I will finish the LMS module, use peer notes for the missed classes and ask for a compensatory assessment date."
 
@@ -137,6 +155,31 @@ def seed_demo(wipe: bool = False) -> None:
                 "_id": f"student-{s}:{week}", "student_id": f"student-{s}", "week": week,
                 "pillars": pillars, "by": "Course in-charge A", "updated_at": f"{week}T16:00:00+05:30",
             })
+
+    db.calendar.insert_many([
+        {
+            "_id": f"S{i}", "title": title, "category": kind, "description": "A made-up event for the demo.",
+            "start": None if a is None else on(a), "end": None if b is None else on(b), "semester": sem, "led_by": lead, "coordinator": "",
+            "team": "", "date_status": "Date to be announced" if a is None else "Confirmed", "status": "Done" if b is not None and b < 0 else "Planned",
+            "remarks": "", "updated_at": at(1),
+        }
+        for i, (title, kind, a, b, sem, lead) in enumerate(EVENTS, 1)
+    ])
+    db.memberships.insert_many([
+        {
+            "_id": f"m{i}", "group": group, "team": team, "role": role, "name": people[f"student-{s}"]["name"],
+            "usn": people[f"student-{s}"]["usn"], "section": people[f"student-{s}"]["section"],
+            "keys": [usn_key(people[f"student-{s}"]["usn"])], "updated_at": at(1),
+        }
+        for i, (s, group, team, role) in enumerate(MEMBERS, 1)
+    ])
+    db.class_list.insert_many([
+        {
+            "_id": usn_key(p["usn"]), "name": p["name"], "usn": p["usn"], "section": p["section"], "semester": p["semester"],
+            "added_by": "Course in-charge A", "updated_at": at(1),
+        }
+        for p in people.values() if p["role"] == "student"
+    ])
 
     notes = [
         ("faculty-a", "Student B sent a request: Rural enterprise field study", "/faculty", 2),
