@@ -6,8 +6,8 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pymongo.errors import DuplicateKeyError
 
-from .config import now_iso, settings, today
-from .db import db
+from .config import now_iso, today
+from .db import db, is_sample
 from .reference import PILLARS, RECOGNITIONS
 from .routes_requests import notify
 from .schemas import CheckIn, RecognitionIn
@@ -144,7 +144,7 @@ def issue(body: RecognitionIn, user: dict = Depends(staff_only)):
     doc = {
         "_id": secrets.token_hex(6).upper(), "student_id": body.student_id, "name": row["name"], "usn": row["usn"],
         "month": body.month, "type": body.type, "events": events,
-        "issued_by": user["name"], "issued_at": now_iso(), "sample": settings.demo_mode,
+        "issued_by": user["name"], "issued_at": now_iso(), "sample": is_sample(),
     }
     try:
         db.recognitions.insert_one(doc)

@@ -25,7 +25,13 @@ In demo mode the sign-in page has one-click **Student demo**, **Faculty demo** a
 | Faculty | `faculty.a@example.com` |
 | Admin | `admin@example.com` |
 
-They do not exist on the real site, because an open admin login would show real student details to anyone. Its sign-in page links to a separate demo site instead, https://campus360-demo.juooa.cloud. `deploy/update.sh` installs that as `campus360-demo`, with its own folder, account and in-memory data. It never has the real database address, and it starts afresh every day.
+The real site has **Login as Student** and **Login as Faculty** too, with no password. They open a practice copy with made-up people, kept in memory and put back every day (`backend/app/practice.py`). They can never read or change real records.
+
+Admin always signs in with a password. To create that login, or change its password, run this on the server in the git copy of the project:
+
+```bash
+bash deploy/admin.sh
+```
 
 ## First sign-in
 

@@ -14,8 +14,7 @@ def test_demo_sign_in_works_only_in_demo_mode(user_id, email, role, monkeypatch)
     assert len(c.get("/api/calendar").json()) == 8
     assert TestClient(app).post("/api/auth/login", json={"identifier": email, "password": settings.demo_password}).status_code == 200
     monkeypatch.setattr(settings, "demo_mode", False)
-    assert c.get("/api/auth/demo").json() == []
-    assert TestClient(app).post("/api/auth/demo", json={"user_id": user_id}).status_code == 404
+    assert TestClient(app).post("/api/auth/demo", json={"user_id": "admin-a"}).status_code == 404
 
 
 def test_demo_shows_committees(as_user):

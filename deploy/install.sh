@@ -5,12 +5,10 @@
 set -euo pipefail
 PACKAGE=$1
 DOMAIN=$2
-NAME=${3:-campus360}   # update.sh also installs campus360-demo: its own folder, account and service, with made-up data
-DEMO=; [ "$NAME" = campus360-demo ] && DEMO=1
-APP=/var/www/$NAME
-SITE=/etc/nginx/sites-available/$NAME
-LINK=/etc/nginx/sites-enabled/$NAME
-UNIT=/etc/systemd/system/$NAME.service
+APP=/var/www/campus360
+SITE=/etc/nginx/sites-available/campus360
+LINK=/etc/nginx/sites-enabled/campus360
+UNIT=/etc/systemd/system/campus360.service
 trap 'rm -rf "$PACKAGE" "${NEW:-$PACKAGE}"' EXIT   # the package holds the database password
 
 [ "$(id -u)" = 0 ] || { echo "!! Run this as root."; exit 1; }
@@ -32,8 +30,8 @@ fi
 echo "  using port $PORT"
 
 echo "> Files"
-id $NAME >/dev/null 2>&1 || useradd --system --home-dir "$APP" --shell /usr/sbin/nologin $NAME
-NEW=$(mktemp -d /var/www/.$NAME.XXXXXX)
+id campus360 >/dev/null 2>&1 || useradd --system --home-dir "$APP" --shell /usr/sbin/nologin campus360
+NEW=$(mktemp -d /var/www/.campus360.XXXXXX)
 tar -xzf "$PACKAGE" -C "$NEW"
 if [ -f "$APP/backend/.env" ]; then
   # Keep the server's own secret so people stay signed in.
@@ -41,16 +39,8 @@ if [ -f "$APP/backend/.env" ]; then
 else
   SECRET=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
 fi
-if [ -n "$DEMO" ] && ! grep -qx 'MONGO_URL=memory' "$NEW/backend/.env"; then
-  echo "!! The demo must never use the real database. Nothing was changed."; rm -rf "$NEW"; exit 1
-fi
 sed -i '/^SECRET_KEY=/d; /^COOKIE_SECURE=/d; /^DEMO_/d' "$NEW/backend/.env"
-printf '\nSECRET_KEY=%s\nCOOKIE_SECURE=true\nDEMO_MODE=%s\n' "$SECRET" "$([ -n "$DEMO" ] && echo true || echo false)" >> "$NEW/backend/.env"
-# The real sign-in page links to the demo site while that one runs.
-if [ -z "$DEMO" ] && systemctl is-active -q campus360-demo; then
-  printf 'DEMO_URL=https://%s\n' "$(cat /var/www/campus360-demo/address)" >> "$NEW/backend/.env"
-fi
-[ -z "$DEMO" ] || echo "$DOMAIN" > "$NEW/address"
+printf '\nSECRET_KEY=%s\nCOOKIE_SECURE=true\nDEMO_MODE=false\n' "$SECRET" >> "$NEW/backend/.env"
 python3 -m venv "$NEW/venv"
 "$NEW/venv/bin/python" -m pip install -q -r "$NEW/backend/requirements.txt"
 
@@ -59,7 +49,7 @@ echo "> Database"
   echo "!! The server cannot reach MongoDB Atlas. In Atlas, open Network Access and add this server's address. Nothing was changed."
   rm -rf "$NEW"; exit 1; }
 
-chown -R root:$NAME "$NEW"
+chown -R root:campus360 "$NEW"
 chmod -R u=rwX,g=rX,o= "$NEW"
 chmod 640 "$NEW/backend/.env"
 rm -rf "$APP.old"
@@ -74,8 +64,8 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=$NAME
-Group=$NAME
+User=campus360
+Group=campus360
 WorkingDirectory=$APP/backend
 Environment=PYTHONDONTWRITEBYTECODE=1
 ExecStart=$APP/venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port $PORT --proxy-headers --forwarded-allow-ips 127.0.0.1
@@ -85,21 +75,18 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-${DEMO:+# Starts afresh every day, which also puts the sample data back.
-RuntimeMaxSec=1d
-MemoryMax=700M}
 
 [Install]
 WantedBy=multi-user.target
 UNITFILE
 systemctl daemon-reload
-systemctl enable -q $NAME
-systemctl restart $NAME
+systemctl enable -q campus360
+systemctl restart campus360
 OK=
 for _ in $(seq 30); do curl -fs "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && { OK=1; break; }; sleep 1; done
 if [ -z "$OK" ]; then
-  echo "!! The site did not start. Last messages:"; journalctl -u $NAME -n 25 --no-pager
-  if [ -d "$APP.old" ]; then rm -rf "$APP"; mv "$APP.old" "$APP"; systemctl restart $NAME; echo "   The previous version is back."; fi
+  echo "!! The site did not start. Last messages:"; journalctl -u campus360 -n 25 --no-pager
+  if [ -d "$APP.old" ]; then rm -rf "$APP"; mv "$APP.old" "$APP"; systemctl restart campus360; echo "   The previous version is back."; fi
   exit 1
 fi
 rm -rf "$APP.old"
@@ -119,7 +106,7 @@ else
 fi
 [ -n "$CERT" ] && [ -n "$KEY" ] || { echo "!! No https certificate found, so the address was not switched on."; exit 1; }
 
-[ -f "$SITE" ] && cp "$SITE" /root/$NAME.nginx.bak
+[ -f "$SITE" ] && cp "$SITE" /root/campus360.nginx.bak
 CLOUDFLARE="173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32"
 {
   cat <<SITEFILE
@@ -143,7 +130,6 @@ SITEFILE
     client_max_body_size 5m;
     add_header X-Frame-Options SAMEORIGIN always;
     add_header X-Content-Type-Options nosniff always;
-    ${DEMO:+add_header X-Robots-Tag noindex always;}
     add_header Referrer-Policy strict-origin-when-cross-origin always;
 
     location / {
@@ -157,10 +143,10 @@ SITEFILE
 } > "$SITE"
 ln -sf "$SITE" "$LINK"
 if ! nginx -t; then
-  if [ -f /root/$NAME.nginx.bak ]; then mv /root/$NAME.nginx.bak "$SITE"; else rm -f "$LINK" "$SITE"; fi
+  if [ -f /root/campus360.nginx.bak ]; then mv /root/campus360.nginx.bak "$SITE"; else rm -f "$LINK" "$SITE"; fi
   echo "!! nginx did not accept the new address, so it was taken out again. Your other sites are untouched."; exit 1
 fi
-rm -f /root/$NAME.nginx.bak
+rm -f /root/campus360.nginx.bak
 systemctl reload nginx
 sleep 1
 curl -fsk --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/api/health" >/dev/null || { echo "!! The portal runs, but nginx does not answer for $DOMAIN yet."; exit 1; }

@@ -1,3 +1,5 @@
+from contextvars import ContextVar
+
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
 
 from .config import settings, today
@@ -10,7 +12,29 @@ if in_memory:
 else:
     client = MongoClient(settings.mongo_url, serverSelectionTimeoutMS=8000)
 
-db = client[settings.mongo_db]
+_real = client[settings.mongo_db]
+# Set for the length of one request when it comes from a sample account (see practice.py).
+practice_db: ContextVar = ContextVar("practice_db", default=None)
+
+
+class _Database:
+    """The real database, or the practice copy when the request belongs to a sample account."""
+
+    def __getattr__(self, name: str):
+        box = practice_db.get()
+        return getattr(_real if box is None else box, name)
+
+    def __getitem__(self, name: str):
+        box = practice_db.get()
+        return (_real if box is None else box)[name]
+
+
+db = _Database()
+
+
+def is_sample() -> bool:
+    """True when everything this request can see is made up."""
+    return settings.demo_mode or practice_db.get() is not None
 
 
 def ensure_indexes() -> None:

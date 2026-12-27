@@ -2,11 +2,12 @@
 import csv
 import io
 import re
+import zipfile
 from datetime import date, datetime
 
 from fastapi import HTTPException, Request
 
-MAX_BYTES, MAX_ROWS = 4_000_000, 5000
+MAX_BYTES, MAX_UNPACKED, MAX_ROWS = 4_000_000, 40_000_000, 5000
 
 
 async def upload(request: Request) -> bytes:
@@ -47,6 +48,9 @@ def _sheets(data: bytes):
         from openpyxl import load_workbook
 
         try:
+            # A small file can unpack to a huge one, so look at the real size first. The BBA calendar is 4 MB unpacked.
+            if sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(data)).infolist()) > MAX_UNPACKED:
+                raise ValueError("too large")
             book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
             for sheet in book.worksheets:
                 if sheet.sheet_state == "visible":

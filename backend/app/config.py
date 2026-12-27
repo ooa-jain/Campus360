@@ -15,7 +15,6 @@ class Settings(BaseSettings):
     secret_key: str = Field(min_length=32)
     demo_mode: bool = False
     demo_password: str = "sample-pass-2026"
-    demo_url: str = ""   # the separate demo site, linked from the real sign-in page
     cookie_secure: bool = False
     session_hours: int = 12
 

@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from .config import settings
-from .db import db
+from .db import db, practice_db
+from .practice import ACCOUNTS, practice_database
 from .schemas import DemoLoginIn, LoginIn, PasswordIn, ShelfIn
 from .security import COOKIE, current_user, hash_password, public_user, session_user, start_session, throttle, verify_password
 
@@ -24,15 +25,22 @@ def login(body: LoginIn, request: Request, response: Response):
 
 @router.get("/demo")
 def demo_accounts():
-    if not settings.demo_mode:
-        return []
-    return [public_user(u) for u in db.users.find({"demo": True, "active": True}).sort([("role", -1), ("name", 1)])]
+    if settings.demo_mode:
+        return [public_user(u) for u in db.users.find({"demo": True, "active": True}).sort([("role", -1), ("name", 1)])]
+    box = practice_database()
+    return [public_user(box.users.find_one({"_id": i})) for i in ACCOUNTS]
 
 
 @router.post("/demo")
 def demo_login(body: DemoLoginIn, response: Response):
-    # Only accounts flagged as samples can be opened without a password.
-    user = settings.demo_mode and db.users.find_one({"_id": body.user_id, "demo": True, "active": True})
+    # Only sample accounts open without a password. On the real site they live in the practice database.
+    if settings.demo_mode:
+        user = db.users.find_one({"_id": body.user_id, "demo": True, "active": True})
+    else:
+        user = None
+        if body.user_id in ACCOUNTS:
+            practice_db.set(practice_database(writing=True))   # start_session marks the session with this
+            user = db.users.find_one({"_id": body.user_id})
     if not user:
         raise HTTPException(404, "Sample sign-in is not available.")
     start_session(response, user)

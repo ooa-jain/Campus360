@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from .config import settings, today
-from .db import db, in_memory
+from .db import db, in_memory, is_sample
 from .reference import OUTCOMES, PILLARS, RECOGNITIONS, STATUSES, STEPS, TRACKS
 from .routes_calendar import remind
 from .routes_register import last_friday
@@ -25,7 +25,7 @@ def course_out(c: dict) -> dict:
 def meta():
     return {
         "steps": STEPS, "tracks": TRACKS, "outcomes": OUTCOMES, "pillars": PILLARS, "statuses": STATUSES,
-        "recognitions": RECOGNITIONS, "demo": settings.demo_mode, "demo_url": settings.demo_url, "in_memory": in_memory, "today": today().isoformat(),
+        "recognitions": RECOGNITIONS, "demo": is_sample(), "in_memory": in_memory, "today": today().isoformat(),
     }
 
 

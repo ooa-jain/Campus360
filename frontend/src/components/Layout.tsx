@@ -69,6 +69,7 @@ export function useSignOut() {
     // Drop everything cached so the next person on this computer sees none of it.
     qc.removeQueries({ predicate: q => !['me', 'meta'].includes(String(q.queryKey[0])) })
     qc.setQueryData(['me'], null)
+    qc.invalidateQueries({ queryKey: ['meta'] })
   }
 }
 
@@ -83,7 +84,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <div className="bg-navy py-2 text-[13px] text-[#dfe5f5]">
         <div className="wrap flex flex-wrap justify-between gap-x-4">
           <span>Center for Management Studies · BBA · Academic Year 2026–27</span>
-          {meta?.demo && <span>Prototype with sample data{meta.in_memory && ', cleared when the server stops'}</span>}
+          {meta?.demo && <span>Sample account with made-up data. Do not enter real details</span>}
         </div>
       </div>
       <nav className="z-20 bg-paper/95 py-3 backdrop-blur xl:sticky xl:top-0" aria-label="Main">

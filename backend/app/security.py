@@ -9,7 +9,7 @@ import jwt
 from fastapi import Depends, HTTPException, Request, Response
 
 from .config import settings
-from .db import db
+from .db import db, practice_db
 
 COOKIE = "eaa_session"
 _N, _R, _P = 2**15, 8, 3
@@ -64,11 +64,10 @@ throttle = LoginThrottle()
 
 def start_session(response: Response, user: dict) -> None:
     expires = datetime.now(timezone.utc) + timedelta(hours=settings.session_hours)
-    token = jwt.encode(
-        {"sub": user["_id"], "tv": user.get("token_version", 0), "exp": expires},
-        settings.secret_key,
-        algorithm="HS256",
-    )
+    claims = {"sub": user["_id"], "tv": user.get("token_version", 0), "exp": expires}
+    if practice_db.get() is not None:
+        claims["practice"] = True
+    token = jwt.encode(claims, settings.secret_key, algorithm="HS256")
     response.set_cookie(
         COOKIE, token, httponly=True, samesite="lax", secure=settings.cookie_secure,
         max_age=settings.session_hours * 3600, path="/",
@@ -80,6 +79,8 @@ def session_user(request: Request) -> dict:
     try:
         claims = jwt.decode(request.cookies.get(COOKIE, ""), settings.secret_key, algorithms=["HS256"])
     except jwt.PyJWTError:
+        raise HTTPException(401, "Please sign in.")
+    if bool(claims.get("practice")) != (practice_db.get() is not None):
         raise HTTPException(401, "Please sign in.")
     user = db.users.find_one({"_id": claims["sub"]})
     if not user or not user["active"] or user.get("token_version", 0) != claims["tv"]:
