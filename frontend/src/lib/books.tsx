@@ -8,7 +8,7 @@ export type Book = {
 }
 
 // Covers use the portal's own colours: cover, spine, inside of the cover, lettering.
-const looks: Record<string, Look> = {
+export const looks: Record<string, Look> = {
   navy: { cover: '#121c3b', spine: '#0b1228', end: '#f5bd1f', ink: '#f4f2ec' },
   sun: { cover: '#f5bd1f', spine: '#d49f0c', end: '#121c3b', ink: '#121212' },
   green: { cover: '#2f6b45', spine: '#224f33', end: '#f3e9d2', ink: '#f4f2ec' },
@@ -61,7 +61,7 @@ export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course
       book('team', 'Our Team', 'President to volunteers', 'navy', 'heads', '/team', 'Open our team', 'Add your president, vice president and every other role. Department and semester come from the student record.'),
       book('post', 'Post an Event', 'Told in one go', 'sun', 'horn', '/events/new', 'Post an event', 'Say what, when and who it is for. The right students are told at once, and asked if they want to take part or volunteer.'),
       book('events', 'Our Events', 'Who is coming', 'coral', 'ticket', '/events', 'Open our events', 'Your own events and everything else on campus: who takes part, who volunteers and who came.'),
-      book('plans', 'Plans', 'Are their classes settled?', 'sky', 'steps', '/plan', 'See the plans', 'The students who will miss classes for your events, and whether their teachers have agreed.'),
+      book('plans', 'Plans', 'Are their classes settled?', 'sky', 'steps', '/plans', 'See the plans', 'The students who will miss classes for your events, and whether their teachers have agreed.'),
       book('forums', 'Campus Forums', 'Who runs what', 'green', 'arch', '/forums', 'Meet the forums', 'Every forum on campus and the students who run it.'),
       book('profile', 'Our Profile', me.name, 'cream', 'person', '/account', 'Open our profile', 'Your logo, your colour, what you do, and your password.'),
     ]
@@ -70,7 +70,7 @@ export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course
   return [
     book('desk', admin ? 'All Requests' : 'The Faculty Desk', 'Approve and check work', 'navy', 'steps', '/faculty', 'Open the desk', 'Approve each request, give the activities, then check the work the student submits.', [[count('requested'), 'to approve'], [count('submitted'), 'to check'], [count('approved'), 'completed']]),
     book('classes', admin ? 'Classes' : 'My Classes', 'Students and their forums', 'coral', 'heads', '/classes', admin ? 'Open the classes' : 'Open my classes', 'Add a class from its Excel list and give every student a login. See who works in which forum, and who took part.', [[asked, 'waiting to be confirmed']]),
-    book('plans', 'Plans', 'By faculty, student and forum', 'cream', 'flag', '/plan', 'See the plans', 'Who is away for which event: teacher by teacher, student by student and forum by forum.'),
+    book('plans', 'Plans', 'By faculty, student and forum', 'cream', 'flag', '/plans', 'See the plans', 'Who is away for which event: teacher by teacher, student by student and forum by forum.'),
     book('events', 'Calendar of Events', 'BBA Lalbagh Campus', 'sun', 'month', '/calendar', 'Open the calendar', 'Every fest, workshop, assessment and club event this semester, and who is leading it.'),
     book('forums', 'Campus Forums', 'Who runs what', 'navy', 'horn', '/forums', 'Meet the forums', 'Every forum, the students who run it and what it has planned.'),
     book('register', 'AoL Register', 'Checked every Friday', 'green', 'ticks', '/register', 'Open the register', 'Tick the four pillars every Friday, and recognise students at the end of the month.'),

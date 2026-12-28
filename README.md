@@ -64,7 +64,7 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 | Faculty | My classes, Plans, Events, Forums, Faculty desk, AoL register, Insights | Add classes and hand out logins, confirm forum members, approve with activities, decline, mark work complete or send it back (only for their own courses), tick the register, issue letters |
 | Forum | Our team, Events, Plans, Forums | List the president, vice president and every other role, post events, ask for volunteers, open the door screen on the day |
 | Admin | All of the staff pages, for every course and class, plus Admin | Add people, courses and forums, switch accounts off, reset passwords, upload the calendar and the committee lists |
-| Anyone | Home, Verify a letter | Check that the code on a letter or certificate is genuine |
+| Anyone | Home, Project plan (`/plan`), Verify a letter | Read how the project is planned, and check that the code on a letter or certificate is genuine |
 
 ## Classes, forums and plans
 
@@ -72,7 +72,11 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 - **Our team** (`/team`): the forum adds its own people and roles. Department and semester come from the student's record. Someone who is not in the portal yet is added by email, and linked when their class is uploaded.
 - **Forum events** (`/events`): a forum chooses who an event is for, by semester, by specialization, or only its members. Those students are told in the bell. They take part, or volunteer for a job.
 - On the day the forum opens the door screen, with a QR code and six digits that change every 30 seconds. Checking in stamps the student's passport and makes the certificate.
-- **Plans** (`/plan`): students plan an absence here. Staff see every plan **by faculty**, **by student** and **by forum**. Faculty see the plans for their own subjects and for the class they are class teacher of. A forum sees who misses classes for its events and whether their teachers have agreed, but no subjects and no teachers.
+- **Plans** (`/plans`): a student sees their own plans here, and plans a new absence at `/absence`. Staff see every plan **by faculty**, **by student** and **by forum**. Faculty see the plans for their own subjects and for the class they are class teacher of. A forum sees who misses classes for its events and whether their teachers have agreed, but no subjects and no teachers.
+
+## The project plan
+
+`/plan` is a small book of four pages about the project itself: its stages, then the plan for faculty, for students and for forums, step by step. Anyone with the link can read it without signing in, so keep names and passwords out of it. `/plan#faculty`, `/plan#student` and `/plan#forum` open it at that page. The stages and the steps are at the top of `frontend/src/pages/Project.tsx`: when a stage is finished, change its word to `done` there, and the ring, the cover and the count follow.
 
 ## Calendar and committee lists
 

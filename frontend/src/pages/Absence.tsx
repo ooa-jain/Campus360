@@ -1,9 +1,9 @@
 import { CalendarCheck, Check, Search } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Failed, Field, Head, Loading } from '../components/common'
-import { PlanBoard, PlanTabs, isView } from '../components/PlanBoard'
-import { useAct, useCourses, useEvents, useMe, useMeta, type CampusEvent, type Course, type Meta, type Req } from '../lib/api'
+import { PlanTabs } from '../components/PlanBoard'
+import { useAct, useCourses, useEvents, useMeta, type CampusEvent, type Course, type Meta, type Req } from '../lib/api'
 import { addDays, off, useCalendar, type CalEvent } from '../lib/calendar'
 import { isGoing } from '../lib/campus'
 import { ASK_DAYS, SUBMIT_DAYS, eventDays, fmtDate, fmtDay, fmtRange } from '../lib/utils'
@@ -26,19 +26,8 @@ const posted = (e: CampusEvent, meta: Meta): Choice => ({
 })
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
-/** `/plan` is the student's form. Staff and forums see everyone's plans there: by faculty, by student and by forum. */
-export default function Plan() {
-  const { data: me } = useMe()
-  const [params] = useSearchParams()
-  const by = params.get('by')
-  if (!me) return null
-  if (me.role === 'forum') return <PlanBoard me={me} by={by === 'student' ? by : 'forum'} />
-  if (me.role !== 'student') return <PlanBoard me={me} by={isView(by) ? by : 'faculty'} />
-  if (by === 'student') return <Navigate to="/plans" replace />
-  return isView(by) ? <PlanBoard me={me} by={by} /> : <PlanForm />
-}
-
-function PlanForm() {
+/** The form where a student plans an absence. A link can already hold the event, or the kind of event. */
+export default function Absence() {
   const meta = useMeta(), courses = useCourses(), events = useCalendar(), campus = useEvents()
   const [from] = useSearchParams()
   const failed = [meta, courses, events, campus].find(q => q.isError)
@@ -90,7 +79,7 @@ function Planner({ meta, courses, open, start, startKind }: { meta: Meta; course
 
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <PlanTabs on="/plan" />
+      <PlanTabs on="/absence" />
       <Head kicker="Plan my absence" title="Where are you going?" sub="Your teacher gets this at once. Send it at least a week before the event." />
       <form className="mt-7 grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]" onSubmit={e => {
         e.preventDefault()

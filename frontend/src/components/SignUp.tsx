@@ -70,7 +70,7 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
           <div className="note g"><b>{mine!.kind === 'volunteer' ? `You volunteer: ${mine!.job}.` : 'You are taking part.'}</b> {today ? 'It is on today.' : 'You get a reminder the day before.'}</div>
           <div className="flex flex-wrap gap-2.5">
             <a className="btn sm ghost" href={calendarFile(e)} download="event.ics"><CalendarPlus size={15} aria-hidden /> Add to my calendar</a>
-            <Link className="btn sm ghost" to={`/plan?event=${encodeURIComponent(e.id)}`}>Missing class? Plan it</Link>
+            <Link className="btn sm ghost" to={`/absence?event=${encodeURIComponent(e.id)}`}>Missing class? Plan it</Link>
           </div>
           <div className="flex gap-5 text-[13px] font-semibold">
             {e.open && (e.jobs.length > 0 || mine!.kind === 'volunteer') && <button className="underline" onClick={() => setChanging(true)}>Change</button>}

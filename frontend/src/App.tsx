@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Failed, Loading } from './components/common'
 import Layout from './components/Layout'
 import { useMe, type Role } from './lib/api'
+import Absence from './pages/Absence'
 import Account from './pages/Account'
 import Admin from './pages/Admin'
 import Classes from './pages/Classes'
@@ -18,7 +19,6 @@ import HowItWorks from './pages/HowItWorks'
 import Library from './pages/Library'
 import Login from './pages/Login'
 import PassportPage from './pages/PassportPage'
-import Plan from './pages/Plan'
 import Plans from './pages/Plans'
 import RegisterPage from './pages/Register'
 import Team from './pages/Team'
@@ -28,6 +28,7 @@ import Verify from './pages/Verify'
 const Insights = lazy(() => import('./pages/Insights'))
 const Room = lazy(() => import('./pages/Room'))
 const Door = lazy(() => import('./pages/Door'))
+const Project = lazy(() => import('./pages/Project'))
 
 function Guard({ roles, children }: { roles?: Role[]; children: React.ReactNode }) {
   const me = useMe()
@@ -74,8 +75,9 @@ export default function App() {
           <Route path="/login/:who?" element={<Login />} />
           <Route path="/verify/:code?" element={<Verify />} />
           <Route path="/room" element={<Guard><Room /></Guard>} />
-          <Route path="/plan" element={<Guard><Plan /></Guard>} />
-          <Route path="/plans" element={<Guard roles={['student']}><Plans /></Guard>} />
+          <Route path="/plan" element={<Project />} />
+          <Route path="/plans" element={<Guard><Plans /></Guard>} />
+          <Route path="/absence" element={<Guard roles={['student']}><Absence /></Guard>} />
           <Route path="/library" element={<Guard roles={['student']}><Library /></Guard>} />
           <Route path="/student" element={<Navigate to="/room" replace />} />
           <Route path="/faculty" element={<Guard roles={staff}><Faculty /></Guard>} />

@@ -12,7 +12,7 @@
 .paper.l { left: var(--rim); right: 50%; border-radius: 6px 0 0 6px; background: linear-gradient(270deg, #00000021, #0000 30px), #fffdf8; box-shadow: -1px 0 #ddd3bd, -2px 0 #fffdf8, -3px 0 #ddd3bd, -4px 0 #fffdf8; }
 .paper.r { left: 50%; right: var(--rim); border-radius: 0 6px 6px 0; background: linear-gradient(90deg, #00000021, #0000 30px), #fffdf8; box-shadow: 1px 0 #ddd3bd, 2px 0 #fffdf8, 3px 0 #ddd3bd, 4px 0 #fffdf8; }
 .paper .text { position: absolute; inset: 0; padding: 30px 32px 54px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-.paper::after { content: ''; position: absolute; inset: auto 14px 0 30px; height: 46px; background: linear-gradient(#fffdf800, #fffdf8 70%); pointer-events: none; }
+.paper::after { content: ''; position: absolute; inset: auto 14px 0 30px; height: 52px; background: linear-gradient(#fffdf800, #fffdf8 48%); pointer-events: none; }
 .paper.l::after { inset: auto 30px 0 14px; }
 .paper .no { position: absolute; z-index: 1; bottom: 13px; right: 30px; font-size: 12px; font-weight: 600; color: var(--color-muted); }
 .paper.l .no { right: auto; left: 32px; }
@@ -36,6 +36,10 @@
 .desk .shut { position: absolute; z-index: 4; left: 26px; top: 18px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--color-ink); color: #fff; }
 .desk .turn { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 13px; color: var(--color-muted); }
 .desk .turn button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--color-ink); }
+
+/* A sideways swipe turns the page. Without this the browser also takes it for "go back", and the book is gone. */
+html:has(.desk) { overscroll-behavior-x: none; }
+.desk, .desk .text { touch-action: pan-y pinch-zoom; }
 
 /* The list of what is in the book, with dots that lead to the page number */
 .toc { margin-top: 8px; }

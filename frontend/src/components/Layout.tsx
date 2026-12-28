@@ -14,10 +14,10 @@ export const isOn = (pathname: string, [to, , also]: Tab) => [to, also].some(a =
 
 export const tabs: Record<Role | 'guest', Tab[]> = {
   guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/room', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
-  student: [['/room', 'My room'], ['/calendar', 'Events', '/events'], ['/plans', 'My plans', '/plan'], ['/library', 'My library'], ['/forums', 'Forums'], ['/passport', 'My passport']],
-  faculty: [['/room', 'My room'], ['/classes', 'My classes', '/committees'], ['/plan', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
-  forum: [['/room', 'My room'], ['/team', 'Our team'], ['/events', 'Events', '/calendar'], ['/plan', 'Plans'], ['/forums', 'Forums']],
-  admin: [['/room', 'My room'], ['/classes', 'Classes', '/committees'], ['/plan', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
+  student: [['/room', 'My room'], ['/calendar', 'Events', '/events'], ['/plans', 'My plans', '/absence'], ['/library', 'My library'], ['/forums', 'Forums'], ['/passport', 'My passport']],
+  faculty: [['/room', 'My room'], ['/classes', 'My classes', '/committees'], ['/plans', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
+  forum: [['/room', 'My room'], ['/team', 'Our team'], ['/events', 'Events', '/calendar'], ['/plans', 'Plans'], ['/forums', 'Forums']],
+  admin: [['/room', 'My room'], ['/classes', 'Classes', '/committees'], ['/plans', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
 }
 
 /** A row of links. A blue pill slides to the page you are on, or to the address in `on` when several of them share one page. */

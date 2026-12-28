@@ -12,9 +12,9 @@ const names = ['faculty', 'student', 'forum'] as const
 type View = typeof names[number]
 export const isView = (v: string | null): v is View => names.includes(v as View)
 
-const staffTabs: Tab[] = [['/plan?by=faculty', 'By faculty'], ['/plan?by=student', 'By student'], ['/plan?by=forum', 'By forum']]
-const forumTabs: Tab[] = [['/plan?by=forum', 'By event'], ['/plan?by=student', 'By student']]
-const studentTabs: Tab[] = [['/plan', 'Plan my absence'], ['/plans', 'My plans'], ['/plan?by=faculty', 'By faculty'], ['/plan?by=forum', 'By forum']]
+const staffTabs: Tab[] = [['/plans?by=faculty', 'By faculty'], ['/plans?by=student', 'By student'], ['/plans?by=forum', 'By forum']]
+const forumTabs: Tab[] = [['/plans?by=forum', 'By event'], ['/plans?by=student', 'By student']]
+const studentTabs: Tab[] = [['/absence', 'Plan my absence'], ['/plans', 'My plans'], ['/plans?by=faculty', 'By faculty'], ['/plans?by=forum', 'By forum']]
 /** The parts of a student's plans. `on` is the address of the open one. */
 export const PlanTabs = ({ on }: { on: string }) => <nav className="mb-7" aria-label="Plans"><Tabs items={studentTabs} on={on} /></nav>
 
@@ -102,7 +102,7 @@ function groups(view: View, board: Board, rows: PlanRow[], me: User, today: stri
             {e.link ? <Link to={e.link} className="inline-flex items-center gap-1 font-bold text-navy underline-offset-4 hover:underline">{e.title}<ArrowUpRight size={15} aria-hidden /></Link> : <b className="text-navy">{e.title}</b>}
             <span className="text-[13px] text-muted">{[fmtRange(e.date_from, e.date_to), e.venue].filter(Boolean).join(' · ')}</span>
           </div>
-          {e.going.length ? <ul className="mt-2">{e.going.map(line)}</ul> : <p className="mt-1 pb-1 text-[13px] text-muted">{me.role === 'student' ? <>Going? <Link className="font-semibold underline" to={`/plan?event=${encodeURIComponent(e.id)}`}>Plan my absence</Link></> : 'Nobody has a plan for missed classes yet.'}</p>}
+          {e.going.length ? <ul className="mt-2">{e.going.map(line)}</ul> : <p className="mt-1 pb-1 text-[13px] text-muted">{me.role === 'student' ? <>Going? <Link className="font-semibold underline" to={`/absence?event=${encodeURIComponent(e.id)}`}>Plan my absence</Link></> : 'Nobody has a plan for missed classes yet.'}</p>}
         </div>
       )),
       events: events.length,
@@ -142,7 +142,7 @@ export function PlanBoard({ me, by: view }: { me: User; by: View }) {
   const quiet = view === 'forum' && !past && !stage && !needle ? forums.length - list.filter(g => g.id !== 'none').length : 0
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      {student ? <PlanTabs on={`/plan?by=${view}`} /> : <nav className="mb-7" aria-label="Plans"><Tabs items={forum ? forumTabs : staffTabs} on={`/plan?by=${view}`} /></nav>}
+      {student ? <PlanTabs on={`/plans?by=${view}`} /> : <nav className="mb-7" aria-label="Plans"><Tabs items={forum ? forumTabs : staffTabs} on={`/plans?by=${view}`} /></nav>}
       <Head kicker={student ? 'My plans' : 'Plans'} title={student ? view === 'faculty' ? 'What each teacher said' : 'The forums I go with' : forum ? 'Students coming to our events' : 'Who is away, and for what'}
         sub={student ? view === 'faculty' ? 'Your plans for missed classes, teacher by teacher.' : 'What is coming up in each forum, and your plans for it.' : forum ? 'Who will miss classes for your events, and whether their teachers have agreed.'
           : me.role === 'faculty' ? 'The plans for your subjects, and every plan of the class you are class teacher of.' : 'Every plan for missed classes: by faculty, by student and by forum.'} />

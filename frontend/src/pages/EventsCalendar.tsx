@@ -130,7 +130,7 @@ function EventView({ event: e, admin, student, today, onEdit, onClose }: { event
         <dl className="grid gap-3 sm:grid-cols-2">{facts.map(([k, v]) => v && <div key={k}><dt className="text-xs font-semibold text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
         <NoteBox title="Staff notes">{e.remarks}</NoteBox>
         {e.start && !off(e) && <a className="btn sm justify-self-start" href={googleLink(e)} target="_blank" rel="noreferrer"><CalendarPlus size={15} /> Add to Google Calendar</a>}
-        {student && e.mine && e.start && e.end! >= today && !off(e) && <Link className="btn justify-self-start" to={`/plan?event=${encodeURIComponent(e.id)}`}>I am going. Plan my absence</Link>}
+        {student && e.mine && e.start && e.end! >= today && !off(e) && <Link className="btn justify-self-start" to={`/absence?event=${encodeURIComponent(e.id)}`}>I am going. Plan my absence</Link>}
         {admin && (
           <div className="flex gap-2.5">
             <button className="btn sm" onClick={onEdit}>Edit</button>
@@ -196,7 +196,7 @@ export default function EventsCalendar() {
       {student && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-navy p-6 text-white">
           <div><h3 className="text-2xl text-white">Going for something?</h3><p className="text-[#c3cbe2]">Tell your teachers a week before, and miss nothing.</p></div>
-          <div className="flex flex-wrap gap-2.5"><Link className="btn sun" to="/plan?for=sports">Sports</Link><Link className="btn sun" to="/plan?for=fest">Fest</Link><Link className="btn ghost border-white! text-white!" to="/plan">Something else</Link></div>
+          <div className="flex flex-wrap gap-2.5"><Link className="btn sun" to="/absence?for=sports">Sports</Link><Link className="btn sun" to="/absence?for=fest">Fest</Link><Link className="btn ghost border-white! text-white!" to="/absence">Something else</Link></div>
         </div>
       )}
       {all.length > 0 && <Now events={all} today={meta.today} onOpen={setOpen} />}

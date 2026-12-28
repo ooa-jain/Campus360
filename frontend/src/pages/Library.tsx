@@ -138,7 +138,7 @@ const LastPage = ({ s, empty }: { s: Subject; empty: boolean }) => (
     <span className="block w-32 text-navy [&_svg]:w-full" aria-hidden>{s.art}</span>
     <h3 className="text-[22px]">{empty ? 'Nothing to finish here' : 'That is everything so far'}</h3>
     <p className="max-w-72 text-sm">Going for a match or a fest? Plan your absence. When {s.teacher} approves it, the activities get their own page in this book.</p>
-    <Link className="btn sm" to="/plan">Plan my absence</Link>
+    <Link className="btn sm" to="/absence">Plan my absence</Link>
   </div>
 )
 

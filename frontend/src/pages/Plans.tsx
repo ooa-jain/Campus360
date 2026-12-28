@@ -1,9 +1,9 @@
 import { CalendarCheck, Check, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Badge, Failed, Head, Loading, Modal, RequestDetail } from '../components/common'
-import { PlanTabs } from '../components/PlanBoard'
-import { useAct, useMeta, useRequests, type Req } from '../lib/api'
+import { PlanBoard, PlanTabs, isView } from '../components/PlanBoard'
+import { useAct, useMe, useMeta, useRequests, type Req } from '../lib/api'
 import { fmtRange, fmtShort } from '../lib/utils'
 
 const LIVE = ['requested', 'planned', 'submitted', 'approved']
@@ -60,7 +60,18 @@ function Trip({ list, today, open }: { list: Req[]; today: string; open: (id: st
   )
 }
 
+/** A student's own plans. Staff and forums see everyone's plans here: by faculty, by student and by forum. */
 export default function Plans() {
+  const { data: me } = useMe()
+  const [params] = useSearchParams()
+  const by = params.get('by')
+  if (!me) return null
+  if (me.role === 'forum') return <PlanBoard me={me} by={by === 'student' ? by : 'forum'} />
+  if (me.role !== 'student') return <PlanBoard me={me} by={isView(by) ? by : 'faculty'} />
+  return isView(by) && by !== 'student' ? <PlanBoard me={me} by={by} /> : <MyPlans />
+}
+
+function MyPlans() {
   const meta = useMeta(), requests = useRequests()
   const [openId, setOpenId] = useState('')
   if (meta.isError || requests.isError) return <Failed error={(meta.error ?? requests.error)!} retry={() => { meta.refetch(); requests.refetch() }} />
@@ -77,7 +88,7 @@ export default function Plans() {
       <PlanTabs on="/plans" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <Head kicker="My plans" title="Where I am going" sub="Every event you asked to go to, and what each teacher said." />
-        <Link className="btn" to="/plan"><Plus size={17} /> Plan my absence</Link>
+        <Link className="btn" to="/absence"><Plus size={17} /> Plan my absence</Link>
       </div>
       <div className="mt-6 grid gap-5">
         {coming.map(t => <Trip key={t[0].trip} list={t} today={today} open={setOpenId} />)}
