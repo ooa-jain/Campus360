@@ -6,12 +6,13 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pymongo.errors import DuplicateKeyError
 
-from .config import now_iso, settings, today
-from .db import db
+from .config import now_iso, today
+from .db import db, is_sample
 from .reference import PILLARS, RECOGNITIONS
+from .routes_events import certificate
 from .routes_requests import notify
 from .schemas import CheckIn, RecognitionIn
-from .security import current_user, staff_only
+from .security import academic, staff_only
 
 router = APIRouter(prefix="/api", tags=["register"])
 MonthQ = Query(default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
@@ -65,7 +66,7 @@ def month_rows(month: str, student_id: str | None = None) -> list[dict]:
         ticks = sum(sum(w.values()) for w in mine.values())
         on_track = bool(weeks) and ticks == 4 * len(weeks) and s["_id"] in approved
         rows.append({
-            "student_id": s["_id"], "name": s["name"], "usn": s["usn"], "section": s.get("section", ""),
+            "student_id": s["_id"], "name": s["name"], "usn": s.get("usn", ""), "section": s.get("section", ""),
             "weeks": mine, "score": round(100 * ticks / (4 * len(weeks))) if weeks else 0,
             "has_approved": s["_id"] in approved,
             "on_track": on_track, "eligible": on_track and over,
@@ -75,7 +76,7 @@ def month_rows(month: str, student_id: str | None = None) -> list[dict]:
 
 
 @router.get("/register")
-def register(month: str | None = MonthQ, user: dict = Depends(current_user)):
+def register(month: str | None = MonthQ, user: dict = Depends(academic)):
     month = month or default_month()
     only = user["_id"] if user["role"] == "student" else None
     return {
@@ -140,30 +141,32 @@ def issue(body: RecognitionIn, user: dict = Depends(staff_only)):
     if not row["eligible"]:
         raise HTTPException(409, "Recognition opens after the month's last Friday. It needs an approved activity and all four pillars ticked every Friday.")
     done = db.requests.find({"student_id": body.student_id, "status": "approved"}).sort("date_from", -1)
-    events = [d["event"] for d in done if d["date_from"][:7] <= body.month][:3]
+    events = list(dict.fromkeys(d["event"] for d in done if d["date_from"][:7] <= body.month))[:3]
     doc = {
         "_id": secrets.token_hex(6).upper(), "student_id": body.student_id, "name": row["name"], "usn": row["usn"],
         "month": body.month, "type": body.type, "events": events,
-        "issued_by": user["name"], "issued_at": now_iso(), "sample": settings.demo_mode,
+        "issued_by": user["name"], "issued_at": now_iso(), "sample": is_sample(),
     }
     try:
         db.recognitions.insert_one(doc)
     except DuplicateKeyError:
         raise HTTPException(409, "This recognition was already issued for the month.")
-    notify([body.student_id], f"You received: {RECOGNITIONS[body.type]}", "/student")
+    notify([body.student_id], f"You received: {RECOGNITIONS[body.type]}", "/account")
     return letter(doc)
 
 
 @router.get("/recognitions")
-def list_recognitions(user: dict = Depends(current_user)):
+def list_recognitions(user: dict = Depends(academic)):
     query = {"student_id": user["_id"]} if user["role"] == "student" else {}
     return [letter(r) for r in db.recognitions.find(query).sort("issued_at", -1)]
 
 
 @router.get("/verify/{code}")
 def verify(code: str):
-    """Public check that a letter is real. Shows only what is printed on the letter."""
-    r = db.recognitions.find_one({"_id": code.strip().upper()})
-    if not r:
+    """Public check that a letter or an event certificate is real. Shows only what is printed on it."""
+    code = code.strip().upper()
+    r = db.recognitions.find_one({"_id": code})
+    found = letter(r) if r else certificate(db.signups.find_one({"code": code}))
+    if not found:
         raise HTTPException(404, "No letter has this code.")
-    return letter(r)
+    return found

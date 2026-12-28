@@ -42,7 +42,7 @@
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        "$env:DEMO_MODE='true'; $env:MONGO_URL='mongodb://localhost:27017'; $env:MONGO_DB='eaa_aol'; backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8010"
+        "$env:DEMO_MODE='true'; $env:MONGO_URL='mongodb://localhost:27017'; $env:MONGO_DB='eaa_aol_practice'; backend/.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --port 8010"
       ],
       "port": 8010
     }

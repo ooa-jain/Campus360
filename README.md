@@ -13,7 +13,26 @@ Open http://localhost:8000. The first run installs what it needs. API documentat
 
 You need Python 3.12 or newer, Node 20 or newer, and MongoDB running (`winget install MongoDB.Server`, or put a MongoDB Atlas connection string in `backend/.env` as `MONGO_URL`).
 
-The site starts empty, with no sample data. To practise with made-up people, run `start.ps1 -Demo`. It uses its own database, `eaa_aol`, and never touches real data.
+The site starts empty, with no sample data. To practise with made-up people, run `start.ps1 -Demo`. It uses its own database, `eaa_aol_practice`, and never touches real data. Without MongoDB on the computer, it keeps the practice data in memory until you stop it.
+
+### Demo login
+
+In demo mode the sign-in page opens with one click as a student, a teacher, a forum or an admin. The same accounts also work with a password, `sample-pass-2026`:
+
+| Role | Sign in with |
+|---|---|
+| Student | `student.a@example.com` |
+| Faculty | `faculty.a@example.com` |
+| Forum | `finance.forum` |
+| Admin | `admin@example.com` |
+
+The real site has **Look around as a student**, **a teacher** and **a forum** too, with no password. Each visitor gets a practice copy of their own with made-up people, kept in the server's memory and forgotten after two idle hours (`backend/app/practice.py`). It can never read or change real records.
+
+Admin always signs in with a password, under **Faculty**. To create that login, or change its password, run this on the server in the git copy of the project:
+
+```bash
+bash deploy/admin.sh
+```
 
 ## First sign-in
 
@@ -23,23 +42,59 @@ Create the first admin. It asks for the name and email, prints a temporary passw
 cd backend; .\.venv\Scripts\python -m app.create_admin
 ```
 
-Then sign in, open **Admin**, and add faculty first, then courses, then the class list.
+Then sign in under **Faculty** and enrol the department.
+
+## Enrol a department
+
+1. **Admin, People**: add each teacher. Each one gets a first password, shown once.
+2. **Admin, Courses**: add each subject with its teacher and its semester. Students see the subjects of their own semester first. Leave the semester open for a subject that everyone takes.
+3. **Admin, Forums**: create the login of each forum and give it to them.
+4. Each class teacher opens **My classes**, then **Add new class**, and chooses the Excel list of the class. The headings can be in any order. Every student needs a name, and an email or a register number. A file with several sections can become several classes.
+5. The teacher downloads the Excel with the usernames and first passwords. They are shown only once. The last column has a message ready for each student. Send every student only their own.
+6. Students choose their own password the first time, then say which forums they are in. Their class teacher confirms it under **My classes**.
+7. Forums add their team under **Our team** and post their events.
+
+To try all of this first with made-up people, run `start.ps1 -Demo`.
 
 ## Who can do what
 
 | Role | Screens | Can do |
 |---|---|---|
-| Student | Student portal, My AoL record | Send requests, log hours, send work for review, map to outcomes, see letters |
-| Faculty | Faculty desk, AoL register, Insights | Prescribe a plan, decline, approve or send back (only for their own courses), tick the register, issue letters |
-| Admin | All of the above for every course, plus Admin | Add people one by one or from a class list, switch accounts off, reset passwords, manage courses |
-| Anyone | Home, Verify a letter | Check that a letter code is genuine |
+| Student | Events, My plans, My library, Forums, My passport | Plan an absence, finish the activities, submit, write what they learned, join forums, take part or volunteer, see letters and certificates |
+| Faculty | My classes, Plans, Events, Forums, Faculty desk, AoL register, Insights | Add classes and hand out logins, confirm forum members, approve with activities, decline, mark work complete or send it back (only for their own courses), tick the register, issue letters |
+| Forum | Our team, Events, Plans, Forums | List the president, vice president and every other role, post events, ask for volunteers, open the door screen on the day |
+| Admin | All of the staff pages, for every course and class, plus Admin | Add people, courses and forums, switch accounts off, reset passwords, upload the calendar and the committee lists |
+| Anyone | Home, Verify a letter | Check that the code on a letter or certificate is genuine |
+
+## Classes, forums and plans
+
+- **My classes** (`/classes`): **Add new class** and the classes a teacher handles are at the top, the students below, and every forum at the side. Click a forum to see who from this class works in it, its coming events with who takes part, and who was at the past ones. A teacher who takes a subject in someone else's class can add that class too, to look at.
+- **Our team** (`/team`): the forum adds its own people and roles. Department and semester come from the student's record. Someone who is not in the portal yet is added by email, and linked when their class is uploaded.
+- **Forum events** (`/events`): a forum chooses who an event is for, by semester, by specialization, or only its members. Those students are told in the bell. They take part, or volunteer for a job.
+- On the day the forum opens the door screen, with a QR code and six digits that change every 30 seconds. Checking in stamps the student's passport and makes the certificate.
+- **Plans** (`/plan`): students plan an absence here. Staff see every plan **by faculty**, **by student** and **by forum**. Faculty see the plans for their own subjects and for the class they are class teacher of. A forum sees who misses classes for its events and whether their teachers have agreed, but no subjects and no teachers.
+
+## Calendar and committee lists
+
+- **Calendar** (`/calendar`): everyone signed in sees every event. Admin uploads the calendar workbook, then adds, edits or deletes events. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
+- The page opens with what is on today, was on yesterday, and is on this week. Once a day the bell lists what starts today and tomorrow.
+- **Google Calendar**: one event from its details, or all of them through a personal link that Google re-reads by itself. Students get events for their own semester. The link stops working when the account is switched off.
+- **Committee lists** (`/committees`): admin uploads the lists of the college (Committee, Team, Role, Name, USN, Section). A new upload replaces the committees named in the file. Each student is matched by USN.
+- A class list that was uploaded before classes had logins is still on that page. **Make a class of them** gives every student in it a login.
+- `JUUG26BBA12345` and `26BBA12345` count as the same USN. A matching name alone is never enough: admin confirms it with **Same person**.
+- Students see their own committees and roles on their profile.
+
+Never commit these lists: they hold student details.
 
 ## Rules built in
 
-- Work can go for review only when the logged hours reach the hours the courses require.
-- If a request covers several courses, any one of those course in-charges can act on it.
+- Each subject a student misses is its own request, to its own teacher. All the subjects of one event are shown together as one plan.
+- Teachers should approve **7 days** before the event. Students submit **2 days** before it. With less than a week's notice, the student gets 2 days from the approval. The two numbers are `ASK_DAYS` and `SUBMIT_DAYS` in `backend/app/reference.py`, and in `frontend/src/lib/utils.ts`.
+- An event picked from the college calendar counts as approved by the college, so the teacher only gives activities. An event a student adds is marked "Added by the student", for the teacher to check.
+- Work can be submitted only when every activity is done and the hours reach what the course requires.
+- Reminders appear in the bell when the person opens the site: work due soon, work not submitted, and requests waiting for approval. No email or phone message is sent.
 - Register checks are recorded for Fridays that have already come round. A week nobody recorded counts as zero.
-- A letter can be issued only after the month's last Friday, for a student with every tick that month and an approved activity.
+- A letter can be issued only after the month's last Friday, for a student with every tick that month and a completed activity.
 - Letters made in demo mode are marked as samples, on the letter and on the verify page.
 
 ## Put it on the internet
@@ -50,17 +105,23 @@ powershell -ExecutionPolicy Bypass -File deploy.ps1
 
 This builds the site and installs it on the Hostinger server as https://campus360.juooa.cloud. It asks for the server password once. Run it again to update the site. On the server everything is named `campus360`: the folder `/var/www/campus360`, the service and the nginx site. Messages: `journalctl -u campus360`.
 
+Once it is installed, the server can also update itself from GitHub, with no other computer needed. In a git copy of this project on the server, run `bash deploy/update.sh`. It pulls, builds, and restarts the site.
+
 The real data is in the database `cms_jain` on MongoDB Atlas. The site on this computer and the online one share it. Back it up from Atlas.
 
-## The "How it works" video
+## The videos
 
-The video, the small version and the transcript are in `frontend/public/media`. To change it, edit the words in `video/script.json` and run:
+The walkthrough, its small version and the transcript are in `frontend/public/media`. It was recorded before classes and forums were added. To change it, edit the words in `video/script.json`, build the website, and run:
 
-```powershell
-cd video; npm install; npm run make
+```bash
+cd video
+npm install
+npm run make
 ```
 
-It records a temporary database with made-up people, then deletes it. It needs Chrome, MongoDB, and `imageio-ffmpeg` in the backend environment.
+It records made-up people kept in memory, never your own data. It needs ffmpeg, Chrome, the backend environment, and the Lemo-Opuscar library with its voice (the top of `video/make.mjs` says how to point to them).
+
+Three older guides (overview, student, faculty) are not on the site. `npm run guides` makes them from the words in `guides.json` and puts them in `video/guides`, which git leaves out. Their voice comes from `speak.py`, which sends those words to Microsoft's online voice service.
 
 Two short films are drawn, scored and voiced entirely by code. Both voices are made on this computer; nothing is sent online.
 
@@ -77,15 +138,20 @@ cd frontend; npm run dev        # http://localhost:5173, in a second window
 cd backend; .\.venv\Scripts\python -m pytest
 ```
 
-Set `TEST_MONGO_URL` to run the tests against a real MongoDB instead of the in-memory one.
+Set `TEST_MONGO_URL` to run the tests on a real MongoDB instead of the in-memory one. They empty the database `eaa_aol_test` each time; `TEST_MONGO_DB` names another. Never point them at the online database.
 
 | Where | What |
 |---|---|
 | `backend/app/routes_requests.py` | The request workflow, steps 1 to 9 |
 | `backend/app/routes_register.py` | Friday checks, scores, letters, verification, export |
 | `backend/app/routes_misc.py` | Insights, notifications, people and courses |
+| `backend/app/routes_calendar.py` | Calendar, committees and the earlier class lists |
+| `backend/app/routes_classes.py`, `classlist.py`, `sheets.py` | Classes, understanding a class list, reading and writing Excel files |
+| `backend/app/accounts.py` | Usernames, first passwords and the Excel to hand them out |
+| `backend/app/routes_forums.py`, `routes_events.py`, `directory.py` | Forums and their teams, events, sign-up, door, passport |
+| `backend/app/routes_plans.py` | Plans by faculty, by student and by forum |
 | `backend/app/reference.py` | The 11 steps, tracks, outcomes and pillars. Edit wording here |
-| `backend/app/seed.py` | Sample data |
+| `backend/app/seed.py`, `seed_campus.py` | Sample data |
 | `frontend/src/pages` | One file per screen |
 | `frontend/src/components` | Shared pieces: calendar, letter, dialogs |
 | `frontend/src/styles.css` | Colours, type and shared styles. Change the look here |
@@ -99,13 +165,17 @@ When the site opens on the home page, the logo draws itself in the centre and fl
 
 ## The study room
 
-Everyone lands here after signing in (`/room`). Each book is real: a tool, one of your requests, a course or a track. Click one to open it, and its black button goes to the task. "Add to shelf" is saved to the account.
+Everyone lands here after signing in (`/room`). There is one book for each part of the portal, and each kind of user has their own. The profile is at the top right.
+
+In **My Library** every subject is a book. Click one and it opens on the screen: first the contents, then a page for each event with the days missed, the teacher's activities and the submit button. Turn the pages with the buttons, the arrow keys or a swipe.
 
 | File | What it does |
 |---|---|
 | `frontend/src/lib/books.tsx` | Which books appear, their covers and wording |
 | `frontend/src/lib/shelf.ts` | Places the books in rows and opens them |
 | `frontend/src/pages/Room.tsx`, `room.css` | The page and its look |
+| `frontend/src/pages/Plan.tsx`, `Plans.tsx`, `Library.tsx` | Plan my absence, My Plans, My Library |
+| `frontend/src/components/OpenBook.tsx`, `book.css` | The book that opens: cover, pages, keys and swipes |
 
 The four small pictures on the home page cards were made on this computer with [ComfyUI](https://github.com/comfyanonymous/ComfyUI), installed in `~/ComfyUI`. To make them again, run `~/ComfyUI/.venv/Scripts/python art/make.py`, then `npm run build` in `frontend`. To use your own, replace the files in `frontend/public/art`.
 

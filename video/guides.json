@@ -1,0 +1,71 @@
+{
+  "overview": {
+    "title": "How it works",
+    "sub": "The whole journey, from the first request to the final letter",
+    "lines": [
+      {"label": "Welcome", "shot": "title", "text": "Welcome to the EAA and AoL portal, from the Center for Management Studies, JAIN, Deemed-to-be University."},
+      {"label": "Welcome", "shot": "home", "text": "It helps BBA students represent the university, without falling behind in class."},
+      {"label": "Sign in", "shot": "login", "mark": "form", "text": "Students and faculty sign in on the same page, with an email and a password."},
+      {"label": "Sign in", "shot": "login", "mark": "demo", "text": "If you only want to look around, choose a demo. No login is needed."},
+      {"label": "Study Room", "shot": "s-room", "text": "Everyone starts in the Study Room. Each book opens one part of the portal."},
+      {"label": "Request", "shot": "s-plan1", "mark": "event", "text": "First, the student plans an absence. They enter the event, the dates, and the classes they will miss."},
+      {"label": "Plan", "shot": "f-plan", "mark": "plan", "text": "The course in-charge reads the request, and writes an academic plan."},
+      {"label": "Study", "shot": "s-log", "mark": "form", "text": "The student studies, logs the hours, and sends the work for review."},
+      {"label": "Review", "shot": "f-review", "mark": "decide", "text": "The course in-charge checks the work, gives feedback, and approves it."},
+      {"label": "Report", "shot": "s-report", "mark": "form", "text": "After approval, the student writes a short outcome report."},
+      {"label": "Friday checks", "shot": "f-register", "mark": "table", "text": "Every Friday, faculty tick four checks for each student."},
+      {"label": "Letter", "shot": "f-letter", "text": "When a month is complete, the student can receive a letter of recognition."},
+      {"label": "Letter", "shot": "verify", "mark": "code", "text": "Anyone can check a letter, using the code printed on it."},
+      {"label": "Thank you", "shot": "end", "text": "To learn more, watch the student guide, or the faculty guide. Thank you."}
+    ]
+  },
+  "student": {
+    "title": "Student portal",
+    "sub": "A step-by-step guide for students",
+    "lines": [
+      {"label": "Welcome", "shot": "title", "text": "Welcome to your student portal, from the Center for Management Studies, JAIN, Deemed-to-be University."},
+      {"label": "Welcome", "shot": "title", "text": "This short guide shows you each part, one step at a time."},
+      {"label": "Sign in", "shot": "login", "mark": "form", "text": "Sign in with your email or register number, and your password."},
+      {"label": "Sign in", "shot": "s-password", "mark": "form", "text": "The first time, you choose a new password of your own."},
+      {"label": "Study Room", "shot": "s-room", "text": "You start in the Study Room. Each book opens one part of your portal."},
+      {"label": "Study Room", "shot": "s-phone", "mark": "menu", "phone": true, "text": "On a phone, tap the three lines at the top to open the menu."},
+      {"label": "My account", "shot": "s-account", "mark": "photo", "text": "Open My Account, and add your photo."},
+      {"label": "My account", "shot": "s-account", "mark": "form", "text": "Fill in your email, register number, class, section, year, academic year and semester. Then save."},
+      {"label": "My account", "shot": "s-card", "mark": "card", "text": "You can also upload a picture of your ID card. This is optional."},
+      {"label": "Plan an absence", "shot": "s-plan1", "mark": "event", "text": "To plan an absence, open the planner. Enter your event, the track, and the dates."},
+      {"label": "Plan an absence", "shot": "s-plan2", "mark": "courses", "text": "Next, tick the courses you will miss."},
+      {"label": "Plan an absence", "shot": "s-plan2", "mark": "hours", "text": "This yellow card adds up your learning hours."},
+      {"label": "Plan an absence", "shot": "s-plan3", "mark": "sdl", "text": "Write how you will cover the work, and send your request."},
+      {"label": "My plans", "shot": "s-mine", "mark": "card", "text": "Your course in-charge replies with an academic plan. You will find it under My Plans."},
+      {"label": "My plans", "shot": "s-log", "mark": "form", "text": "After you study, log your hours, with a short note about what you did."},
+      {"label": "My plans", "shot": "s-submit", "mark": "button", "text": "When all the hours are complete, send your work for review."},
+      {"label": "Outcome report", "shot": "s-report", "mark": "form", "text": "After approval, write your outcome report. Choose the outcomes you built, and add a short reflection."},
+      {"label": "My AoL record", "shot": "s-record", "text": "My AoL Record shows your four Friday checks, week by week."},
+      {"label": "Letters", "shot": "s-letters", "mark": "letters", "text": "When you receive a letter, it appears on your portal, ready to print."},
+      {"label": "Thank you", "shot": "end", "text": "That is your student portal. You can watch this guide again, any time, under How It Works. Thank you."}
+    ]
+  },
+  "faculty": {
+    "title": "Faculty portal",
+    "sub": "A step-by-step guide for faculty",
+    "lines": [
+      {"label": "Welcome", "shot": "title", "text": "Welcome to the faculty portal, from the Center for Management Studies, JAIN, Deemed-to-be University."},
+      {"label": "Welcome", "shot": "title", "text": "This short guide shows you each part, one step at a time."},
+      {"label": "Sign in", "shot": "login", "mark": "form", "text": "Sign in with your email and password. The first time, you choose a new password."},
+      {"label": "Study Room", "shot": "f-room", "text": "You start in the Study Room. Each book opens one part of your portal."},
+      {"label": "My account", "shot": "f-account", "mark": "photo", "text": "Open My Account, and add your profile photo."},
+      {"label": "My account", "shot": "f-account", "mark": "form", "text": "Fill in your name, your official JAIN email, and your personal email. Your employee ID is optional."},
+      {"label": "Faculty desk", "shot": "f-desk", "mark": "board", "text": "The faculty desk shows every request for your courses, from new to approved."},
+      {"label": "Write a plan", "shot": "f-plan", "mark": "plan", "text": "Open a new request, write an academic plan, and add a due date."},
+      {"label": "Write a plan", "shot": "f-plan", "mark": "buttons", "text": "Send the plan to the student. If needed, you can decline, and give a reason."},
+      {"label": "Review work", "shot": "f-review", "mark": "decide", "text": "When the student finishes, read the work log, and write your feedback."},
+      {"label": "Review work", "shot": "f-review", "mark": "buttons", "text": "Then approve the work, or send it back for changes."},
+      {"label": "Who is away", "shot": "f-calendar", "mark": "calendar", "text": "The calendar shows who is away, and when. It helps before you plan a test."},
+      {"label": "Friday checks", "shot": "f-register", "mark": "table", "text": "Every Friday, open the AoL register. Tick four checks: learning loss, attendance, performance, and assessment."},
+      {"label": "Letters", "shot": "f-award", "mark": "button", "text": "After the last Friday of the month, choose Recognise for a student who has completed everything."},
+      {"label": "Letters", "shot": "f-letter", "text": "The letter is ready at once. You can print it, or save it."},
+      {"label": "Insights", "shot": "f-insights", "text": "Insights shows how the whole programme is doing."},
+      {"label": "Thank you", "shot": "end", "text": "That is your faculty portal. You can watch this guide again, any time, under How It Works. Thank you."}
+    ]
+  }
+}

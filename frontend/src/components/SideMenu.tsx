@@ -1,15 +1,17 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { LogIn, LogOut, Menu, UserRound, X } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useMe } from '../lib/api'
+import { Avatar } from './Avatar'
 import { DownloadApp } from './DownloadApp'
-import { tabs, useSignOut } from './Layout'
+import { isOn, tabs, useSignOut } from './Layout'
 import { Logo } from './Opening'
 
 /** The menu on phones: three lines that open a panel from the right. */
 export function SideMenu({ className = '' }: { className?: string }) {
   const { data: me } = useMe()
   const signOut = useSignOut()
+  const { pathname } = useLocation()
   const items = me?.must_change_password ? [] : tabs[me?.role ?? 'guest']
   return (
     <Dialog.Root>
@@ -22,9 +24,9 @@ export function SideMenu({ className = '' }: { className?: string }) {
             <Logo height={38} />
             <Dialog.Close className="grid size-10 place-items-center rounded-full bg-paper" aria-label="Close menu"><X size={20} /></Dialog.Close>
           </div>
-          {me && <p className="mt-6 text-sm text-muted">Signed in as <b className="block text-base text-ink">{me.name}</b></p>}
+          {me && <div className="mt-6 flex items-center gap-3"><Avatar user={me} size={44} /><p className="text-sm text-muted">Signed in as <b className="block text-base text-ink">{me.name}</b></p></div>}
           <nav className="mt-6 grid gap-1" aria-label="Pages">
-            {items.map(([to, label]) => <Dialog.Close asChild key={to}><NavLink to={to} end={to === '/'}>{label}</NavLink></Dialog.Close>)}
+            {items.map(item => <Dialog.Close asChild key={item[0]}><Link to={item[0]} className={isOn(pathname, item) ? 'active' : ''} aria-current={isOn(pathname, item) ? 'page' : undefined}>{item[1]}</Link></Dialog.Close>)}
             {me && <Dialog.Close asChild><NavLink to="/account"><UserRound size={18} aria-hidden />My account</NavLink></Dialog.Close>}
           </nav>
           <div className="mt-auto grid gap-3 pt-8">

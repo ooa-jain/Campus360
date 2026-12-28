@@ -5,6 +5,9 @@ __pycache__/
 .pytest_cache/
 .env
 video/tmp/
+video/tmp-guides/
+video/guides/
+video/voices/
 video/film/tmp/
 video/away-game/out/
 video/away-game/stills/

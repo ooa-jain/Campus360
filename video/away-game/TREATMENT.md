@@ -12,7 +12,7 @@ A 50-second narrated film for the EAA & AoL portal, in the Paper Pop-up Book sty
 
 ## Logline
 
-Number Seven has a match and three classes on the same Friday. They ask before they go, play, do the work, and find nothing missing when they come back.
+Number Seven has a match and three classes on the same Friday. They ask a week before, do the work and hand it in two days before the match, play, and find nothing missing when they come back.
 
 Setup: the clash. Turn: the plan. Ending: the book closes on everything except one green tick.
 
@@ -38,4 +38,4 @@ Narration by one warm storyteller. Toy-like score: music box, plucked strings, s
 
 ## Facts shown
 
-Every claim is something the portal does: a request lists the event and the classes missed, the course in-charge writes a plan, the student logs hours, the work is checked, four checks are made every Friday, and a letter can be issued after the month ends.
+Every claim is something the portal does: a request lists the event and the classes missed, the course in-charge gives activities, the student submits them two days before the event, the work is checked, four checks are made every Friday, and a letter can be issued after the month ends.

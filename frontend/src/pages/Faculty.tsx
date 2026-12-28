@@ -5,15 +5,17 @@ import Calendar from '../components/Calendar'
 import { Badge, Failed, Field, Head, Loading, Modal, RequestDetail, Stats } from '../components/common'
 import { Arrive } from '../components/Motion'
 import { useAct, useMe, useMeta, useRequests, type Req } from '../lib/api'
-import { fmtRange, plural } from '../lib/utils'
+import { fmtRange, fmtShort, plural } from '../lib/utils'
 
 const COLUMNS = ['requested', 'planned', 'submitted', 'approved'] as const
+
+const Deadline = ({ date, label, today }: { date: string; label: string; today: string }) => <span className={`mt-1 block font-semibold ${date < today ? 'text-[#a1351b]' : ''}`}>{label} {fmtShort(date)}{date < today && ', late'}</span>
 
 /** The decision form for the stage this request is at. */
 function Decide({ r }: { r: Req }) {
   const act = useAct()
   const [text, setText] = useState('')
-  const [due, setDue] = useState('')
+  const [due, setDue] = useState(r.submit_by)
   const [declining, setDeclining] = useState(false)
   const go = (path: string, body: object, done: string) =>
     act.mutate({ path: `/requests/${r.id}/${path}`, body, done }, { onSuccess: () => { setText(''); setDeclining(false) } })
@@ -21,13 +23,13 @@ function Decide({ r }: { r: Req }) {
 
   if (r.status === 'requested') return (
     <div className="mb-5 grid gap-3 rounded-2xl bg-paper p-5">
-      <Field label={declining ? 'Why are you declining?' : 'Academic plan for the student'}><textarea className="input" rows={4} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={declining ? '' : 'What to read, solve and submit'} /></Field>
-      {!declining && <div className="max-w-60"><Field label="Due date (optional)"><input className="input" type="date" value={due} onChange={e => setDue(e.target.value)} /></Field></div>}
+      <Field label={declining ? 'Why are you declining?' : `Activities for ${r.courses.map(c => c.name).join(', ')}, one on each line`}><textarea className="input" rows={4} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={declining ? '' : 'Read chapter 4\nSolve the CA-2 problem set\nWrite a one-page summary'} /></Field>
+      {!declining && <div className="max-w-60"><Field label="Student submits by (2 days before)"><input className="input" type="date" required value={due} onChange={e => setDue(e.target.value)} /></Field></div>}
       <div className="flex flex-wrap gap-2">
         {declining
-          ? <button className="btn sm" disabled={empty} onClick={() => go('decline', { reason: text }, 'Request declined')}>Decline request</button>
-          : <button className="btn sm" disabled={empty} onClick={() => go('plan', { plan: text, due: due || null }, 'Plan sent to student')}>Prescribe plan</button>}
-        <button className="btn sm ghost" onClick={() => setDeclining(!declining)}>{declining ? 'Back to plan' : 'Decline instead'}</button>
+          ? <button className="btn sm" disabled={empty} onClick={() => go('decline', { reason: text }, 'Request declined')}>Decline</button>
+          : <button className="btn sm" disabled={empty || !due} onClick={() => go('plan', { plan: text, due }, 'Approved. The student has the activities.')}>Approve and send</button>}
+        <button className="btn sm ghost" onClick={() => setDeclining(!declining)}>{declining ? 'Back' : 'Decline instead'}</button>
       </div>
     </div>
   )
@@ -35,7 +37,7 @@ function Decide({ r }: { r: Req }) {
     <div className="mb-5 grid gap-3 rounded-2xl bg-paper p-5">
       <Field label="Feedback to the student (needed to send back)"><textarea className="input" rows={3} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder="Did learning continue? What should be fixed?" /></Field>
       <div className="flex flex-wrap gap-2">
-        <button className="btn sm green" disabled={act.isPending} onClick={() => go('approve', { feedback: text }, 'Approved')}>Approve</button>
+        <button className="btn sm green" disabled={act.isPending} onClick={() => go('approve', { feedback: text }, 'Completed')}>Work is complete</button>
         <button className="btn sm ghost" disabled={empty} onClick={() => go('return', { reason: text }, 'Sent back to student')}>Send back</button>
       </div>
     </div>
@@ -63,8 +65,8 @@ export default function Faculty() {
     <>
       <Arrive />
       <section className="pt-9 pb-16"><div className="wrap">
-        <Head kicker="Faculty · steps 4 to 7" title={me.role === 'admin' ? 'All requests' : 'The faculty desk'} sub="Prescribe a plan, wait for the student to log the work, then approve it or send it back with feedback." />
-        <Stats items={[['Need a plan', count('requested')], ['Ready for review', count('submitted')], ['Work in progress', count('planned')], ['Approved', count('approved')]]} />
+        <Head kicker="Faculty" title={me.role === 'admin' ? 'All requests' : 'The faculty desk'} sub="Approve a week before the event and give the activities. The student submits 2 days before. Then check the work." />
+        <Stats items={[['To approve', count('requested')], ['To check', count('submitted')], ['Students working', count('planned')], ['Completed', count('approved')]]} />
         <div className="mt-6 flex flex-wrap gap-3">
           <label className="relative min-w-60 flex-1"><span className="sr-only">Search requests</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-white! pl-10!" placeholder="Search name, register number, event or course code" value={q} onChange={e => setQ(e.target.value)} /></label>
           <select aria-label="Filter by track" className="input w-auto! bg-white!" value={track} onChange={e => setTrack(e.target.value)}><option value="">All tracks</option>{meta.data.tracks.map(t => <option key={t}>{t}</option>)}</select>
@@ -79,8 +81,9 @@ export default function Faculty() {
                   <button key={r.id} onClick={() => setOpenId(r.id)} className="mb-2.5 block w-full rounded-[14px] bg-white p-3.5 text-left text-[13px] transition-transform hover:-translate-y-0.5">
                     <strong className="block text-sm break-words">{r.event}</strong>
                     <span className="block">{r.student_name} · {r.usn}</span>
-                    <span className="mt-1 block text-muted">{fmtRange(r.date_from, r.date_to)}<br />{r.courses.map(c => c.code).join(', ')} · {r.hours_logged} of {r.hours_required} h</span>
-                    <span className="mt-2 block font-semibold text-blue">{s === 'requested' ? 'Write the plan →' : s === 'submitted' ? 'Review the work →' : 'View details →'}</span>
+                    <span className="mt-1 block text-muted">{fmtRange(r.date_from, r.date_to)}<br />{r.courses.map(c => c.name).join(', ')} · {r.hours_logged} of {r.hours_required} h</span>
+                    {(s === 'requested' || s === 'planned') && <Deadline date={s === 'requested' ? r.approve_by : r.submit_by} label={s === 'requested' ? 'Approve by' : 'Submits by'} today={meta.data.today} />}
+                    <span className="mt-2 block font-semibold text-blue">{s === 'requested' ? 'Approve and give activities →' : s === 'submitted' ? 'Check the work →' : 'View details →'}</span>
                   </button>
                 ))}
                 {rows.length === 0 && <p className="px-1 pb-2 text-[13px] text-muted">Nothing here.</p>}

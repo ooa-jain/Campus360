@@ -30,3 +30,9 @@ def now_iso() -> str:
 
 def today() -> date:
     return datetime.now(IST).date()
+
+
+def academic_year() -> str:
+    """The year starts in July: December 2026 and March 2027 are both in 2026-27."""
+    start = today().year - (today().month < 7)
+    return f"{start}-{(start + 1) % 100:02d}"

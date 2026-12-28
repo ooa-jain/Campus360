@@ -1,22 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-export type Role = 'student' | 'faculty' | 'admin'
+export type Role = 'student' | 'faculty' | 'forum' | 'admin'
 export type User = {
   id: string; role: Role; name: string; email: string; usn: string | null; section: string | null
-  semester: string | null; department: string | null; active: boolean; must_change_password: boolean
+  semester: string | null; department: string | null; active: boolean; must_change_password: boolean; demo: boolean
+  class_name: string | null; year: string | null; academic_year: string | null; personal_email: string | null; official_email: string | null
+  employee_id: string | null; photo: string | null; id_card: string | null; profile_done: boolean; guide_seen: boolean
+  username: string | null; degree: string | null; specialization: string | null; class_teacher_name: string | null; forums_asked: boolean
+  // Forum logins only
+  tagline?: string | null; about?: string | null; contact?: string | null; link?: string | null; color?: string | null; coordinator_name?: string | null
 }
 export type Step = { who: string; title: string; text: string; output: string }
 export type Meta = {
   steps: Step[]; tracks: string[]; outcomes: Record<string, string>; pillars: Record<string, string>
   statuses: Record<string, string>; recognitions: Record<string, string>; demo: boolean; in_memory: boolean; today: string
+  event_kinds: Record<string, string>; forum_roles: string[]; forum_colors: string[]; semesters: string[]
 }
-export type Course = { code: string; name: string; concept: string; assessment: string; hours: number; faculty_id: string; faculty_name: string }
-export type Work = { id: string; date: string; hours: number; note: string; link: string }
+export type Course = { code: string; name: string; concept: string; assessment: string; hours: number; faculty_id: string; faculty_name: string; semester?: string; mine?: boolean }
+export type Missed = Course & { days: string[] }
+export type Work = { id: string; date: string; hours: number; note: string; link: string; activity?: number | null }
 export type Status = 'requested' | 'planned' | 'submitted' | 'approved' | 'declined' | 'withdrawn'
 export type Req = {
   id: string; student_id: string; student_name: string; usn: string; section: string; event: string; track: string
-  date_from: string; date_to: string; late: boolean; courses: Course[]; hours_required: number; hours_logged: number
+  trip: string; event_id: string; host: string; link: string; short_notice: boolean; approve_by: string; submit_by: string
+  activities: string[]; submitted_on: string | null; on_time: boolean | null
+  date_from: string; date_to: string; late: boolean; courses: Missed[]; hours_required: number; hours_logged: number
   sdl: string; status: Status; status_label: string; plan: string; plan_by: string; plan_due: string | null; work: Work[]
   returned: string; feedback: string; reviewed_by: string; outcomes: string[]; reflection: string
   timeline: { at: string; by: string; role: string; action: string; note: string }[]
@@ -28,6 +37,7 @@ export type RegisterRow = {
 export type Register = { month: string; latest_month: string; weeks: string[]; pillars: Record<string, string>; rows: RegisterRow[] }
 export type LetterData = {
   code: string; type: string; label: string; name: string; month: string; events: string[]; issued_by: string; issued_at: string; sample: boolean
+  event?: { title: string; date_from: string; date_to: string; venue: string; job: string; hours: number }   // certificates only
 }
 export type Point = { label: string; value: number | null }
 export type Analytics = {
@@ -35,6 +45,69 @@ export type Analytics = {
   status: Point[]; tracks: Point[]; hours: Point[]; outcomes: Point[]; compliance: Point[]; pillars: Point[]
 }
 export type Note = { id: string; text: string; link: string; read: boolean; at: string }
+
+export type Login = { id: string; name: string; email: string; usn: string; username: string; temporary_password: string }
+export type Study = { degree: string; specialization: string; class_name: string; section: string; semester: string; department: string }
+export type ClassStudent = Study & {
+  id: string; name: string; email: string; username: string | null; usn: string | null; photo: string | null; active: boolean; signed_in: boolean
+  forums: { id: string; name: string; role: string }[]; events: number
+}
+/** One class. `mine`: this person handles it, so may open it. `change`: they are its class teacher, so may change it. */
+export type ClassCard = Study & {
+  id: string; name: string; teacher_id: string; teacher_name: string; mine: boolean; change: boolean
+  students: number; signed_in: number; asked: number
+}
+/** `login` is false for a forum that is only in the lists of the academic office. */
+export type ForumBrief = { id: string; name: string; color: string; photo: string | null; login: boolean }
+export type ClassDetail = Omit<ClassCard, 'students'> & { students: ClassStudent[]; forums: (ForumBrief & { here: number; coming: number })[] }
+export type ForumEvent = { id: string; title: string; date_from: string; date_to: string; venue: string; link: string }
+export type Classmate = { id: string; name: string; usn: string; photo: string | null; section: string }
+export type ClassForumEvent = ForumEvent & { people: (Classmate & { as: string; came: boolean })[] }
+/** One forum, seen from one class. */
+export type ClassForum = ForumBrief & { tagline: string; coordinator_name: string; members: (Classmate & { role: string })[]; coming: ClassForumEvent[]; past: ClassForumEvent[] }
+export type ForumRequest = {
+  id: string; forum: string; forum_id: string; note: string; asked_at: string
+  student: Study & { id: string; name: string; usn: string | null; photo: string | null; class_id: string | null; class_teacher_name: string | null }
+}
+export type PlanRow = {
+  id: string; student_id: string; student_name: string; section: string; event: string; event_id: string; date_from: string; date_to: string
+  status: Status; status_label: string; forum_ids: string[]
+  // Not for forum logins, which only learn who is coming and whether their classes are settled.
+  usn?: string; subjects?: string[]; code?: string; teachers?: { id: string; name: string }[]; hours_required?: number; hours_logged?: number
+  submit_by?: string; days?: number; open?: boolean
+}
+export type PlanBoard = { plans: PlanRow[]; forums: (ForumBrief & { events: ForumEvent[] })[] }
+export type Leader = { name: string; role: string; department: string; semester: string }
+export type Member = Leader & { id: string; section: string; email: string; usn: string; student_id: string | null; linked: boolean; class_teacher: string; listed: boolean }
+export type Forum = {
+  id: string; name: string; tagline: string; about: string; contact: string; link: string; coordinator_name: string; photo: string | null; color: string; login: boolean
+  members: number; events: number; leaders: Leader[]; mine: { status: 'active' | 'requested' | 'declined'; role: string; reason: string; listed: boolean } | null
+}
+export type ForumDetail = Forum & { team: (Member & { status: string })[] | null; coming: ForumEvent[] }
+export type Audience = { semesters: string[]; specializations: string[]; members_only: boolean }
+export type CampusEvent = {
+  id: string; title: string; about: string; kind: string; date_from: string; date_to: string; time_from: string | null; time_to: string | null
+  venue: string; map_link: string; audience: Audience; seats: number | null; register_by: string | null; hours: number; organiser: string; forum_id: string | null
+  status: 'open' | 'cancelled'; cancelled_why: string | null; poster: string | null; color: string; logo: string | null
+  jobs: { name: string; need: number; taken: number }[]; take_part: number; volunteers: number; came: number
+  open: boolean; manage: boolean; for_me: boolean; my_class: number | null
+  mine: { kind: 'take_part' | 'volunteer' | 'no'; job: string; attended: boolean; certificate: boolean } | null
+  updates: { text: string; to: 'everyone' | 'volunteers'; at: string }[]
+}
+export type Person = {
+  student_id: string; kind: 'take_part' | 'volunteer'; job: string; attended: boolean; how: string; name: string; study: string
+  class_name: string; section: string; semester: string; usn: string; email: string
+}
+export type EventDetail = CampusEvent & { people: Person[] | null }
+export type Stamp = {
+  id: string; title: string; kind: string; date_from: string; date_to: string; time_from: string | null; venue: string; organiser: string; color: string
+  as: 'take_part' | 'volunteer'; job: string; hours: number
+}
+export type Passport = {
+  id: string; name: string; study: string; semester: string; section: string; photo: string | null; hours: number
+  forums: { id: string; name: string; color: string; photo: string | null; role: string }[]
+  stamps: (Stamp & { certificate: LetterData | null })[]; coming: Stamp[]
+}
 
 export class ApiError extends Error {
   constructor(message: string, public status: number) { super(message) }
@@ -73,14 +146,36 @@ export const useMe = () =>
     }),
   })
 export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: () => api<Meta>('/meta'), staleTime: 3_600_000 })
-export const useRequests = () => get<Req[]>(['requests'], '/requests')
-export const useCourses = () => get<Course[]>(['courses'], '/courses')
-export const useRegister = (month = '') => get<Register>(['register', month], '/register' + (month && `?month=${month}`))
+// The `on` switches are for forum logins, which have no requests, courses or register.
+export const useRequests = (on = true) => get<Req[]>(['requests'], '/requests', on)
+export const useCourses = (on = true) => get<Course[]>(['courses'], '/courses', on)
+export const useRegister = (month = '', on = true) => get<Register>(['register', month], '/register' + (month && `?month=${month}`), on)
 export const useLetters = () => get<LetterData[]>(['letters'], '/recognitions')
 export const useAnalytics = () => get<Analytics>(['analytics'], '/analytics')
-export const useShelf = () => get<string[]>(['shelf'], '/auth/shelf')
+export const useForums = () => get<Forum[]>(['forums'], '/forums')
+export const useForum = (id: string) => get<ForumDetail>(['forums', id], `/forums/${id}`)
+export const useEvents = () => get<CampusEvent[]>(['events'], '/events')
+export const useEvent = (id: string) => get<EventDetail>(['events', id], `/events/${id}`)
+export const usePassport = (id = '') => get<Passport>(['passport', id], '/passport' + (id && `/${id}`))
+export const useClasses = (on = true) => get<{ classes: ClassCard[]; earlier: number }>(['classes'], '/classes', on)
+export const useClassPage = (id: string) => get<ClassDetail>(['classes', id], `/classes/${id}`)
+export const useClassForum = (id: string, forum: string) => get<ClassForum>(['classes', id, forum], `/classes/${id}/forums/${forum}`)
+export const useForumRequests = (on = true) => get<ForumRequest[]>(['asked'], '/forum-requests', on)
+export const usePlans = () => get<PlanBoard>(['plans'], '/plans')
+export const useTeachers = (on = true) =>
+  useQuery({ queryKey: ['users'], queryFn: () => api<User[]>('/admin/users'), enabled: on, select: all => all.filter(u => u.role === 'faculty' && u.active) })
 export const useNotes = () =>
   useQuery({ queryKey: ['notes'], queryFn: () => api<Note[]>('/notifications'), refetchInterval: 60_000 })
+
+/** Forgets everything on screen when one person leaves and another comes in. */
+export function useSwitchPerson() {
+  const qc = useQueryClient()
+  return (to: User | null) => {
+    qc.removeQueries({ predicate: q => !['me', 'meta'].includes(String(q.queryKey[0])) })
+    qc.setQueryData(['me'], to)
+    qc.invalidateQueries({ queryKey: ['meta'] })   // says whether this is sample data
+  }
+}
 
 type Act = { path: string; method?: string; body?: unknown; done?: string }
 

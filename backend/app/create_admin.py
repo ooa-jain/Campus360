@@ -4,8 +4,8 @@ import sys
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+from .accounts import create_user, first_error
 from .db import ensure_indexes, in_memory
-from .routes_misc import create_user, first_error
 from .schemas import UserIn
 
 if __name__ == "__main__":

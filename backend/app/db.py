@@ -1,3 +1,5 @@
+from contextvars import ContextVar
+
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
 
 from .config import settings, today
@@ -10,19 +12,53 @@ if in_memory:
 else:
     client = MongoClient(settings.mongo_url, serverSelectionTimeoutMS=8000)
 
-db = client[settings.mongo_db]
+_real = client[settings.mongo_db]
+# Set for the length of one request when it comes from a sample account (see practice.py).
+visit: ContextVar = ContextVar("visit", default=None)
+
+
+class _Database:
+    """The real database, or the visitor's own practice copy when the request belongs to a sample account."""
+
+    def __getattr__(self, name: str):
+        return getattr(self._now(), name)
+
+    def __getitem__(self, name: str):
+        return self._now()[name]
+
+    @staticmethod
+    def _now():
+        here = visit.get()
+        return here.db if here else _real
+
+
+db = _Database()
+
+
+def is_sample() -> bool:
+    """True when everything this request can see is made up."""
+    return settings.demo_mode or visit.get() is not None
 
 
 def ensure_indexes() -> None:
     db.users.create_index("email", unique=True)
     db.users.create_index("usn", unique=True, sparse=True)
+    db.users.create_index("username", unique=True, sparse=True)
+    db.users.create_index("class_id", sparse=True)
     db.requests.create_index([("student_id", ASCENDING), ("created_at", DESCENDING)])
     db.requests.create_index([("faculty_ids", ASCENDING), ("status", ASCENDING)])
     db.checks.create_index([("week", ASCENDING), ("student_id", ASCENDING)])
     db.recognitions.create_index(
         [("student_id", ASCENDING), ("month", ASCENDING), ("type", ASCENDING)], unique=True
     )
+    db.memberships.create_index("keys")
     db.notifications.create_index([("user_id", ASCENDING), ("at", DESCENDING)])
+    db.members.create_index([("forum_id", ASCENDING), ("status", ASCENDING)])
+    db.members.create_index([("student_id", ASCENDING), ("status", ASCENDING)])
+    db.events.create_index([("date_to", DESCENDING)])
+    db.signups.create_index([("event_id", ASCENDING), ("kind", ASCENDING)])
+    db.signups.create_index("student_id")
+    db.signups.create_index("code", unique=True, sparse=True)
 
 
 def next_request_id() -> str:

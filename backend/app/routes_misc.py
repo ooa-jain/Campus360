@@ -1,30 +1,32 @@
-import secrets
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import ValidationError
-from pymongo.errors import DuplicateKeyError
 
-from .config import settings, today
-from .db import db, in_memory
-from .reference import OUTCOMES, PILLARS, RECOGNITIONS, STATUSES, STEPS, TRACKS
+from .accounts import create_user, first_error, login_sheet, renew
+from .config import today
+from .db import db, in_memory, is_sample, visit
+from .reference import EVENT_KINDS, FORUM_COLORS, FORUM_ROLES, OUTCOMES, PILLARS, RECOGNITIONS, SEMESTERS, STATUSES, STEPS, TRACKS, semester_of
+from .routes_calendar import remind
+from .routes_events import remind_events
 from .routes_register import last_friday
-from .routes_requests import COURSE_KEYS
+from .routes_requests import COURSE_KEYS, remind_work
 from .schemas import ActiveIn, CourseIn, UserIn, UsersIn
-from .security import admin_only, current_user, hash_password, public_user, staff_only
+from .security import academic, admin_only, current_user, public_user, staff_only
 
 router = APIRouter(prefix="/api")
 
 
 def course_out(c: dict) -> dict:
-    return {"code": c["_id"], **{k: c[k] for k in COURSE_KEYS}}
+    return {"code": c["_id"], **{k: c[k] for k in COURSE_KEYS}, "semester": c.get("semester", "")}
 
 
 @router.get("/meta", tags=["public"])
 def meta():
     return {
         "steps": STEPS, "tracks": TRACKS, "outcomes": OUTCOMES, "pillars": PILLARS, "statuses": STATUSES,
-        "recognitions": RECOGNITIONS, "demo": settings.demo_mode, "in_memory": in_memory, "today": today().isoformat(),
+        "recognitions": RECOGNITIONS, "demo": is_sample(), "in_memory": in_memory, "today": today().isoformat(),
+        "event_kinds": EVENT_KINDS, "forum_roles": FORUM_ROLES, "forum_colors": FORUM_COLORS, "semesters": SEMESTERS,
     }
 
 
@@ -40,12 +42,16 @@ def public_stats():
 
 
 @router.get("/courses", tags=["courses"])
-def courses(user: dict = Depends(current_user)):
-    return [course_out(c) for c in db.courses.find().sort("_id", 1)]
+def courses(user: dict = Depends(academic)):
+    """`mine` marks the subjects of a student's own semester, and those without one. The page shows these first."""
+    now = semester_of(user.get("semester") or "") if user["role"] == "student" else ""
+    return [{**course_out(c), "mine": not now or c.get("semester", "") in ("", now)} for c in db.courses.find().sort("_id", 1)]
 
 
 @router.get("/notifications", tags=["notifications"])
 def notifications(user: dict = Depends(current_user)):
+    for look in (remind, remind_events, remind_work):   # each says something once, when it is time
+        look(user)
     rows = db.notifications.find({"user_id": user["_id"]}).sort("at", -1).limit(30)
     return [{"id": r["_id"], **{k: r[k] for k in ("text", "link", "read", "at")}} for r in rows]
 
@@ -102,37 +108,15 @@ def analytics(user: dict = Depends(staff_only)):
 
 @router.get("/admin/users", tags=["admin"])
 def users(user: dict = Depends(admin_only)):
-    return [public_user(u) for u in db.users.find().sort([("role", 1), ("name", 1)])]
-
-
-def create_user(body: UserIn) -> dict:
-    password = secrets.token_urlsafe(9)
-    doc = {
-        "_id": secrets.token_hex(12), **body.model_dump(exclude_none=True), "password": hash_password(password),
-        "active": True, "must_change_password": True, "token_version": 0,
-    }
-    try:
-        db.users.insert_one(doc)
-    except DuplicateKeyError:
-        raise HTTPException(409, f"{body.email} or its register number already has an account.")
-    return {"name": body.name, "email": body.email, "temporary_password": password}
-
-
-def first_error(e: Exception) -> str:
-    if not isinstance(e, ValidationError):
-        return "This line could not be read."
-    first = e.errors()[0]
-    field = {"usn": "register number"}.get(str(first["loc"][0]), str(first["loc"][0])) if first["loc"] else ""
-    if first["type"] == "string_pattern_mismatch":
-        return f"The {field} is not in the right format."
-    if first["type"] in ("missing", "string_too_short"):
-        return f"The {field} is missing or too short."
-    return f"{field} {first['msg'].removeprefix('Value error, ')}".strip()
+    # Forum logins belong to a team and not to a person, so they have their own list.
+    return [public_user(u) for u in db.users.find({"role": {"$ne": "forum"}}).sort([("role", 1), ("name", 1)])]
 
 
 @router.post("/admin/users", status_code=201, tags=["admin"])
-def add_users(body: UsersIn, user: dict = Depends(admin_only)):
+def add_users(body: UsersIn, request: Request, user: dict = Depends(admin_only)):
     """Add one or many people. Temporary passwords are returned once and never stored in plain text."""
+    if visit.get() and len(body.users) > 20:
+        raise HTTPException(422, "The demo adds up to 20 people at a time.")
     created, errors = [], []
     for i, row in enumerate(body.users, 1):
         try:
@@ -141,7 +125,8 @@ def add_users(body: UsersIn, user: dict = Depends(admin_only)):
             errors.append({"row": i, "error": e.detail})
         except (ValidationError, TypeError) as e:
             errors.append({"row": i, "error": first_error(e)})
-    return {"created": created, "errors": errors}
+    students = [c for c in created if c["username"]]   # only students get a username
+    return {"created": created, "errors": errors, "file": login_sheet(students, request) if students else ""}
 
 
 @router.patch("/admin/users/{user_id}", tags=["admin"])
@@ -156,14 +141,10 @@ def set_active(user_id: str, body: ActiveIn, user: dict = Depends(admin_only)):
 
 @router.post("/admin/users/{user_id}/reset-password", tags=["admin"])
 def reset_password(user_id: str, user: dict = Depends(admin_only)):
-    password = secrets.token_urlsafe(9)
-    done = db.users.update_one(
-        {"_id": user_id},
-        {"$set": {"password": hash_password(password), "must_change_password": True}, "$inc": {"token_version": 1}},
-    )
-    if not done.matched_count:
+    person = db.users.find_one({"_id": user_id})
+    if not person:
         raise HTTPException(404, "User not found.")
-    return {"temporary_password": password}
+    return renew([person])[0]
 
 
 @router.put("/admin/courses", tags=["admin"])
@@ -186,9 +167,9 @@ def delete_course(code: str, user: dict = Depends(admin_only)):
 def reset_demo(user: dict = Depends(admin_only)):
     from .seed import seed_demo
 
-    if not settings.demo_mode:
+    if not is_sample():
         raise HTTPException(404, "Not available.")
-    if db.users.find_one({"demo": {"$ne": True}}):
+    if not visit.get() and db.users.find_one({"demo": {"$ne": True}}):
         raise HTTPException(409, "Real accounts exist in this database, so it will not be wiped.")
     seed_demo(wipe=True)
     return {"ok": True}

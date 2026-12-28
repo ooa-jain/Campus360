@@ -1,9 +1,9 @@
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
-from .reference import OUTCOMES, RECOGNITIONS, TRACKS
+from .reference import EVENT_KINDS, FORUM_COLORS, OUTCOMES, RECOGNITIONS, SEMESTERS, TRACKS, semester_of
 
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 Long = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
@@ -13,6 +13,21 @@ AnyPassword = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 Email = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
 Usn = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=3, max_length=40)]
 Month = Annotated[str, StringConstraints(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+Username = Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$")]
+Clock = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+Small = Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)]
+
+
+Semester = Annotated[Small, AfterValidator(semester_of)]
+
+
+def web_link(v: str) -> str:
+    if v and not v.lower().startswith(("https://", "http://")):
+        raise ValueError("The link must start with https://")
+    return v
+
+
+Link = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500), AfterValidator(web_link)]
 
 
 class Body(BaseModel):
@@ -22,6 +37,7 @@ class Body(BaseModel):
 class LoginIn(Body):
     identifier: Short
     password: AnyPassword
+    who: Literal["student", "faculty", "forum"] | None = None   # which of the three sections was used
 
 
 class DemoLoginIn(Body):
@@ -33,17 +49,56 @@ class PasswordIn(Body):
     new: Password
 
 
-class ShelfIn(Body):
-    books: list[Short] = Field(max_length=40)
+Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+
+
+class StudentProfileIn(Body):
+    personal_email: Email
+    usn: Usn
+    class_name: Line
+    section: Line
+    year: Literal["1st year", "2nd year", "3rd year", "4th year"]
+    academic_year: Annotated[str, StringConstraints(pattern=r"^20\d{2}-\d{2}$")]
+    semester: Line
+    degree: Small = ""
+    specialization: Small = ""
+
+
+class ForumProfileIn(Body):
+    tagline: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
+    about: Long
+    contact: Email | Literal[""] = ""
+    link: Link = ""
+    color: Literal[*FORUM_COLORS]
+
+
+class StaffProfileIn(Body):
+    name: Short
+    official_email: Email
+    personal_email: Email
+    employee_id: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] = ""
+    department: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+
+
+class PictureIn(Body):
+    image: str = Field(min_length=4, max_length=3_500_000)   # base64
+
+
+class MissedIn(Body):
+    code: Short
+    days: list[date] = Field(default=[], max_length=121)   # empty means every day of the event
 
 
 class RequestIn(Body):
-    event: Short
     track: str
+    event_id: Blankable = ""   # an event on the college calendar. Empty when the student adds their own
+    event: Blankable = ""
+    host: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
+    link: Link = ""
     date_from: date
     date_to: date
-    courses: list[Short] = Field(min_length=1, max_length=12)
-    sdl: Long
+    courses: list[MissedIn] = Field(min_length=1, max_length=12)
+    note: Blankable = ""
 
     @field_validator("track")
     @classmethod
@@ -54,15 +109,19 @@ class RequestIn(Body):
 
     @model_validator(mode="after")
     def window(self):
+        if not self.event_id and not 1 <= len(self.event) <= 160:
+            raise ValueError("Write the name of the event")
         if self.date_to < self.date_from:
             raise ValueError("The end date is before the start date")
         if (self.date_to - self.date_from).days > 120:
             raise ValueError("The window is longer than 120 days")
+        if any(not self.date_from <= d <= self.date_to for c in self.courses for d in c.days):
+            raise ValueError("A missed day is outside the event dates")
         return self
 
 
 class PlanIn(Body):
-    plan: Long
+    plan: Long   # one activity on each line
     due: date | None = None
 
 
@@ -74,14 +133,8 @@ class WorkIn(Body):
     date: date
     hours: float = Field(gt=0, le=12)
     note: Long
-    link: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
-
-    @field_validator("link")
-    @classmethod
-    def web_link(cls, v: str) -> str:
-        if v and not v.lower().startswith(("https://", "http://")):
-            raise ValueError("The evidence link must start with https://")
-        return v
+    link: Link = ""
+    activity: int | None = Field(default=None, ge=0)   # which line of the teacher's list this finishes
 
 
 class FeedbackIn(Body):
@@ -154,3 +207,189 @@ class CourseIn(Body):
     assessment: Short
     hours: int = Field(ge=1, le=60)
     faculty_id: Short
+    semester: Semester = ""   # empty: for every semester
+
+
+# ---- a teacher's class ----
+
+
+class SheetIn(Body):
+    """An uploaded file as base64, rows pasted from Excel, or the class list that was uploaded before classes had logins."""
+    data: str = Field(default="", max_length=4_000_000)
+    text: str = Field(default="", max_length=400_000)
+    earlier: bool = False
+
+    @model_validator(mode="after")
+    def something(self):
+        if not self.data and not self.text.strip() and not self.earlier:
+            raise ValueError("Choose a file or paste the list first")
+        return self
+
+
+class StudyIn(Body):
+    degree: Small = ""
+    specialization: Small = ""
+    class_name: Small = ""
+    section: Small = ""
+    semester: Semester = ""
+    department: Small = ""
+
+
+class ClassRow(StudyIn):
+    name: Short
+    email: Email | None = None
+    usn: Usn | None = None
+
+    @field_validator("email", "usn", mode="before")
+    @classmethod
+    def not_given(cls, v):
+        return v or None
+
+    @model_validator(mode="after")
+    def can_sign_in(self):
+        if not self.email and not self.usn:
+            raise ValueError("An email address or a register number is needed")
+        return self
+
+
+class RowsIn(Body):
+    # Rows are checked one at a time, so one bad line does not reject the whole list.
+    rows: list[dict] = Field(min_length=1, max_length=200)
+
+
+class NewClassIn(RowsIn):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] = ""   # empty: one is made from the details
+    teacher_id: Annotated[str, StringConstraints(max_length=60)] = ""   # only the academic office chooses; a teacher always adds their own class
+
+
+class ClassEditIn(Body):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    section: Small = ""
+    semester: Semester = ""
+    teacher_id: Annotated[str, StringConstraints(max_length=60)] | None = None
+
+
+class StudentEditIn(ClassRow):
+    class_id: Annotated[str, StringConstraints(max_length=60)] | None = None
+
+
+class LoginsIn(Body):
+    student_ids: list[Short] = Field(default=[], max_length=200)   # empty: everyone who has not signed in yet
+
+
+class AnswerIn(Body):
+    approve: bool
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)] = ""
+
+
+# ---- forums ----
+
+
+class ForumIn(Body):
+    name: Short
+    username: Username
+    password: Annotated[str, StringConstraints(max_length=128)] = ""   # empty: one is made
+    coordinator_id: Annotated[str, StringConstraints(max_length=60)] = ""
+
+    @field_validator("password")
+    @classmethod
+    def long_enough(cls, v: str) -> str:
+        if v and len(v) < 10:
+            raise ValueError("The password needs 10 characters or more")
+        return v
+
+
+class ForumEditIn(Body):
+    name: Short
+    coordinator_id: Annotated[str, StringConstraints(max_length=60)] = ""
+
+
+class JoinForumsIn(Body):
+    forum_ids: list[Short] = Field(min_length=1, max_length=20)
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)] = ""
+
+
+class MemberIn(Body):
+    student_id: Short | None = None
+    name: Small = ""
+    email: Email | None = None
+    usn: Usn | None = None
+    role: Line
+    department: Small = ""
+    semester: Semester = ""
+
+    @model_validator(mode="after")
+    def someone(self):
+        if not self.student_id and not (self.name and (self.email or self.usn)):
+            raise ValueError("Pick a student, or enter a name with an email address or register number")
+        return self
+
+
+class MemberEditIn(Body):
+    role: Line
+
+
+# ---- events ----
+
+
+class AudienceIn(Body):
+    """Who an event is for. An empty list means everyone."""
+    semesters: list[Literal[*SEMESTERS]] = Field(default=[], max_length=8)
+    specializations: list[Small] = Field(default=[], max_length=40)
+    members_only: bool = False
+
+
+class JobIn(Body):
+    name: Line
+    need: int = Field(ge=1, le=500)
+
+
+class EventIn(Body):
+    title: Short
+    about: Long
+    kind: Literal[*EVENT_KINDS]
+    date_from: date
+    date_to: date
+    time_from: Clock | None = None
+    time_to: Clock | None = None
+    venue: Short
+    map_link: Link = ""
+    audience: AudienceIn = AudienceIn()
+    seats: int | None = Field(default=None, ge=1, le=20_000)
+    register_by: date | None = None
+    jobs: list[JobIn] = Field(default=[], max_length=12)
+    hours: float = Field(default=0, ge=0, le=100)   # credited to each volunteer who came
+
+    @model_validator(mode="after")
+    def order(self):
+        if self.date_to < self.date_from:
+            raise ValueError("The end date is before the start date")
+        if (self.date_to - self.date_from).days > 60:
+            raise ValueError("An event can be at most 60 days long")
+        if self.date_from == self.date_to and self.time_from and self.time_to and self.time_to <= self.time_from:
+            raise ValueError("The end time is before the start time")
+        if self.register_by and self.register_by > self.date_to:
+            raise ValueError("Sign-ups must close before the event ends")
+        names = [j.name.lower() for j in self.jobs]
+        if len(set(names)) < len(names):
+            raise ValueError("Two volunteer jobs have the same name")
+        return self
+
+
+class SignupIn(Body):
+    kind: Literal["take_part", "volunteer", "no"]
+    job: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+
+
+class UpdateIn(Body):
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=400)]
+    to: Literal["everyone", "volunteers"] = "everyone"
+
+
+class DoorIn(Body):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")]
+
+
+class CameIn(Body):
+    student_id: Short
+    came: bool

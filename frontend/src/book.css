@@ -1,0 +1,62 @@
+/* A book that opens on top of the page. The cover swings open on its spine, then the pages turn the same way. */
+.desk { --rim: 11px; position: fixed; inset: 0; z-index: 35; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 12px; padding: 24px 26px 16px; background: var(--color-paper); overflow: hidden; }
+.desk:focus { outline: none; }
+.folio { position: relative; width: min(1120px, 100%); height: 100%; max-height: 780px; perspective: 2600px; }
+
+/* Both halves of the cover, seen from the inside */
+.folio .board { position: absolute; top: 0; bottom: 0; width: 50%; background: var(--cover); box-shadow: 0 22px 50px #3a2c1c3d; }
+.folio .board.l { left: 0; border-radius: 12px 0 0 12px; }
+.folio .board.r { right: 0; border-radius: 0 12px 12px 0; }
+
+.paper { position: absolute; top: var(--rim); bottom: var(--rim); background: #fffdf8; overflow: hidden; }
+.paper.l { left: var(--rim); right: 50%; border-radius: 6px 0 0 6px; background: linear-gradient(270deg, #00000021, #0000 30px), #fffdf8; box-shadow: -1px 0 #ddd3bd, -2px 0 #fffdf8, -3px 0 #ddd3bd, -4px 0 #fffdf8; }
+.paper.r { left: 50%; right: var(--rim); border-radius: 0 6px 6px 0; background: linear-gradient(90deg, #00000021, #0000 30px), #fffdf8; box-shadow: 1px 0 #ddd3bd, 2px 0 #fffdf8, 3px 0 #ddd3bd, 4px 0 #fffdf8; }
+.paper .text { position: absolute; inset: 0; padding: 30px 32px 54px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.paper::after { content: ''; position: absolute; inset: auto 14px 0 30px; height: 46px; background: linear-gradient(#fffdf800, #fffdf8 70%); pointer-events: none; }
+.paper.l::after { inset: auto 30px 0 14px; }
+.paper .no { position: absolute; z-index: 1; bottom: 13px; right: 30px; font-size: 12px; font-weight: 600; color: var(--color-muted); }
+.paper.l .no { right: auto; left: 32px; }
+
+/* The one sheet that is moving: the cover, or a page. It hangs on the spine. */
+.leaf { position: absolute; z-index: 2; left: 50%; right: var(--rim); top: var(--rim); bottom: var(--rim); transform-origin: left; transform-style: preserve-3d; will-change: transform; }
+.leaf.cover { right: 0; top: 0; bottom: 0; }
+.leaf .face { position: absolute; inset: 0; backface-visibility: hidden; }
+.leaf .face.back { transform: rotateY(180deg); }
+.leaf .face .paper { inset: 0; box-shadow: none; }
+.leaf.cover .face.front { border-radius: 3px 12px 12px 3px; box-shadow: 0 22px 50px #3a2c1c3d; }
+.leaf.cover .face.front .cv { border-radius: 3px 12px 12px 3px; }
+.leaf.cover .face.back { border-radius: 12px 0 0 12px; background: var(--cover); }
+.leaf.cover .face.back .paper { inset: var(--rim) 0 var(--rim) var(--rim); }
+.leaf .dim { position: absolute; inset: 0; z-index: 3; background: #2a2014; opacity: 0; pointer-events: none; }
+/* The cover here is wider than on the shelf, so its lettering and picture are a little smaller. */
+.leaf.cover .cv b { margin-top: 8cqw; max-width: 78cqw; font-size: 9.4cqw !important; }
+.leaf.cover .cv small { font-size: 4.2cqw; }
+.leaf.cover .cv .pic { height: 46%; }
+
+.desk .shut { position: absolute; z-index: 4; left: 26px; top: 18px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--color-ink); color: #fff; }
+.desk .turn { display: flex; align-items: center; gap: 14px; min-height: 44px; font-size: 13px; color: var(--color-muted); }
+.desk .turn button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--color-ink); }
+
+/* The list of what is in the book, with dots that lead to the page number */
+.toc { margin-top: 8px; }
+.toc button { display: grid; grid-template-columns: auto minmax(14px, 1fr) auto; align-items: baseline; gap: 8px; width: 100%; padding: 9px 0; text-align: left; font-size: 14px; }
+.toc button:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.toc i { border-bottom: 2px dotted #c5beae; translate: 0 -3px; }
+
+@media (max-width: 1290px) { .desk { padding-top: 72px; } }
+@media (max-width: 899px) {
+  /* One page at a time */
+  .desk { --rim: 7px; padding: 66px 12px 10px; gap: 8px; }
+  .desk .shut { left: 14px; top: 11px; }
+  .folio { max-height: none; }
+  .folio .board.l, .folio > .paper.l { display: none; }
+  .folio .board.r { width: 100%; border-radius: 4px 12px 12px 4px; }
+  .paper.r, .leaf { left: 3px; }
+  .leaf.cover { left: 0; }
+  .paper .text { padding: 22px 20px 50px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk { animation: desk .25s; }
+  .desk .shut, .desk .turn { animation: desk .4s .7s backwards; }
+}
+@keyframes desk { from { opacity: 0; } }

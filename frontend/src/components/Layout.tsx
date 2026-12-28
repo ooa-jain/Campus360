@@ -1,22 +1,27 @@
 import * as Popover from '@radix-ui/react-popover'
-import { useQueryClient } from '@tanstack/react-query'
-import { Bell, LogOut, UserRound } from 'lucide-react'
+import { Bell, LogOut } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { api, useAct, useMe, useMeta, useNotes, type Role } from '../lib/api'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { api, useAct, useMe, useMeta, useNotes, useSwitchPerson, type Role } from '../lib/api'
 import { fmtDate } from '../lib/utils'
+import { Avatar } from './Avatar'
 import { FlyingLogo, Logo, useOpening } from './Opening'
 import { SideMenu } from './SideMenu'
 
-export const tabs: Record<Role | 'guest', [string, string][]> = {
-  guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/student', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
-  student: [['/room', 'My room'], ['/student', 'Student portal'], ['/register', 'My AoL record']],
-  faculty: [['/room', 'My room'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
-  admin: [['/room', 'My room'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
+/** An address and its name. `also` is a second address under the same name, such as the other kind of events. */
+export type Tab = [to: string, label: string, also?: string]
+export const isOn = (pathname: string, [to, , also]: Tab) => [to, also].some(a => a && (pathname === a || (a !== '/' && pathname.startsWith(`${a}/`))))
+
+export const tabs: Record<Role | 'guest', Tab[]> = {
+  guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/room', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
+  student: [['/room', 'My room'], ['/calendar', 'Events', '/events'], ['/plans', 'My plans', '/plan'], ['/library', 'My library'], ['/forums', 'Forums'], ['/passport', 'My passport']],
+  faculty: [['/room', 'My room'], ['/classes', 'My classes', '/committees'], ['/plan', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
+  forum: [['/room', 'My room'], ['/team', 'Our team'], ['/events', 'Events', '/calendar'], ['/plan', 'Plans'], ['/forums', 'Forums']],
+  admin: [['/room', 'My room'], ['/classes', 'Classes', '/committees'], ['/plan', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
 }
 
-/** The menu. A blue pill slides to the page you are on. */
-function Tabs({ items }: { items: [string, string][] }) {
+/** A row of links. A blue pill slides to the page you are on, or to the address in `on` when several of them share one page. */
+export function Tabs({ items, on: shown }: { items: Tab[]; on?: string }) {
   const box = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
   useEffect(() => {
@@ -32,8 +37,8 @@ function Tabs({ items }: { items: [string, string][] }) {
     const ro = new ResizeObserver(place)   // the web font changes widths when it arrives
     for (const a of box.current!.children) ro.observe(a)
     return () => ro.disconnect()
-  }, [pathname, items])
-  return <div ref={box} className="tabs w-fit">{items.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}</div>
+  }, [pathname, items, shown])
+  return <div ref={box} className="tabs w-fit">{items.map(item => { const on = shown ? shown === item[0] : isOn(pathname, item); return <Link key={item[0]} to={item[0]} className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}>{item[1]}</Link> })}</div>
 }
 
 export function Bellbox() {
@@ -62,14 +67,12 @@ export function Bellbox() {
 }
 
 export function useSignOut() {
-  const qc = useQueryClient()
+  const switchPerson = useSwitchPerson()
   const navigate = useNavigate()
   return async () => {
     await api('/auth/logout', 'POST').catch(() => {})
-    navigate('/login')
-    // Drop everything cached so the next person on this computer sees none of it.
-    qc.removeQueries({ predicate: q => !['me', 'meta'].includes(String(q.queryKey[0])) })
-    qc.setQueryData(['me'], null)
+    navigate('/')
+    switchPerson(null)
   }
 }
 
@@ -79,28 +82,29 @@ export default function Layout({ children }: { children: ReactNode }) {
   const signOut = useSignOut()
   const opening = useOpening()
   const late = `transition-opacity duration-500 ${opening.shown ? '' : 'invisible opacity-0'}`
+  const items = tabs[me?.role ?? 'guest'], many = items.length > 5   // a long menu needs the space of the small print beside it
   return (
     <>
       <div className="bg-navy py-2 text-[13px] text-[#dfe5f5]">
         <div className="wrap flex flex-wrap justify-between gap-x-4">
           <span>Center for Management Studies · BBA · Academic Year 2026–27</span>
-          {meta?.demo && <span>Prototype with sample data{meta.in_memory && ', cleared when the server stops'}</span>}
+          {meta?.demo && <span>Sample account with made-up data. Do not enter real details</span>}
         </div>
       </div>
       <nav className="z-20 bg-paper/95 py-3 backdrop-blur max-md:sticky max-md:top-0 xl:sticky xl:top-0" aria-label="Main">
         <div className="wrap flex flex-wrap items-center justify-between gap-3.5">
           <Link to="/" className="flex items-center gap-3">
             {opening.over ? <Logo /> : <FlyingLogo show={opening.show} end={opening.end} />}
-            <small className={`${late} hidden border-l-2 border-line pl-3 text-[10px] font-semibold tracking-[.14em] text-muted sm:block`}>CENTER FOR<br />MANAGEMENT STUDIES</small>
+            <small className={`${late} hidden border-l-2 border-line pl-3 text-[10px] font-semibold tracking-[.14em] text-muted sm:block ${many ? 'xl:hidden' : ''}`}>CENTER FOR<br />MANAGEMENT STUDIES</small>
           </Link>
           <div className={`${late} order-3 w-full max-md:hidden xl:order-none xl:w-auto`}>
-            <Tabs items={tabs[me?.role ?? 'guest']} />
+            <Tabs items={items} />
           </div>
           <div className={`${late} flex items-center gap-2`}>
             {me ? (
               <>
                 {!me.must_change_password && <Bellbox />}
-                <Link to="/account" className="max-md:hidden flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold"><UserRound size={17} aria-hidden />{me.name}</Link>
+                <Link to="/account" className="max-md:hidden flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold"><Avatar user={me} size={22} /><span className={many ? 'xl:sr-only' : ''}>{me.name}</span></Link>
                 <button onClick={signOut} className="max-md:hidden rounded-full bg-white p-2.5" aria-label="Sign out"><LogOut size={18} /></button>
               </>
             ) : <Link to="/login" className="btn sm max-[350px]:hidden">Sign in</Link>}

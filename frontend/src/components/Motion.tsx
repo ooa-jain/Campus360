@@ -15,6 +15,12 @@ export const Roll = ({ text, from = 0, gap = 0.028 }: { text: string; from?: num
   )
 }
 
+/** A name in wide capitals. It shrinks until its longest word fits on one line, so no word is ever cut in two. */
+export function Big({ text, max, as: Tag = 'h1', className = '' }: { text: string; max: string; as?: 'h1' | 'h3' | 'span'; className?: string }) {
+  const longest = Math.max(...text.split(/[\s-]+/).map(w => w.length))
+  return <div className={`@container w-full min-w-0 ${className}`}><Tag className="big block text-balance break-words text-inherit!" style={{ fontSize: `min(${max}, ${(116 / longest).toFixed(1)}cqw)` }}>{text}</Tag></div>
+}
+
 /** Goes to the #section in the address once the page has its data. */
 export function Arrive() {
   useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' }) }, [])

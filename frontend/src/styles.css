@@ -74,6 +74,7 @@
   .tabs::before { content: ''; position: absolute; z-index: -1; left: 0; top: 5px; bottom: 5px; width: var(--w, 0); transform: translateX(var(--x, 0)); border-radius: 30px; background: var(--color-blue); transition: transform .45s cubic-bezier(.6, 0, .2, 1), width .45s cubic-bezier(.6, 0, .2, 1); }
   .tabs a { transition: color .3s; padding: 9px 16px; border-radius: 30px; white-space: nowrap; font-size: 14px; font-weight: 600; }
   .tabs a.active { color: #fff; }
+  @media (max-width: 480px) { .tabs a { padding: 9px 11px; } }
 
   .stop { flex: 0 0 150px; background: #fff; border: 2px solid transparent; border-radius: 80px 80px 18px 18px; padding: 22px 12px 16px; text-align: center; font-weight: 600; font-size: 14px; line-height: 1.3; transition: .2s; }
   .stop i { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; font: 900 20px var(--font-display); font-style: normal; background: var(--color-sky); }
@@ -88,7 +89,7 @@
   .track img { width: 96px; height: 112px; object-fit: cover; border-radius: 48px 48px 14px 14px; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
   .track:hover img { transform: translateY(-4px) scale(1.08); }
 
-  .table-wrap { overflow-x: auto; }
+  .table-wrap { position: relative; overflow-x: auto; }   /* relative: hidden labels inside must not widen the page */
   .data { width: 100%; border-collapse: collapse; }
   .data th, .data td { padding: 12px 10px; border-bottom: 1px solid var(--color-line); text-align: left; font-size: 14px; }
   .data th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--color-muted); }
@@ -98,6 +99,12 @@
   .tick.on { background: var(--color-green); border: 2px solid var(--color-green); color: #fff; }
   .ring { width: 46px; height: 46px; border-radius: 50%; margin: auto; display: grid; place-items: center; background: conic-gradient(var(--color-green) calc(var(--p) * 1%), var(--color-line) 0); }
   .ring span { width: 36px; height: 36px; background: #fff; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+
+  /* A rubber stamp in the campus passport. */
+  .stamp { position: relative; display: grid; place-content: center; justify-items: center; width: 150px; height: 150px; border-radius: 50%; border: 4px solid var(--stamp); color: var(--color-navy); transform: rotate(var(--turn)); }
+  .stamp::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 2px dashed var(--stamp); }
+  .stamp b { font: 900 14px var(--font-display); margin-top: 6px; }
+  .stamp small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 
   .roll { display: inline-block; overflow: hidden; vertical-align: bottom; white-space: nowrap; }
   .roll i { display: inline-block; font-style: normal; animation: roll .7s cubic-bezier(.2, .8, .2, 1) backwards; }

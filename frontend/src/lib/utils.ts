@@ -4,6 +4,9 @@ export const fmtDate = (d: string) =>
 export const fmtShort = (d: string) =>
   new Date(d.slice(0, 10) + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
+export const fmtDay = (d: string) =>
+  new Date(d.slice(0, 10) + 'T00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+
 export const fmtRange = (a: string, b: string) => (a === b ? fmtDate(a) : `${fmtShort(a)} – ${fmtDate(b)}`)
 
 export const fmtMonth = (m: string) =>
@@ -16,3 +19,14 @@ export const shiftMonth = (m: string, by: number) => {
 }
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// The same rules as backend/app/reference.py: ask a week before, submit two days before.
+export const ASK_DAYS = 7, SUBMIT_DAYS = 2
+
+/** Every day of the event except Sundays, unless Sundays are all there is. */
+export const eventDays = (from: string, to: string) => {
+  const days: string[] = []
+  for (let t = Date.parse(from + 'T00:00Z'); from && to && t <= Date.parse(to + 'T00:00Z') && days.length <= 121; t += 86_400_000) days.push(new Date(t).toISOString().slice(0, 10))
+  const work = days.filter(d => new Date(d + 'T00:00Z').getUTCDay() !== 0)
+  return work.length ? work : days
+}
