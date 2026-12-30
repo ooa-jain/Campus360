@@ -206,6 +206,7 @@ export default function EventsCalendar() {
         <div className="flex flex-wrap gap-2.5"><button className="btn sm sun" onClick={() => setSubscribe(true)}><CalendarPlus size={15} /> Add all to Google Calendar</button>{me?.role === 'forum' && <Link className="btn sm" to="/events/new"><Plus size={15} /> Add our event</Link>}{(admin || me?.role === 'faculty') && <button className="btn sm" onClick={() => setForm({ day: meta.today })}><Plus size={15} /> Add an event</button>}{admin && <><UploadButton label="Upload calendar (Excel)" busy={file.busy} onFile={file.send} /></>}</div>
       </div>
       <UploadErrors errors={file.errors} />
+      {me?.role === 'forum' && params.has('add') && <p className="note mt-5 max-w-2xl"><b>Is your event missing?</b> Choose the day in the calendar below, then press <b>New event</b>. You see what else is on that day before you decide.</p>}
       {student && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-navy p-6 text-white">
           <div><h3 className="text-2xl text-white">Going for something?</h3><p className="text-[#c3cbe2]">Tell your teachers a week before, and miss nothing.</p></div>

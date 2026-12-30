@@ -50,6 +50,8 @@ main.room { position: fixed; inset: 0; overflow: hidden; background: var(--paper
 
 /* Headline. The rows of books start right below this block. */
 .room .copy { position: absolute; z-index: 3; left: 50%; top: 96px; width: 96vw; display: grid; justify-items: center; text-align: center; transform: translateX(-50%); transition: opacity .35s; pointer-events: none; }
+.room .copy .top-tabs { max-width: min(94vw, 1040px); margin-bottom: 16px; }
+.room.focus .top-tabs { pointer-events: none; }
 .room .copy button { pointer-events: auto; }
 .room .copy h1 { display: flex; gap: .26em; font-weight: 500; font-size: clamp(34px, min(3.9vw, 7vh), 62px); letter-spacing: -.045em; line-height: 1.1; }
 .room .line { display: block; white-space: nowrap; clip-path: inset(-.12em -1em -.06em); }

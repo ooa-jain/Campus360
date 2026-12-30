@@ -8,8 +8,9 @@ import time
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response
+from pymongo import ReturnDocument
 
-from . import sheets
+from . import mailer, sheets
 from .accounts import study
 from .config import now_iso, settings, today
 from .db import db, is_sample, visit
@@ -18,7 +19,7 @@ from .reference import CERTIFICATES, FORUM_COLORS, semester_of
 from .routes_classes import my_student, seen
 from .routes_profile import jpeg
 from .routes_requests import notify
-from .schemas import AudienceIn, CameIn, DoorIn, EventIn, PictureIn, ReasonIn, SignupIn, UpdateIn
+from .schemas import AudienceIn, CameIn, DoorIn, EventAnswerIn, EventIn, PictureIn, ReasonIn, SignupIn, UpdateIn
 from .security import LoginThrottle, current_user, mail_of, organiser_only, staff_only, student_only
 
 router = APIRouter(prefix="/api", tags=["events"])
@@ -59,6 +60,13 @@ def invited(audience: dict, forum_id: str | None) -> list[str]:
 
 def manages(event: dict, user: dict) -> bool:
     return user["role"] == "admin" or (user["role"] == "forum" and event["forum_id"] == user["_id"])
+
+
+def helps(event: dict, user: dict) -> bool:
+    """The faculty coordinator of the forum. They approve its events and may correct them."""
+    if user["role"] != "faculty" or not event["forum_id"]:
+        return False
+    return db.users.count_documents({"_id": event["forum_id"], "coordinator_id": user["_id"]}, limit=1) > 0
 
 
 def over(event: dict) -> bool:
@@ -118,6 +126,9 @@ def event_out(event: dict, counts: dict, user: dict, signup: dict | None = None,
     return {
         "id": event["_id"], **{k: event.get(k) for k in keys}, "questions": event.get("questions") or [],
         "color": (look or {}).get("color") or FORUM_COLORS[-1], "logo": (look or {}).get("photo"),
+        # A forum sends an event for approval before students see it. "changes" means that it came back.
+        "review": event.get("review") if event["status"] == "waiting" else None,
+        "fix": boss or (user["role"] == "faculty" and (look or {}).get("coordinator_id") == user["_id"]),
         "jobs": [{**j, "taken": counts["jobs"].get(j["name"], 0)} for j in event["jobs"]],
         "take_part": counts["take_part"], "volunteers": counts["volunteer"], "came": counts["came"],
         "open": signups_open(event), "manage": boss,
@@ -129,7 +140,7 @@ def event_out(event: dict, counts: dict, user: dict, signup: dict | None = None,
 
 def looks(events: list[dict]) -> dict[str, dict]:
     ids = list({e["forum_id"] for e in events if e["forum_id"]})
-    return {f["_id"]: f for f in db.users.find({"_id": {"$in": ids}}, {"color": 1, "photo": 1})}
+    return {f["_id"]: f for f in db.users.find({"_id": {"$in": ids}}, {"color": 1, "photo": 1, "coordinator_id": 1})}
 
 
 @router.get("/events")
@@ -142,8 +153,11 @@ def events(user: dict = Depends(current_user)):
         mine = {s["event_id"]: s for s in db.signups.find({"student_id": user["_id"]})}
         # Meetings of other forums, and cancelled events the student had nothing to do with, are left out.
         rows = [e for e in rows if e["_id"] in mine or (e["status"] == "open" and (e["forum_id"] in own or not e["audience"]["members_only"]))]
+    look = looks(rows)
+    # What waits for approval is seen only by the forum, its coordinator and the office.
+    rows = [e for e in rows if e["status"] != "waiting" or manages(e, user) or look.get(e["forum_id"], {}).get("coordinator_id") == user["_id"]]
     ids = [e["_id"] for e in rows]
-    counts, look = tally(ids), looks(rows)
+    counts = tally(ids)
     if user["role"] == "faculty":
         my_class = tally(ids, [s["_id"] for s in db.users.find(seen(user), {"_id": 1})])
     return [{
@@ -162,6 +176,8 @@ def find_event(event_id: str) -> dict:
 def seen_by(event_id: str, user: dict) -> tuple[dict, bool]:
     """The event, and whether this student is in the forum that runs it."""
     event = find_event(event_id)
+    if event["status"] == "waiting" and not manages(event, user) and not helps(event, user):
+        raise HTTPException(404, "This event was not found.")
     member = user["role"] == "student" and event["forum_id"] in forums_of(user)
     if user["role"] == "student" and event["audience"]["members_only"] and not member and not db.signups.find_one({"_id": f"{event_id}:{user['_id']}"}, {"_id": 1}):
         raise HTTPException(404, "This event was not found.")
@@ -171,6 +187,14 @@ def seen_by(event_id: str, user: dict) -> tuple[dict, bool]:
 def managed(event_id: str, user: dict) -> dict:
     event = find_event(event_id)
     if not manages(event, user):
+        raise HTTPException(404, "This event was not found.")
+    return event
+
+
+def fixable(event_id: str, user: dict) -> dict:
+    """An event this person may correct: the forum's own, or one of a forum they coordinate."""
+    event = find_event(event_id)
+    if not manages(event, user) and not helps(event, user):
         raise HTTPException(404, "This event was not found.")
     return event
 
@@ -227,18 +251,50 @@ def fields(body: EventIn) -> dict:
     return body.model_dump(mode="json")
 
 
+def not_student(user: dict = Depends(current_user)) -> dict:
+    if user["role"] == "student":
+        raise HTTPException(403, "Your account cannot do this.")
+    return user
+
+
 @router.post("/event-reach")
-def reach(body: AudienceIn, user: dict = Depends(organiser_only)):
+def reach(body: AudienceIn, event_id: str = "", user: dict = Depends(not_student)):
     """How many students an event with this audience would reach, and the groups there are to choose from."""
     names: dict[str, str] = {}
     for s in db.users.distinct("specialization", {"role": "student", "active": True}):
         if s and s.strip():
             names.setdefault(s.strip().lower(), s.strip())
-    return {"students": len(invited(body.model_dump(), user["_id"] if user["role"] == "forum" else None)), "specializations": sorted(names.values(), key=str.lower)}
+    return {"students": len(invited(body.model_dump(), fixable(event_id, user)["forum_id"] if event_id else user["_id"] if user["role"] == "forum" else None)), "specializations": sorted(names.values(), key=str.lower)}
+
+
+def deciders(event: dict) -> list[str]:
+    """Who approves what a forum plans: its faculty coordinator, and the academic office."""
+    forum = db.users.find_one({"_id": event["forum_id"]}, {"coordinator_id": 1}) or {}
+    office = [a["_id"] for a in db.users.find({"role": "admin", "active": True}, {"_id": 1})]
+    return list(dict.fromkeys(i for i in (forum.get("coordinator_id"), *office) if i))
+
+
+def tell_students(event: dict) -> int:
+    told = invited(event["audience"], event["forum_id"])
+    ask = "Take part or volunteer?" if event["jobs"] else "Do you want to take part?"
+    notify(told, f"{event['title']} · {when(event)}. {ask}", f"/events/{event['_id']}")
+    return len(told)
+
+
+def publish(event_id: str) -> dict:
+    """Opens an event that waited. Only one of two people who press at the same moment gets through."""
+    event = db.events.find_one_and_update(
+        {"_id": event_id, "status": "waiting", "date_to": {"$gte": today().isoformat()}},
+        {"$set": {"status": "open", "updated_at": now_iso()}, "$unset": {"review": ""}}, return_document=ReturnDocument.AFTER,
+    )
+    if not event:
+        raise HTTPException(409, "This event is already posted, or its date has passed. Correct the date first.")
+    return event
 
 
 @router.post("/events", status_code=201)
-def add_event(body: EventIn, user: dict = Depends(organiser_only)):
+def add_event(body: EventIn, approval: bool = False, user: dict = Depends(organiser_only)):
+    """`approval` sends it to the forum's teacher first. Without it, students are told at once."""
     if body.date_to < today():
         raise HTTPException(422, "This event is already over. Check the dates.")
     forum_id = user["_id"] if user["role"] == "forum" else None
@@ -248,20 +304,81 @@ def add_event(body: EventIn, user: dict = Depends(organiser_only)):
         "_id": secrets.token_hex(12), **fields(body), "forum_id": forum_id, "organiser": user["name"] if forum_id else "Academic office",
         "created_by": user["_id"], "created_at": now_iso(), "status": "open", "updates": [],
     }
+    if approval and forum_id:
+        made |= {"status": "waiting", "review": {"state": "waiting", "note": "", "by": "", "at": now_iso()}}
+        db.events.insert_one(made)
+        ask_for_approval(made)
+        return {"id": made["_id"], "told": 0}
     db.events.insert_one(made)
-    told = invited(made["audience"], forum_id)
-    ask = "Take part or volunteer?" if made["jobs"] else "Do you want to take part?"
-    notify(told, f"{made['title']} · {when(made)}. {ask}", f"/events/{made['_id']}")
+    told = tell_students(made)
     if forum_id:
-        watching = [a["_id"] for a in db.users.find({"role": "admin", "active": True}, {"_id": 1})]
-        notify([i for i in (user.get("coordinator_id"), *watching) if i], f"{user['name']} posted an event: {made['title']}, {when(made)}", f"/events/{made['_id']}")
-    return {"id": made["_id"], "told": len(told)}
+        notify(deciders(made), f"{user['name']} posted an event: {made['title']}, {when(made)}", f"/events/{made['_id']}")
+    return {"id": made["_id"], "told": told}
+
+
+def ask_for_approval(event: dict) -> None:
+    notify(deciders(event), f"{event['organiser']} asks you to approve: {event['title']}, {when(event)}", f"/events/{event['_id']}")
+    forum = db.users.find_one({"_id": event["forum_id"]}, {"coordinator_id": 1}) or {}
+    lead = list(db.users.find({"_id": forum.get("coordinator_id"), "active": True})) if forum.get("coordinator_id") else []
+    mailer.write_to(lead, f"{event['organiser']} asks you to approve {event['title']}", [
+        f"{event['organiser']} plans {event['title']} on {when(event)} at {event['venue']}.", "You can approve it, correct it, or ask for a change.",
+    ], f"/events/{event['_id']}")
+
+
+@router.post("/events/{event_id}/ask")
+def ask_again(event_id: str, user: dict = Depends(organiser_only)):
+    """After the forum has changed what the teacher asked for."""
+    managed(event_id, user)
+    event = db.events.find_one_and_update(
+        {"_id": event_id, "status": "waiting", "review.state": "changes"},
+        {"$set": {"review": {"state": "waiting", "note": "", "by": "", "at": now_iso()}}}, return_document=ReturnDocument.AFTER,
+    )
+    if not event:
+        raise HTTPException(409, "This event is not waiting for changes.")
+    ask_for_approval(event)
+    return {"id": event_id}
+
+
+@router.post("/events/{event_id}/post")
+def post_now(event_id: str, user: dict = Depends(organiser_only)):
+    """A forum may always go ahead without waiting for the approval."""
+    managed(event_id, user)
+    event = publish(event_id)
+    told = tell_students(event)
+    notify([i for i in deciders(event) if i != user["_id"]], f"{event['organiser']} posted an event: {event['title']}, {when(event)}", f"/events/{event_id}")
+    return {"id": event_id, "told": told}
+
+
+@router.post("/events/{event_id}/review")
+def review(event_id: str, body: EventAnswerIn, user: dict = Depends(staff_only)):
+    found = fixable(event_id, user)
+    link = f"/events/{event_id}"
+    if body.approve:
+        told = tell_students(event := publish(event_id))
+        notify([event["forum_id"]], f"{user['name']} approved {event['title']}. Students have been told.", link)
+        return {"id": event_id, "told": told}
+    if not body.note:
+        raise HTTPException(422, "Write what the forum should change.")
+    if not db.events.update_one({"_id": event_id, "status": "waiting"}, {"$set": {"review": {"state": "changes", "note": body.note, "by": user["name"], "at": now_iso()}}}).matched_count:
+        raise HTTPException(409, "This event is already posted.")
+    notify([found["forum_id"]], f"{user['name']} asks for a change in {found['title']}: {body.note[:200]}", link)
+    return {"id": event_id, "told": 0}
+
+
+@router.delete("/events/{event_id}", status_code=204)
+def drop_event(event_id: str, user: dict = Depends(organiser_only)):
+    """Only for an event that students have not seen yet. A posted one is cancelled, so everyone hears why."""
+    managed(event_id, user)
+    if not db.events.delete_one({"_id": event_id, "status": "waiting"}).deleted_count:
+        raise HTTPException(409, "This event is already posted. Cancel it, so students are told.")
+    db.files.delete_one({"_id": f"event:{event_id}:poster"})
 
 
 @router.put("/events/{event_id}")
-def edit_event(event_id: str, body: EventIn, user: dict = Depends(organiser_only)):
-    old = managed(event_id, user)
-    if old["status"] != "open" or over(old):
+def edit_event(event_id: str, body: EventIn, user: dict = Depends(current_user)):
+    old = fixable(event_id, user)
+    hidden = old["status"] == "waiting"
+    if old["status"] == "cancelled" or (over(old) and not hidden):
         raise HTTPException(409, "This event is over or cancelled, so it cannot be changed.")
     if body.date_to < today():
         raise HTTPException(422, "This event is already over. Check the dates.")
@@ -278,6 +395,10 @@ def edit_event(event_id: str, body: EventIn, user: dict = Depends(organiser_only
             raise HTTPException(409, f"{counts['take_part']} students already have a seat, so there must be at least that many.")
         db.events.update_one({"_id": event_id}, {"$set": {**new, "updated_at": now_iso()}})
     link = f"/events/{event_id}"
+    if user["role"] == "faculty":
+        notify([old["forum_id"]], f"{user['name']} corrected your event {new['title']}. Please have a look.", link)
+    if hidden:   # students have not heard of it yet
+        return {"id": event_id}
     before, after = invited(old["audience"], old["forum_id"]), invited(new["audience"], old["forum_id"])
     going = signed_up(event_id)
     notify([i for i in after if i not in {*before, *going}], f"{new['title']} · {when(new)}. Do you want to take part?", link)
@@ -315,8 +436,8 @@ def send_update(event_id: str, body: UpdateIn, user: dict = Depends(organiser_on
 
 
 @router.put("/events/{event_id}/poster")
-def save_poster(event_id: str, body: PictureIn, user: dict = Depends(organiser_only)):
-    managed(event_id, user)
+def save_poster(event_id: str, body: PictureIn, user: dict = Depends(current_user)):
+    fixable(event_id, user)
     data, at, key = jpeg(body, 900_000), now_iso(), f"event:{event_id}:poster"
     db.files.replace_one({"_id": key}, {"_id": key, "data": data, "at": at}, upsert=True)
     db.events.update_one({"_id": event_id}, {"$set": {"poster": at}})

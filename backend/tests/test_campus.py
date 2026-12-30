@@ -326,3 +326,59 @@ def test_posters_and_forum_profile(as_user):
     assert f.put("/api/profile/forum", json={"about": "x", "color": "sun", "link": "javascript:alert(1)"}).status_code == 422
     assert f.put("/api/profile/photo", json=picture).status_code == 200 and as_user("student-a").get("/api/people/forum-a/photo").status_code == 200
     assert as_user("student-a").put("/api/profile/forum", json={"about": "x", "color": "sun"}).status_code == 403
+
+
+# ---- a forum sends an event to its teacher first ----
+
+
+def plan(**change) -> dict:
+    return {"title": "Pitch Night", "about": "Five minutes each", "kind": "Workshop", "date_from": day(5), "date_to": day(5), "venue": "Hall 1", **change}
+
+
+def test_an_event_waits_for_the_forums_teacher(as_user):
+    forum = as_user("forum-a")
+    lead = db.users.find_one({"_id": "forum-a"})["coordinator_id"]
+    other = next(u["_id"] for u in db.users.find({"role": "faculty"}) if u["_id"] != lead)
+    db.users.update_one({"_id": "forum-a"}, {"$set": {"coordinator_id": lead}})
+    r = forum.post("/api/events?approval=true", json=plan()).json()
+    url = f"/api/events/{r['id']}"
+    assert r["told"] == 0 and forum.get(url).json()["review"]["state"] == "waiting"
+    assert any("asks you to approve: Pitch Night" in t for t in news(as_user(lead)))
+    # Nobody else can see it, sign up for it or approve it.
+    for who in ("student-a", other, "forum-b"):
+        c = as_user(who)
+        assert c.get(url).status_code == 404 and r["id"] not in [e["id"] for e in c.get("/api/events").json()]
+        assert c.put(url, json=plan()).status_code in (403, 404) and c.post(url + "/review", json={"approve": True}).status_code in (403, 404)
+    assert as_user("student-a").put(url + "/signup", json={"kind": "take_part"}).status_code == 404
+    assert TestClient(app).get(f"/api/public/events/{r['id']}").status_code == 404
+    assert forum.post(url + "/review", json={"approve": True}).status_code == 403
+    # Its form can be shared meanwhile.
+    form = forum.post("/api/forms", json={"title": "Pitch", "status": "open", "event_id": r["id"], "fields": [{"id": "name", "label": "Name"}]}).json()
+    assert TestClient(app).get(f"/api/public/forms/{form['code']}").json()["shut"] == ""
+
+    teacher = as_user(lead)
+    assert teacher.post(url + "/review", json={"approve": False}).status_code == 422
+    assert teacher.post(url + "/review", json={"approve": False, "note": "Take the big hall"}).status_code == 200
+    assert forum.get(url).json()["review"]["note"] == "Take the big hall" and forum.post(url + "/ask").status_code == 200 and forum.post(url + "/ask").status_code == 409
+    assert teacher.post(f"/api/event-reach?event_id={r['id']}", json={}).status_code == 200
+    assert teacher.put(url, json=plan(venue="Auditorium")).status_code == 200
+    assert any("corrected your event" in t for t in news(forum)) and not any("Pitch Night" in t for t in news(as_user("student-a")))
+    assert teacher.post(url + "/review", json={"approve": True}).json()["told"] > 0
+    assert teacher.post(url + "/review", json={"approve": True}).status_code == 409 == forum.delete(url).status_code
+    seen = as_user("student-a").get(url).json()
+    assert (seen["venue"], seen["status"], seen["review"], seen["fix"]) == ("Auditorium", "open", None, False)
+    assert any("approved Pitch Night" in t for t in news(forum))
+
+
+def test_a_forum_can_go_ahead_without_the_approval(as_user):
+    forum = as_user("forum-a")
+    first, second = (forum.post("/api/events?approval=true", json=plan()).json()["id"] for _ in range(2))
+    assert forum.post(f"/api/events/{first}/post").json()["told"] > 0 and forum.get(f"/api/events/{first}").json()["status"] == "open"
+    assert forum.post(f"/api/events/{first}/post").status_code == 409
+    assert as_user("forum-b").delete(f"/api/events/{second}").status_code == 404
+    assert forum.delete(f"/api/events/{second}").status_code == 204 and forum.get(f"/api/events/{second}").status_code == 404
+    # One whose day has passed needs a new date before it can be posted.
+    late = forum.post("/api/events?approval=true", json=plan()).json()["id"]
+    db.events.update_one({"_id": late}, {"$set": {"date_from": day(-2), "date_to": day(-2)}})
+    assert forum.post(f"/api/events/{late}/post").status_code == 409 and forum.put(f"/api/events/{late}", json=plan()).status_code == 200
+    assert forum.post(f"/api/events/{late}/post").status_code == 200

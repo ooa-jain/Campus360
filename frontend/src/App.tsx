@@ -100,7 +100,7 @@ export default function App() {
           <Route path="/events" element={<Guard><Events /></Guard>} />
           <Route path="/events/new" element={<Guard roles={organisers}><EventForm /></Guard>} />
           <Route path="/events/:id" element={<SharedEvent><Guard><EventPage /></Guard></SharedEvent>} />
-          <Route path="/events/:id/edit" element={<Guard roles={organisers}><EventForm /></Guard>} />
+          <Route path="/events/:id/edit" element={<Guard roles={['forum', 'admin', 'faculty']}><EventForm /></Guard>} />
           <Route path="/events/:id/door" element={<Guard roles={organisers}><Door /></Guard>} />
           <Route path="/passport" element={<Guard roles={['student']}><PassportPage /></Guard>} />
           <Route path="/passport/:id" element={<Guard roles={staff}><PassportPage /></Guard>} />

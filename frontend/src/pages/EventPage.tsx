@@ -1,12 +1,14 @@
 import { CalendarDays, Clock, MapPin, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Approval } from '../components/Approval'
 import { Avatar } from '../components/Avatar'
 import { Failed, Head, Loading, Stats } from '../components/common'
 import { Poster } from '../components/EventCard'
 import { Big } from '../components/Motion'
 import { Organise, PeopleList } from '../components/Organise'
 import { SignUp } from '../components/SignUp'
+import { ForumEventTabs } from '../components/TopTabs'
 import { useEvent, useMe, useMeta } from '../lib/api'
 import { audienceText, hoursOf, placesLeft } from '../lib/campus'
 import { fmtDate, fmtRange, plural } from '../lib/utils'
@@ -24,6 +26,7 @@ export default function EventPage() {
   const e = event.data, student = me.role === 'student'
   return (
     <>
+      {me.role === 'forum' && e.manage && <div className="wrap pt-6"><ForumEventTabs on={id} /></div>}
       <header className="wrap grid items-center gap-8 pt-8 pb-12 lg:grid-cols-[1.25fr_1fr]">
         <div className="min-w-0">
           {e.logo && <div className="mb-3"><Avatar user={{ id: e.forum_id!, name: e.organiser, photo: e.logo }} size={64} /></div>}
@@ -63,16 +66,17 @@ export default function EventPage() {
           )}
         </div>
         <div className="order-1 min-w-0 lg:sticky lg:top-24 lg:order-2">
-          {student ? <SignUp e={e} meta={meta} /> : e.manage ? <Organise e={e} today={meta.today} /> : (
+          {student ? <SignUp e={e} meta={meta} /> : e.status === 'waiting' ? <Approval e={e} forum={me.role === 'forum'} /> : e.manage ? <Organise e={e} today={meta.today} /> : (
             <div className="rounded-[22px] bg-sun p-7">
               {e.my_class === null
                 ? <><span className="num-display text-7xl leading-none!">{e.take_part + e.volunteers}</span><h3>students signed up</h3></>
                 : <><span className="num-display text-7xl leading-none!">{e.my_class}</span><h3>{e.my_class === 1 ? 'student' : 'students'} on your list</h3><p className="mt-1 text-sm">Out of {e.take_part + e.volunteers} who signed up from all classes.</p></>}
+              {e.fix && e.status === 'open' && e.date_to >= meta.today && <Link className="btn sm navy mt-4" to={`/events/${id}/edit`}>Correct this event</Link>}
             </div>
           )}
         </div>
       </div></section>
-      {e.people && (
+      {e.people && e.status !== 'waiting' && (
         <section className="sec"><div className="wrap">
           <Head kicker={me.role === 'faculty' ? 'For faculty' : 'Sign-ups'} title="Who is going" sub={me.role === 'faculty' ? 'You see the students of your own class. The faculty coordinator of the forum sees everyone.' : undefined} />
           {e.manage && <Stats items={[['Taking part', e.take_part], ['Volunteers', e.volunteers], ['Volunteers still wanted', placesLeft(e)], ['Came', e.came]]} />}

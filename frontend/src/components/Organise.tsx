@@ -6,6 +6,7 @@ import { ApiError, useAct, type EventDetail, type Person, type User } from '../l
 import { shrink } from '../lib/picture'
 import { fmtDate, plural } from '../lib/utils'
 import { Field, Modal } from './common'
+import { MakeForm } from './Approval'
 import { FindStudent } from './FindStudent'
 import { Share } from './Share'
 
@@ -48,6 +49,7 @@ export function Organise({ e, today }: { e: EventDetail; today: string }) {
         <button className="btn sm ghost" onClick={() => setBox('write')}><Send size={15} aria-hidden /> Write to them</button>
         <label className="btn sm ghost cursor-pointer focus-within:outline-2 focus-within:outline-offset-2"><ImagePlus size={15} aria-hidden />{picture.isPending ? 'Saving…' : e.poster ? 'Change poster' : 'Add a poster'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={picture.isPending} onChange={poster} /></label>
         <a className="btn sm ghost" href={`/api/events/${e.id}/people.xlsx`} download><Download size={15} aria-hidden /> List as Excel</a>
+        {!over && <MakeForm e={e} />}
         {!over && <button className="btn sm ghost" onClick={() => setBox('cancel')}><Ban size={15} aria-hidden /> Cancel event</button>}
       </div>
       {box && (

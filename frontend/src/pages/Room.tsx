@@ -5,6 +5,7 @@ import { CalendarStrip } from '../components/CalendarStrip'
 import { Failed, Loading } from '../components/common'
 import { GuideWelcome } from '../components/Guide'
 import { Bellbox, useSignOut } from '../components/Layout'
+import { ClassTabs, ForumEventTabs } from '../components/TopTabs'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useCourses, useForumRequests, useMe, useMeta, useRequests, type User } from '../lib/api'
 import { makeBooks, type Book } from '../lib/books'
@@ -121,6 +122,8 @@ function Shelves({ me, books, waiting }: { me: User; books: Book[]; waiting: num
       </div>
 
       <div className="copy" ref={head} inert={!!b}>
+        {me.role === 'faculty' && <ClassTabs />}
+        {me.role === 'forum' && <ForumEventTabs />}
         <h1>
           <span className="line"><span>{words[0]}</span></span>
           <span className="line"><span>

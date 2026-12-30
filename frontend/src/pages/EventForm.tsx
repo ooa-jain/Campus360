@@ -28,7 +28,7 @@ function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
   const [asked, setAsked] = useState((old?.questions ?? []).map(q => ({ ...q, choices: q.options.join('\n') })))
   const ask = (id: string, v: Partial<(typeof asked)[number]>) => setAsked(list => list.map(q => q.id === id ? { ...q, ...v } : q))
   const [poster, setPoster] = useState('')
-  const reach = useQuery({ queryKey: ['reach', who], queryFn: () => api<{ students: number; specializations: string[] }>('/event-reach', 'POST', who), placeholderData: keepPreviousData })
+  const reach = useQuery({ queryKey: ['reach', who], queryFn: () => api<{ students: number; specializations: string[] }>('/event-reach' + (old ? `?event_id=${old.id}` : ''), 'POST', who), placeholderData: keepPreviousData })
   if (!meta) return <Loading />
 
   const set = (v: Partial<typeof f>) => setF(p => ({ ...p, ...v }))
@@ -41,21 +41,21 @@ function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
     e.target.value = ''
     if (chosen) await shrink(chosen, 1400).then(setPoster, (error: Error) => toast.error(error.message))
   }
-  const send = async () => {
+  const send = async (approval: boolean) => {
     const body = {
       ...f, time_from: f.time_from || null, time_to: f.time_to || null, register_by: f.register_by || null, seats: f.seats ? Number(f.seats) : null,
       hours: jobs.length ? Number(f.hours || 0) : 0, jobs: jobs.map(j => ({ name: j.name, need: Number(j.need) })), audience: who,
       questions: asked.map(({ choices, ...q }) => ({ ...q, options: q.kind === 'choice' ? choices.split('\n').map(o => o.trim()).filter(Boolean) : [] })),
     }
-    const r = await act.mutateAsync({ path: '/events' + (old ? `/${old.id}` : ''), method: old ? 'PUT' : 'POST', body }).catch(() => null)   // the reason is already on screen
+    const r = await act.mutateAsync({ path: '/events' + (old ? `/${old.id}` : approval ? '?approval=true' : ''), method: old ? 'PUT' : 'POST', body }).catch(() => null)   // the reason is already on screen
     if (!r) return
     if (poster) await picture.mutateAsync({ path: `/events/${r.id}/poster`, method: 'PUT', body: { image: poster } }).catch(() => null)
-    toast.success(old ? 'Event saved' : `Posted. ${plural(r.told ?? 0, 'student')} told.`)
+    toast.success(old ? 'Event saved' : approval ? 'Sent for approval. Students do not see it yet.' : `Posted. ${plural(r.told ?? 0, 'student')} told.`)
     navigate(`/events/${r.id}`, { replace: true })
   }
   const groups = [...new Set([...(reach.data?.specializations ?? []), ...who.specializations])]
   return (
-    <form className="mt-7 grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]" onSubmit={e => { e.preventDefault(); send() }}>
+    <form className="mt-7 grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]" onSubmit={e => { e.preventDefault(); send((e.nativeEvent as SubmitEvent).submitter?.id === 'ask') }}>
       <div className="card grid min-w-0 gap-9">
         <Part n={1} title="What is it?">
           <Field label="Name of the event"><input {...bind('title')} required maxLength={160} placeholder="e.g. Mock Stock Exchange" /></Field>
@@ -125,8 +125,9 @@ function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
       <div className="rounded-[22px] bg-sun p-7 lg:sticky lg:top-24">
         <div className="num-display text-8xl leading-none!"><span key={reach.data?.students} className="roll"><i>{reach.data?.students ?? 0}</i></span></div>
         <h3>{reach.data?.students === 1 ? 'student' : 'students'} this event is for</h3>
-        <p className="mt-2 mb-5 text-sm">{old ? 'If the date, time or place changes, everyone who signed up is told.' : 'They are told as soon as you post it, and asked if they want to take part.'}{!!reach.data && reach.data.students === 0 && ' Nobody matches this choice yet, so check the semesters.'}</p>
-        <button className="btn navy" disabled={act.isPending || picture.isPending}>{act.isPending || picture.isPending ? 'Saving…' : old ? 'Save changes' : 'Post this event'}</button>
+        <p className="mt-2 mb-5 text-sm">{old?.status === 'waiting' ? 'They are told when the event is approved or posted.' : old ? 'If the date, time or place changes, everyone who signed up is told.' : 'They are told as soon as you post it, and asked if they want to take part.'}{!!reach.data && reach.data.students === 0 && ' Nobody matches this choice yet, so check the semesters.'}</p>
+        {forum && !old && <><button id="ask" className="btn navy w-full" disabled={act.isPending || picture.isPending}>Send for approval</button><p className="mt-2 mb-4 text-[13px]">Your faculty coordinator and the academic office see it first. Or do not wait:</p></>}
+        <button className={`btn ${forum && !old ? 'ghost w-full' : 'navy'}`} disabled={act.isPending || picture.isPending}>{act.isPending || picture.isPending ? 'Saving…' : old ? 'Save changes' : forum ? 'Post now without approval' : 'Post this event'}</button>
       </div>
     </form>
   )
@@ -139,7 +140,7 @@ export default function EventForm() {
   if (!me) return <Loading />
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker={me.role === 'forum' ? me.name : 'Academic office'} title={id ? 'Edit your event' : 'Post an event'} sub={id ? undefined : 'Fill this in once. The students it is for are told at once, and you see who takes part and who volunteers.'} />
+      <Head kicker={me.role === 'forum' ? me.name : me.role === 'faculty' ? 'Faculty coordinator' : 'Academic office'} title={id ? me.role === 'forum' ? 'Edit your event' : 'Edit this event' : 'Post an event'} sub={id ? undefined : 'Fill this in once. The students it is for are told at once, and you see who takes part and who volunteers.'} />
       {id ? <Edit id={id} forum={me.role === 'forum'} /> : <Form forum={me.role === 'forum'} />}
     </div></section>
   )
@@ -149,6 +150,6 @@ function Edit({ id, forum }: { id: string; forum: boolean }) {
   const event = useEvent(id)
   if (event.isError) return <Failed error={event.error} retry={event.refetch} />
   if (!event.data) return <Loading />
-  if (!event.data.manage) return <Navigate to={`/events/${id}`} replace />
-  return <Form old={event.data} forum={forum && !!event.data.forum_id} />
+  if (!event.data.fix) return <Navigate to={`/events/${id}`} replace />
+  return <Form old={event.data} forum={!!event.data.forum_id && (forum || event.data.audience.members_only)} />
 }

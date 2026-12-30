@@ -56,7 +56,7 @@ def why_shut(form: dict, answers: int, event: dict | None) -> str:
         return "This form is closed."
     if form["closes_on"] and form["closes_on"] < today().isoformat():
         return "This form closed on " + f"{date.fromisoformat(form['closes_on']):%d %B %Y}."
-    if event and event["status"] != "open":
+    if event and event["status"] == "cancelled":   # a form may open before its event is approved
         return "This event is cancelled."
     if answers >= (form["limit"] or MOST_ANSWERS):
         return "This form is full."

@@ -50,7 +50,7 @@ function FieldSettings({ f, onChange, onClose }: { f: FormField; onChange: (v: P
 /** The same panel while no field is chosen: the form itself. */
 function FormSettings({ f, set }: { f: FormBody; set: (v: Partial<FormBody>) => void }) {
   const { data: meta } = useMeta(), events = useEvents()
-  const own = events.data?.filter(e => e.manage && ((e.status === 'open' && e.date_to >= (meta?.today ?? '')) || e.id === f.event_id)) ?? []
+  const own = events.data?.filter(e => e.manage && ((e.status !== 'cancelled' && e.date_to >= (meta?.today ?? '')) || e.id === f.event_id)) ?? []
   return (
     <>
       <h3 className="flex items-center gap-2"><Settings2 size={19} aria-hidden /> About this form</h3>

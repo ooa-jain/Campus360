@@ -100,7 +100,7 @@ export type Question = { id: string; text: string; kind: 'short' | 'long' | 'cho
 export type CampusEvent = {
   id: string; title: string; about: string; kind: string; date_from: string; date_to: string; time_from: string | null; time_to: string | null
   venue: string; map_link: string; audience: Audience; seats: number | null; register_by: string | null; hours: number; organiser: string; forum_id: string | null
-  status: 'open' | 'cancelled'; cancelled_why: string | null; poster: string | null; color: string; logo: string | null
+  status: 'open' | 'waiting' | 'cancelled'; review: { state: 'waiting' | 'changes'; note: string; by: string } | null; fix: boolean; cancelled_why: string | null; poster: string | null; color: string; logo: string | null
   jobs: { name: string; need: number; taken: number }[]; questions: Question[]; take_part: number; volunteers: number; came: number
   open: boolean; manage: boolean; for_me: boolean; my_class: number | null
   mine: { kind: 'take_part' | 'volunteer' | 'no'; job: string; attended: boolean; answers: Record<string, string>; certificate: boolean } | null

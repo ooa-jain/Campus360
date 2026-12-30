@@ -28,6 +28,7 @@ export const DayLeaf = ({ day }: { day: string }) => {
 function Standing({ e }: { e: CampusEvent }) {
   const free = placesLeft(e), left = e.seats === null ? null : e.seats - e.take_part
   if (e.status === 'cancelled') return <span className="badge submitted">Cancelled</span>
+  if (e.status === 'waiting') return <span className="badge requested">{e.review?.state === 'changes' ? 'Changes asked' : 'Waiting for approval'}</span>
   if (e.mine?.attended) return <span className="badge approved"><CircleCheck size={13} aria-hidden />You were there</span>
   if (isGoing(e)) return <span className="badge approved"><CircleCheck size={13} aria-hidden />{e.mine!.kind === 'volunteer' ? `You volunteer: ${e.mine!.job}` : 'You are taking part'}</span>
   return (

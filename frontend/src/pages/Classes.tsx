@@ -7,6 +7,7 @@ import { Failed, Field, Head, Loading, Modal, Stats } from '../components/common
 import { ForumMark } from '../components/ForumMark'
 import { Logins } from '../components/Logins'
 import { Big } from '../components/Motion'
+import { ClassTabs } from '../components/TopTabs'
 import { UploadClass, type Saved } from '../components/UploadClass'
 import { api, useAct, useClasses, useClassForum, useClassPage, useForumRequests, useMe, useMeta, useTeachers, type ClassCard, type ClassDetail, type ClassForumEvent, type ClassStudent, type Classmate, type ForumRequest, type Login, type User } from '../lib/api'
 import { tone } from '../lib/campus'
@@ -339,8 +340,10 @@ export default function Classes() {
   const teachers = useTeachers(admin).data
   const act = useAct()
   const navigate = useNavigate()
-  const [params] = useSearchParams()
-  const [dialog, setDialog] = useState<'add' | 'pick' | null>(params.has('add') ? 'add' : null)
+  const [params, setParams] = useSearchParams()
+  const [box, setBox] = useState<'add' | 'pick' | null>(null)
+  const dialog = params.has('add') ? 'add' : box   // the plus in the row of classes is a link, from any page
+  const setDialog = (to: 'add' | 'pick' | null) => { if (params.has('add')) setParams({}, { replace: true }); setBox(to) }
   const [logins, setLogins] = useState<Saved | null>(null)   // kept here, because they are shown only once
   if (classes.isError) return <Failed error={classes.error} retry={classes.refetch} />
   if (!me || !classes.data) return <Loading />
@@ -351,24 +354,28 @@ export default function Classes() {
   const long = !!open && own.length > 6   // many classes: one line to slide through, so the open one stays in view
   const saved = (s: Saved) => { setDialog(null); if (s.created.length) setLogins(s); else if (s.classes.length === 1) navigate(`/classes/${s.classes[0].id}`) }
   const handle = (to: string) => act.mutate({ path: `/classes/${to}/handle`, done: 'Added to your classes' }, { onSuccess: () => { setDialog(null); navigate(`/classes/${to}`) } })
+  // One class at a time: a teacher sees the requests of the class that is open. The numbers on the tabs show the others.
+  const asks = (asked.data ?? []).filter(r => admin || !r.student.class_id || r.student.class_id === open)
+  const pick = !admin && others.length > 0 && <button className="mt-5 text-sm font-semibold underline" onClick={() => setDialog('pick')}>I teach a class that is already here</button>
   const upload = <UploadClass teachers={admin ? teachers : undefined} earlier={classes.data.earlier} onSaved={saved} onHandle={admin ? undefined : handle} />
-  const box = `flex h-full w-full flex-col rounded-[18px] p-4.5 text-left transition-transform hover:-translate-y-0.5 ${long ? 'min-w-58' : ''}`
+  const tile = `flex h-full w-full flex-col rounded-[18px] p-4.5 text-left transition-transform hover:-translate-y-0.5 ${long ? 'min-w-58' : ''}`
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {!admin && <ClassTabs on={open} />}
+      {(admin || !own.length) && <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <Head kicker={admin ? 'Academic office' : 'For faculty'} title={admin ? 'Classes' : 'My classes'} sub="Add a class from its Excel list, and every student gets a username and a first password. Then see which forums the class works in." />
         {admin && open && own.length > 1 && <Link className="btn sm ghost" to="/classes">See all classes</Link>}
-      </div>
-      <ul className={`mt-6 gap-3 ${long ? 'flex overflow-x-auto pt-1 pb-2' : 'grid sm:grid-cols-2 lg:grid-cols-4'}`} aria-label={admin ? 'Classes' : 'Classes I handle'}>
+      </div>}
+      {admin && <ul className={`mt-6 gap-3 ${long ? 'flex overflow-x-auto pt-1 pb-2' : 'grid sm:grid-cols-2 lg:grid-cols-4'}`} aria-label="Classes">
         <li className="flex-none">
-          <button className={`${box} border-2 border-dashed border-head/40 bg-transparent`} onClick={() => setDialog('add')}>
+          <button className={`${tile} border-2 border-dashed border-head/40 bg-transparent`} onClick={() => setDialog('add')}>
             <span className="mb-2 grid size-9 place-items-center rounded-full bg-sun text-head"><Plus size={20} aria-hidden /></span><b className="text-head">Add new class</b><span className="text-[13px] text-muted">Upload the list from Excel</span>
           </button>
         </li>
         {own.map(c => {
           const on = c.id === open
           return (
-            <li key={c.id} className="flex-none"><Link to={`/classes/${c.id}`} aria-current={on ? 'page' : undefined} className={`${box} ${on ? 'bg-navy text-white' : 'bg-surface'}`}>
+            <li key={c.id} className="flex-none"><Link to={`/classes/${c.id}`} aria-current={on ? 'page' : undefined} className={`${tile} ${on ? 'bg-navy text-white' : 'bg-surface'}`}>
               <b className={`leading-snug ${on ? '' : 'text-head'}`}>{c.name}</b>
               <span className={`mt-1 text-[13px] ${on ? 'text-[#c3cbe2]' : 'text-muted'}`}>{plural(c.students, 'student')} · {c.signed_in} signed in</span>
               {c.id !== LOOSE && <span className={`text-[13px] ${on ? 'text-[#c3cbe2]' : 'text-muted'}`}>{admin ? c.teacher_name || 'No class teacher yet' : c.change ? 'You are the class teacher' : `Class teacher: ${c.teacher_name || 'nobody yet'}`}</span>}
@@ -376,14 +383,11 @@ export default function Classes() {
             </Link></li>
           )
         })}
-        {!admin && others.length > 0 && (
-          <li className="flex-none"><button className={`${box} border-2 border-line bg-transparent`} onClick={() => setDialog('pick')}><b className="text-head">I teach another class</b><span className="mt-1 text-[13px] text-muted">Pick one that is already here. {plural(others.length, 'class').replace('classs', 'classes')} to choose from.</span></button></li>
-        )}
-      </ul>
-      {!!asked.data?.length && <Requests list={asked.data} admin={admin} />}
-      {real.length === 0 && !dialog && !open && <div className="card mt-6 max-w-3xl"><h3 className="mb-4 text-2xl">Start with your class list</h3>{upload}</div>}
+      </ul>}
+      {asks.length > 0 && <Requests list={asks} admin={admin} />}
+      {real.length === 0 && !dialog && !open && <div className="card mt-6 max-w-3xl"><h3 className="mb-4 text-2xl">Start with your class list</h3>{upload}{pick}</div>}
       {open && <OneClass key={open} id={open} admin={admin} classes={real} teachers={teachers} onSaved={saved} />}
-      {dialog === 'add' && <Modal wide title="Add new class" onClose={() => setDialog(null)}>{upload}</Modal>}
+      {dialog === 'add' && <Modal wide title="Add new class" onClose={() => setDialog(null)}>{upload}{pick}</Modal>}
       {dialog === 'pick' && <PickClass list={others} onPick={handle} onClose={() => setDialog(null)} />}
       {logins && <Logins list={logins.created} files={logins.files} added={logins.added} mailed={logins.mailed} door="student" onClose={() => { const made = logins.classes; setLogins(null); if (made.length === 1 && made[0].id !== open) navigate(`/classes/${made[0].id}`) }} />}
     </div></section>

@@ -4,6 +4,7 @@ import { MonthView } from '../components/Calendar'
 import { Failed, Head, Loading } from '../components/common'
 import { EventCard } from '../components/EventCard'
 import { EventTabs } from '../components/EventTabs'
+import { ForumEventTabs } from '../components/TopTabs'
 import { useEvents, useMe, useMeta, type CampusEvent, type Role } from '../lib/api'
 import { isGoing, pale, placesLeft } from '../lib/campus'
 
@@ -24,6 +25,8 @@ export default function Events() {
   if (!me || !meta || !events.data) return <Loading />
 
   const live = (e: CampusEvent) => e.status === 'open' && e.date_to >= meta.today
+  const waits = (e: CampusEvent) => e.status === 'waiting', toApprove = events.data.some(waits)
+  const ask: [string, string, (e: CampusEvent) => boolean, string] = ['approve', 'To approve', waits, 'No event is waiting for your approval.']
   const wanted = (e: CampusEvent) => live(e) && e.open && placesLeft(e) > 0
   const views: Record<Role, [key: string, label: string, fits: (e: CampusEvent) => boolean, none: string][]> = {
     student: [
@@ -34,18 +37,20 @@ export default function Events() {
     ],
     faculty: [
       ['', 'Coming up', live, 'No events are planned yet.'],
+      ...(toApprove || search.get('show') === 'approve' ? [ask] : []),
       ['class', 'My class is going', e => live(e) && !!e.my_class, 'Nobody from your class has signed up for an event yet.'],
-      ['past', 'Past', e => !live(e), 'No events have happened yet.'],
+      ['past', 'Past', e => !live(e) && !waits(e), 'No events have happened yet.'],
     ],
     forum: [
-      ['', 'Our events', e => e.manage && live(e), 'You have nothing coming up. Post your next event and the right students are told.'],
+      ['', 'Our events', e => e.manage && (live(e) || waits(e)), 'You have nothing coming up. Post your next event and the right students are told.'],
       ['all', 'Everything coming up', live, 'No events are planned yet.'],
-      ['past', 'Past and cancelled', e => e.manage && !live(e), 'Your past events will be kept here.'],
+      ['past', 'Past and cancelled', e => e.manage && !live(e) && !waits(e), 'Your past events will be kept here.'],
     ],
     admin: [
       ['', 'Coming up', live, 'No events are planned yet.'],
+      ...(toApprove || search.get('show') === 'approve' ? [ask] : []),
       ['volunteer', 'Volunteers wanted', wanted, 'No event is looking for volunteers right now.'],
-      ['past', 'Past and cancelled', e => !live(e), 'No events have happened yet.'],
+      ['past', 'Past and cancelled', e => !live(e) && !waits(e), 'No events have happened yet.'],
     ],
   }
   const tabs = views[me.role], [now, , fits, none] = tabs.find(v => v[0] === search.get('show')) ?? tabs[0]
@@ -58,6 +63,7 @@ export default function Events() {
     <>
       <section className="pt-9 pb-16"><div className="wrap">
         <EventTabs />
+        {me.role === 'forum' && <div className="mb-7"><ForumEventTabs /></div>}
         <div className="flex flex-wrap items-end justify-between gap-5">
           <Head kicker="BBA campus" title="Forum events" sub={subs[me.role]} />
           {(me.role === 'forum' || me.role === 'admin') && <Link className="btn" to="/events/new"><CalendarPlus size={18} aria-hidden /> Post an event</Link>}

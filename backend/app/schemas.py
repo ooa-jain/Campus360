@@ -482,6 +482,11 @@ class EventIn(Body):
         return self
 
 
+class EventAnswerIn(Body):
+    approve: bool
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""   # what to change, when it is not approved yet
+
+
 class SignupIn(Body):
     kind: Literal["take_part", "volunteer", "no"]
     job: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
