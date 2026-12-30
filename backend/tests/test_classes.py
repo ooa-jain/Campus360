@@ -229,7 +229,7 @@ def test_a_forum_that_is_only_on_a_list_has_events_too(as_user):
     team = next(f["id"] for f in a.get("/api/classes/class-a").json()["forums"] if f["name"] == "Sample Cultural Team")
     seen = a.get(f"/api/classes/class-a/forums/{team}").json()
     assert [(m["name"], m["role"]) for m in seen["members"]] == [("Student A", "Dance, Coordinator")]
-    assert [(e["title"], [p["as"] for p in e["people"]]) for e in seen["coming"]] == [("Cultural fest prelims", ["Has a plan for missed classes"])]
+    assert [(e["title"], [p["as"] for p in e["people"]]) for e in seen["coming"]] == [("Cultural fest prelims", ["Has a plan for missed classes"] * 2)]
 
 
 def test_a_forum_with_a_login_and_a_list_is_one_forum(as_user):
@@ -254,7 +254,7 @@ def test_a_forum_with_a_login_and_a_list_is_one_forum(as_user):
 def test_plans_show_each_person_what_is_theirs(as_user):
     plans = lambda who: as_user(who).get("/api/plans").json()["plans"]
     office = plans("admin-a")
-    assert len(office) == 14 and {t["name"][-1] for p in office for t in p["teachers"]} == set("ABC")
+    assert len(office) == 17 and {t["name"][-1] for p in office for t in p["teachers"]} == set("ABC")
     assert {p["student_id"] for p in plans("student-a")} == {"student-a"} and len(plans("student-a")) == 5
     b = plans("faculty-b")
     # Their own subject in any class, and every subject of the class they are class teacher of.

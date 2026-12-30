@@ -22,7 +22,9 @@ import PassportPage from './pages/PassportPage'
 import Plans from './pages/Plans'
 import RegisterPage from './pages/Register'
 import Team from './pages/Team'
+import SharedEvent from './pages/SharedEvent'
 import Verify from './pages/Verify'
+import Welcome from './pages/Welcome'
 
 // The chart library is large, so it loads only when Insights is opened.
 const Insights = lazy(() => import('./pages/Insights'))
@@ -75,6 +77,7 @@ export default function App() {
           <Route path="/login/:who?" element={<Login />} />
           <Route path="/verify/:code?" element={<Verify />} />
           <Route path="/room" element={<Guard><Room /></Guard>} />
+          <Route path="/welcome" element={<Guard roles={['student']}><Welcome /></Guard>} />
           <Route path="/plan" element={<Project />} />
           <Route path="/plans" element={<Guard><Plans /></Guard>} />
           <Route path="/absence" element={<Guard roles={['student']}><Absence /></Guard>} />
@@ -89,7 +92,7 @@ export default function App() {
           <Route path="/forums/:id" element={<Guard><ForumPage /></Guard>} />
           <Route path="/events" element={<Guard><Events /></Guard>} />
           <Route path="/events/new" element={<Guard roles={organisers}><EventForm /></Guard>} />
-          <Route path="/events/:id" element={<Guard><EventPage /></Guard>} />
+          <Route path="/events/:id" element={<SharedEvent><Guard><EventPage /></Guard></SharedEvent>} />
           <Route path="/events/:id/edit" element={<Guard roles={organisers}><EventForm /></Guard>} />
           <Route path="/events/:id/door" element={<Guard roles={organisers}><Door /></Guard>} />
           <Route path="/passport" element={<Guard roles={['student']}><PassportPage /></Guard>} />

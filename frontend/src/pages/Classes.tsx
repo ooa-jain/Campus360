@@ -31,7 +31,7 @@ function Requests({ list, admin }: { list: ForumRequest[]; admin: boolean }) {
           <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[16px] bg-white p-3.5">
             <Avatar user={r.student} size={42} />
             <div className="min-w-48 flex-1 text-sm">
-              <b className="text-base">{r.student.name}</b> <span className="text-muted">for</span> <b>{r.forum}</b>
+              <b className="text-base">{r.student.name}</b> <span className="text-muted">for</span> <b>{r.forum}</b> <span className="badge planned">{r.role}</span>
               <span className="block text-muted">{[facts(r.student), admin && r.student.class_teacher_name, `asked ${fmtShort(r.asked_at)}`].filter(Boolean).join(' · ')}</span>
               {r.note && <span className="mt-0.5 block break-words">“{r.note}”</span>}
             </div>

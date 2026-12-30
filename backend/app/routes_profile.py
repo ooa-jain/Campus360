@@ -8,6 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from .config import now_iso
 from .db import db
+from .directory import all_forums, name_of
 from .schemas import ForumProfileIn, PictureIn, StaffProfileIn, StudentProfileIn
 from .security import current_user, forum_only, public_user, staff_only, student_only
 
@@ -50,7 +51,17 @@ def save_student(body: StudentProfileIn, user: dict = Depends(student_only)):
 
 @router.put("/profile/forum")
 def save_forum(body: ForumProfileIn, user: dict = Depends(forum_only)):
-    return _save(user, body.model_dump())
+    changes = body.model_dump(exclude_none=True)
+    if (name := body.name) and name != user["name"]:
+        # The same name is the same forum everywhere, so a new name must not land on another forum or on a list of the office.
+        others = {name_of(f["name"]) for f in all_forums() if f["_id"] != user["_id"]}
+        listed = {name_of(g) for g in db.memberships.distinct("group")}
+        if name_of(name) in others | listed:
+            raise HTTPException(409, "Another forum or committee already has this name.")
+        if name_of(user["name"]) in listed:
+            raise HTTPException(409, "The academic office has a member list under your present name. Ask the office to change the name.")
+        db.events.update_many({"forum_id": user["_id"]}, {"$set": {"organiser": name}})
+    return _save(user, changes)
 
 
 @router.put("/profile/staff")

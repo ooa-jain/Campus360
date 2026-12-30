@@ -8,18 +8,13 @@ import { LetterModal } from '../components/Letter'
 import { ApiError, useAct, useLetters, useMe, useMeta, useRegister, useRequests, type LetterData, type User } from '../lib/api'
 import { tone } from '../lib/campus'
 import { shrink } from '../lib/picture'
+import { academicYears } from '../lib/utils'
 import { MyRoles } from './EventsCalendar'
 
 const years = ['1st year', '2nd year', '3rd year', '4th year']
 const semesters = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
-/** Last, this and next academic year. The year starts in July. */
-const academicYears = (today: string) => {
-  const start = Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) < 7 ? 1 : 0)
-  return [start - 1, start, start + 1].map(y => `${y}-${String((y + 1) % 100).padStart(2, '0')}`)
-}
-
 /** A button that opens the camera or the gallery, shrinks the picture and saves it. */
-function Upload({ kind, label, longest, what = 'Photo' }: { kind: 'photo' | 'id_card'; label: string; longest: number; what?: string }) {
+export function Upload({ kind, label, longest, what = 'Photo' }: { kind: 'photo' | 'id_card'; label: string; longest: number; what?: string }) {
   const act = useAct()
   const [busy, setBusy] = useState(false)
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -112,11 +107,12 @@ function StaffForm({ me }: { me: User }) {
 function ForumForm({ me }: { me: User }) {
   const act = useAct()
   const { data: meta } = useMeta()
-  const [f, setF] = useState({ tagline: me.tagline ?? '', about: me.about ?? '', contact: me.contact ?? '', link: me.link ?? '', color: me.color ?? 'coral' })
+  const [f, setF] = useState({ name: me.name, tagline: me.tagline ?? '', about: me.about ?? '', contact: me.contact ?? '', link: me.link ?? '', color: me.color ?? 'coral' })
   const bind = (k: keyof typeof f) => ({ className: 'input', value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
   return (
     <form className="card grid gap-4" onSubmit={e => { e.preventDefault(); act.mutate({ path: '/profile/forum', method: 'PUT', body: f, done: 'Forum profile saved' }) }}>
       <h3>About our forum</h3>
+      <Field label="Name of the forum"><input {...bind('name')} required maxLength={160} /></Field>
       <Field label="One line that says it all"><input {...bind('tagline')} maxLength={100} placeholder="e.g. Markets, money and the people behind them" /></Field>
       <Field label="What we do"><textarea {...bind('about')} required rows={5} maxLength={4000} placeholder="What students can expect, and how to join in." /></Field>
       <div className="two">
@@ -143,7 +139,7 @@ function PasswordForm({ me }: { me: User }) {
   return (
     <form className="card grid gap-4" onSubmit={e => {
       e.preventDefault()
-      act.mutate({ path: '/auth/password', body: { current: f.current, new: f.new }, done: 'Password changed. Other devices are signed out.' }, { onSuccess: () => { setF(empty); if (me.must_change_password && me.profile_done) navigate('/room') } })
+      act.mutate({ path: '/auth/password', body: { current: f.current, new: f.new }, done: 'Password changed. Other devices are signed out.' }, { onSuccess: () => { setF(empty); if (me.must_change_password && (me.role === 'student' || me.profile_done)) navigate(me.role === 'student' ? '/welcome' : '/room') } })
     }}>
       <h3>Change password</h3>
       <Field label="Current password"><input className="input" type="password" required autoComplete="current-password" value={f.current} onChange={e => setF({ ...f, current: e.target.value })} /></Field>
@@ -200,7 +196,7 @@ export default function Account() {
                   <Upload kind="photo" label={forum ? me.photo ? 'Change logo' : 'Add your logo' : me.photo ? 'Change photo' : 'Add a photo'} what={forum ? 'Logo' : 'Photo'} longest={512} />
                   {me.photo && <Remove kind="photo" what={forum ? 'logo' : 'photo'} />}
                 </div>
-                <p className="text-sm text-muted">{forum ? 'Everyone who signs in can see your logo.' : student ? 'Faculty and the academic office can see your photo.' : 'Other faculty and the academic office can see your photo.'}</p>
+                <p className="text-sm text-muted">{forum ? 'Your logo shows on your page, on your events and everywhere your forum is named.' : student ? 'Faculty and the academic office can see your photo.' : 'Other faculty and the academic office can see your photo.'}</p>
               </div>
               {student && (
                 <div className="card grid gap-3">

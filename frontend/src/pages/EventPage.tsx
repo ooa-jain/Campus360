@@ -1,6 +1,7 @@
 import { CalendarDays, Clock, MapPin, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Avatar } from '../components/Avatar'
 import { Failed, Head, Loading, Stats } from '../components/common'
 import { Poster } from '../components/EventCard'
 import { Big } from '../components/Motion'
@@ -25,6 +26,7 @@ export default function EventPage() {
     <>
       <header className="wrap grid items-center gap-8 pt-8 pb-12 lg:grid-cols-[1.25fr_1fr]">
         <div className="min-w-0">
+          {e.logo && <div className="mb-3"><Avatar user={{ id: e.forum_id!, name: e.organiser, photo: e.logo }} size={64} /></div>}
           <div className="kicker">{e.kind} · {e.forum_id ? <Link className="underline-offset-4 hover:underline" to={`/forums/${e.forum_id}`}>{e.organiser}</Link> : e.organiser}</div>
           <Big text={e.title} max="clamp(34px, 5.6vw, 70px)" />
           {e.status === 'cancelled' && <p className="note r mt-4 max-w-xl"><b>Cancelled.</b> {e.cancelled_why}</p>}

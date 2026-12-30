@@ -116,13 +116,13 @@ def event_out(event: dict, counts: dict, user: dict, signup: dict | None = None,
     boss = manages(event, user)
     helper = bool(signup and signup["kind"] == "volunteer")
     return {
-        "id": event["_id"], **{k: event.get(k) for k in keys},
+        "id": event["_id"], **{k: event.get(k) for k in keys}, "questions": event.get("questions") or [],
         "color": (look or {}).get("color") or FORUM_COLORS[-1], "logo": (look or {}).get("photo"),
         "jobs": [{**j, "taken": counts["jobs"].get(j["name"], 0)} for j in event["jobs"]],
         "take_part": counts["take_part"], "volunteers": counts["volunteer"], "came": counts["came"],
         "open": signups_open(event), "manage": boss,
         "for_me": user["role"] == "student" and fits(event["audience"], user, member),
-        "mine": signup and {"kind": signup["kind"], "job": signup["job"], "attended": signup["attended"], "certificate": bool(certificate(signup))},
+        "mine": signup and {"kind": signup["kind"], "job": signup["job"], "attended": signup["attended"], "answers": signup.get("answers") or {}, "certificate": bool(certificate(signup))},
         "updates": [u for u in event.get("updates", []) if boss or user["role"] in ("faculty", "admin") or helper or u["to"] == "everyone"],
     }
 
@@ -188,7 +188,7 @@ def people(event: dict, user: dict) -> list[dict] | None:
     students = {s["_id"]: s for s in db.users.find({"_id": {"$in": [r["student_id"] for r in rows]}})}
     # An email address is only shown for volunteers, because the organiser has to reach them.
     return sorted(({
-        "student_id": r["student_id"], "kind": r["kind"], "job": r["job"], "attended": r["attended"], "how": r.get("how", ""), "name": s["name"], "study": study(s),
+        "student_id": r["student_id"], "kind": r["kind"], "job": r["job"], "attended": r["attended"], "how": r.get("how", ""), "answers": r.get("answers") or {}, "name": s["name"], "study": study(s),
         "class_name": s.get("class_name") or "", "section": s.get("section") or "", "semester": s.get("semester") or "",
         "usn": s.get("usn") or "", "email": mail_of(s) if r["kind"] == "volunteer" else "",
     } for r in rows if (s := students.get(r["student_id"]))), key=lambda p: (p["kind"] != "volunteer", p["job"], p["name"].lower()))
@@ -213,7 +213,9 @@ def people_sheet(event_id: str, user: dict = Depends(current_user)):
     if listed is None:
         raise HTTPException(403, "Your account cannot do this.")
     columns = [("Name", 28), ("Register number", 18), ("Degree and specialization", 26), ("Class", 14), ("Section", 9), ("Semester", 10), ("Takes part as", 16), ("Job", 22), ("Came", 9)]
-    rows = [[p["name"], p["usn"], p["study"], p["class_name"], p["section"], p["semester"], "Volunteer" if p["kind"] == "volunteer" else "Participant", p["job"], "Yes" if p["attended"] else "No"] for p in listed]
+    asked = found.get("questions") or []
+    columns += [(q["text"], 30) for q in asked]
+    rows = [[p["name"], p["usn"], p["study"], p["class_name"], p["section"], p["semester"], "Volunteer" if p["kind"] == "volunteer" else "Participant", p["job"], "Yes" if p["attended"] else "No", *(p["answers"].get(q["id"], "") for q in asked)] for p in listed]
     name = re.sub(r"[^a-z0-9]+", "-", found["title"].lower()).strip("-")[:40] or "event"
     return Response(sheets.write(found["title"], columns, rows), media_type=sheets.TYPE, headers={"Content-Disposition": f'attachment; filename="{name}-{found["date_from"]}.xlsx"'})
 
@@ -324,6 +326,10 @@ def save_poster(event_id: str, body: PictureIn, user: dict = Depends(organiser_o
 @router.get("/events/{event_id}/poster")
 def poster(event_id: str, user: dict = Depends(current_user)):
     seen_by(event_id, user)
+    return picture(event_id)
+
+
+def picture(event_id: str) -> Response:
     found = db.files.find_one({"_id": f"event:{event_id}:poster"})
     if not found:
         raise HTTPException(404, "There is no picture here.")
@@ -331,7 +337,49 @@ def poster(event_id: str, user: dict = Depends(current_user)):
     return Response(bytes(found["data"]), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff"})
 
 
+# ---- the shared link, before signing in ----
+
+
+def shared(event_id: str) -> dict:
+    found = db.events.find_one({"_id": event_id, "status": "open"})
+    if not found or found["audience"]["members_only"]:
+        raise HTTPException(404, "Sign in to see this event.")
+    return found
+
+
+@router.get("/public/events/{event_id}")
+def shared_event(event_id: str):
+    """What stands on the poster and on the form. Nothing about who signed up."""
+    found = shared(event_id)
+    forum = db.users.find_one({"_id": found["forum_id"]}, {"color": 1}) if found.get("forum_id") else None
+    keys = ("title", "about", "kind", "date_from", "date_to", "time_from", "time_to", "venue", "map_link", "audience", "organiser", "poster", "register_by")
+    return {
+        "id": found["_id"], **{k: found.get(k) for k in keys}, "questions": [q["text"] for q in found.get("questions") or []],
+        "color": (forum or {}).get("color") or FORUM_COLORS[-1], "open": signups_open(found),
+    }
+
+
+@router.get("/public/events/{event_id}/poster")
+def shared_poster(event_id: str):
+    shared(event_id)
+    return picture(event_id)
+
+
 # ---- students ----
+
+
+def answered(questions: list[dict], given: dict[str, str]) -> dict[str, str]:
+    """The answers that belong to this form. Anything else that was sent is dropped."""
+    kept = {}
+    for q in questions:
+        value = given.get(q["id"], "")
+        if not value and q["required"]:
+            raise HTTPException(422, f"Please answer: {q['text']}")
+        if value and q["kind"] == "choice" and value not in q["options"]:
+            raise HTTPException(422, f"Pick one of the choices: {q['text']}")
+        if value:
+            kept[q["id"]] = value
+    return kept
 
 
 @router.put("/events/{event_id}/signup")
@@ -340,6 +388,7 @@ def sign_up(event_id: str, body: SignupIn, user: dict = Depends(student_only)):
     if found["status"] != "open" or over(found):
         raise HTTPException(409, "This event is over or cancelled.")
     key, job = f"{event_id}:{user['_id']}", ""
+    answers = {} if body.kind == "no" else answered(found.get("questions") or [], body.answers)
     with _places:
         old = db.signups.find_one({"_id": key})
         if old and old["attended"]:
@@ -361,7 +410,7 @@ def sign_up(event_id: str, body: SignupIn, user: dict = Depends(student_only)):
             raise HTTPException(409, "All seats are taken.")
         soon = found["date_from"] <= (today() + timedelta(days=1)).isoformat()   # signing up the day before needs no reminder
         db.signups.replace_one({"_id": key}, {
-            "_id": key, "event_id": event_id, "student_id": user["_id"], "kind": body.kind, "job": job, "attended": False, "at": now_iso(), "reminded": soon,
+            "_id": key, "event_id": event_id, "student_id": user["_id"], "kind": body.kind, "job": job, "answers": answers, "attended": False, "at": now_iso(), "reminded": soon,
         }, upsert=True)
     was = old if old and old["kind"] == "volunteer" else None
     link, boss = f"/events/{event_id}", [found["forum_id"] or found["created_by"]]

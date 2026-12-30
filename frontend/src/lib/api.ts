@@ -29,7 +29,17 @@ export type Req = {
   sdl: string; status: Status; status_label: string; plan: string; plan_by: string; plan_due: string | null; work: Work[]
   returned: string; feedback: string; reviewed_by: string; outcomes: string[]; reflection: string
   timeline: { at: string; by: string; role: string; action: string; note: string }[]
+  times: ClassTime[]
+  who?: Who | null   // only for staff
 }
+/** When a missed class is, from the teacher's timetable. */
+export type ClassTime = { day: string; time_from: string; time_to: string }
+export type Who = {
+  photo: string | null; semester: string; part: string; forums: { name: string; role: string }[]
+  // name: the name fits but the list has no number. other: the number is on the list under another name. none: there is no list yet
+  team: { state: 'on' | 'name' | 'other' | 'off' | 'none'; teams: { team: string; role: string }[]; listed_as: string }
+}
+export type FestMember = { id: string; team: string; name: string; usn: string; role: string }
 export type RegisterRow = {
   student_id: string; name: string; usn: string; section: string; weeks: Record<string, Record<string, boolean>>
   score: number; has_approved: boolean; on_track: boolean; eligible: boolean; recognitions: { code: string; type: string; label: string }[]
@@ -66,7 +76,7 @@ export type ClassForumEvent = ForumEvent & { people: (Classmate & { as: string; 
 /** One forum, seen from one class. */
 export type ClassForum = ForumBrief & { tagline: string; coordinator_name: string; members: (Classmate & { role: string })[]; coming: ClassForumEvent[]; past: ClassForumEvent[] }
 export type ForumRequest = {
-  id: string; forum: string; forum_id: string; note: string; asked_at: string
+  id: string; forum: string; forum_id: string; role: string; note: string; asked_at: string
   student: Study & { id: string; name: string; usn: string | null; photo: string | null; class_id: string | null; class_teacher_name: string | null }
 }
 export type PlanRow = {
@@ -85,18 +95,20 @@ export type Forum = {
 }
 export type ForumDetail = Forum & { team: (Member & { status: string })[] | null; coming: ForumEvent[] }
 export type Audience = { semesters: string[]; specializations: string[]; members_only: boolean }
+/** One question on the form a forum makes for its event. */
+export type Question = { id: string; text: string; kind: 'short' | 'long' | 'choice'; options: string[]; required: boolean }
 export type CampusEvent = {
   id: string; title: string; about: string; kind: string; date_from: string; date_to: string; time_from: string | null; time_to: string | null
   venue: string; map_link: string; audience: Audience; seats: number | null; register_by: string | null; hours: number; organiser: string; forum_id: string | null
   status: 'open' | 'cancelled'; cancelled_why: string | null; poster: string | null; color: string; logo: string | null
-  jobs: { name: string; need: number; taken: number }[]; take_part: number; volunteers: number; came: number
+  jobs: { name: string; need: number; taken: number }[]; questions: Question[]; take_part: number; volunteers: number; came: number
   open: boolean; manage: boolean; for_me: boolean; my_class: number | null
-  mine: { kind: 'take_part' | 'volunteer' | 'no'; job: string; attended: boolean; certificate: boolean } | null
+  mine: { kind: 'take_part' | 'volunteer' | 'no'; job: string; attended: boolean; answers: Record<string, string>; certificate: boolean } | null
   updates: { text: string; to: 'everyone' | 'volunteers'; at: string }[]
 }
 export type Person = {
   student_id: string; kind: 'take_part' | 'volunteer'; job: string; attended: boolean; how: string; name: string; study: string
-  class_name: string; section: string; semester: string; usn: string; email: string
+  class_name: string; section: string; semester: string; usn: string; email: string; answers: Record<string, string>
 }
 export type EventDetail = CampusEvent & { people: Person[] | null }
 export type Stamp = {
@@ -161,6 +173,7 @@ export const useClasses = (on = true) => get<{ classes: ClassCard[]; earlier: nu
 export const useClassPage = (id: string) => get<ClassDetail>(['classes', id], `/classes/${id}`)
 export const useClassForum = (id: string, forum: string) => get<ClassForum>(['classes', id, forum], `/classes/${id}/forums/${forum}`)
 export const useForumRequests = (on = true) => get<ForumRequest[]>(['asked'], '/forum-requests', on)
+export const useFestTeams = () => get<FestMember[]>(['fest-teams'], '/fest-teams')
 export const usePlans = () => get<PlanBoard>(['plans'], '/plans')
 export const useTeachers = (on = true) =>
   useQuery({ queryKey: ['users'], queryFn: () => api<User[]>('/admin/users'), enabled: on, select: all => all.filter(u => u.role === 'faculty' && u.active) })

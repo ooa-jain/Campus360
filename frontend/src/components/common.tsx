@@ -3,6 +3,8 @@ import { CircleCheck, Clock, FileText, Hourglass, LoaderCircle, MinusCircle, Und
 import { useState, type ReactNode } from 'react'
 import { fmtDate, fmtRange, fmtShort } from '../lib/utils'
 import type { Req, Status } from '../lib/api'
+import { clock } from '../lib/campus'
+import { Who } from './Who'
 
 export const Loading = () => (
   <div className="wrap sec flex items-center gap-3" role="status"><LoaderCircle className="animate-spin" /> Loading…</div>
@@ -86,11 +88,12 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
         {r.late && <span className="badge">Sent after the start date</span>}
       </div>
       <div><b>{r.student_name}</b> · {r.usn}{r.section && ` · Section ${r.section}`}</div>
+      <Who r={r} />
       {(r.host || r.link) && <div>{r.host && <>Held by {r.host}. </>}{r.link && <a className="text-blue underline" href={r.link} target="_blank" rel="noreferrer">See the invitation</a>}</div>}
       <div className="table-wrap">
         <table className="data">
           <thead><tr><th>Course</th><th>Days missed</th><th>Current unit</th><th>Assessment</th><th>In-charge</th><th>Hours</th></tr></thead>
-          <tbody>{r.courses.map(c => <tr key={c.code}><td><b>{c.code}</b><br />{c.name}</td><td>{c.days.map(fmtShort).join(', ')}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td></tr>)}</tbody>
+          <tbody>{r.courses.map(c => <tr key={c.code}><td><b>{c.code}</b><br />{c.name}</td><td>{c.days.map(d => { const at = r.times.find(t => t.day === d); return <span key={d} className="block whitespace-nowrap">{fmtShort(d)}{at && `, ${clock(at.time_from)} to ${clock(at.time_to)}`}</span> })}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td></tr>)}</tbody>
         </table>
       </div>
       <HoursBar r={r} />

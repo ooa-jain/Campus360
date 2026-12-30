@@ -133,11 +133,11 @@ def test_someone_listed_early_is_linked_once_the_class_is_uploaded(as_user):
 def test_class_teacher_confirms_who_is_in_a_forum(as_user):
     s, a, b = as_user("student-e"), as_user("faculty-a"), as_user("faculty-b")
     assert not s.get("/api/auth/me").json()["forums_asked"]
-    r = s.post("/api/forums/join", json={"forum_ids": ["forum-a", "forum-b"], "note": "Since June"}).json()
-    assert r == {"asked": ["Finance Forum", "Cultural Forum"], "teacher": "Course in-charge A"}
+    r = s.post("/api/forums/join", json={"forums": [{"forum_id": "forum-a", "role": "Event Head"}, {"forum_id": "forum-b"}], "note": "Since June"}).json()
+    assert r == {"asked": ["Finance Forum (Event Head)", "Cultural Forum"], "teacher": "Course in-charge A"}
     assert s.get("/api/auth/me").json()["forums_asked"]
     mine = [x for x in a.get("/api/forum-requests").json() if x["student"]["name"] == "Student E"]
-    assert len(mine) == 2 and mine[0]["note"] == "Since June"
+    assert len(mine) == 2 and mine[0]["note"] == "Since June" and {x["role"] for x in mine} == {"Event Head", "Member"}
     assert not [x for x in b.get("/api/forum-requests").json() if x["student"]["name"] == "Student E"]
     assert b.post(f"/api/forum-requests/{mine[0]['id']}", json={"approve": True}).status_code == 404
     assert as_user("forum-a").post(f"/api/forum-requests/{mine[0]['id']}", json={"approve": True}).status_code == 403
@@ -146,10 +146,10 @@ def test_class_teacher_confirms_who_is_in_a_forum(as_user):
     assert a.post(f"/api/forum-requests/{by['Cultural Forum']}", json={"approve": False, "reason": "Ask again after exams"}).status_code == 200
     assert a.post(f"/api/forum-requests/{by['Finance Forum']}", json={"approve": False}).status_code == 404
     state = {x["name"]: x["mine"] for x in s.get("/api/forums").json()}
-    assert state["Finance Forum"] == {"status": "active", "role": "Member", "reason": "", "listed": False} and state["Cultural Forum"]["reason"] == "Ask again after exams"
-    assert any("Student E joined" in x for x in news(as_user("forum-a")))
+    assert state["Finance Forum"] == {"status": "active", "role": "Event Head", "reason": "", "listed": False} and state["Cultural Forum"]["reason"] == "Ask again after exams"
+    assert any("Student E joined as Event Head" in x for x in news(as_user("forum-a")))
     assert s.delete("/api/forums/forum-a/join").status_code == 204
-    assert s.post("/api/forums/join", json={"forum_ids": ["forum-b"]}).json()["asked"] == ["Cultural Forum"]   # may ask again
+    assert s.post("/api/forums/join", json={"forums": [{"forum_id": "forum-b"}]}).json()["asked"] == ["Cultural Forum"]   # may ask again
 
 
 # ---- who may see what ----

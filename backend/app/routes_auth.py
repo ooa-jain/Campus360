@@ -23,6 +23,11 @@ def login(body: LoginIn, request: Request, response: Response):
     usn = ident.upper()
     ways = ({"email": ident}, {"username": ident}, {"usn": usn}, {"usn": usn.removeprefix("JUUG")}, {"usn": f"JUUG{usn}"})
     user = next(filter(None, (db.users.find_one(q) for q in ways)), None)
+    if not user and ident in practice.LOGINS and body.password == settings.demo_password:
+        # Never a real record: the visitor gets a copy of their own with made-up people. A real account of that name comes first.
+        if not settings.demo_mode:
+            visit.set(practice.start())   # start_session names this copy in the cookie
+        user = db.users.find_one({"_id": practice.LOGINS[ident]})
     if not verify_password(body.password, user and user["password"]) or not user["active"]:
         throttle.fail(key)
         raise HTTPException(401, "That sign-in did not match. Check your username and password.")
@@ -37,22 +42,16 @@ def login(body: LoginIn, request: Request, response: Response):
 
 @router.get("/demo")
 def demo_accounts():
-    """The sample people who open without a password."""
-    if settings.demo_mode:
-        rows = db.users.find({"demo": True, "active": True}).sort([("role", -1), ("name", 1)])
-        return [{"id": u["_id"], "role": u["role"], "name": u["name"]} for u in rows]
-    return [{"id": i, "role": role, "name": f"Sample {role}"} for i, role in practice.ACCOUNTS.items()]
+    """The sample people who open without a password. Only in demo mode, never on the real site."""
+    if not settings.demo_mode:
+        return []
+    rows = db.users.find({"demo": True, "active": True}).sort([("role", -1), ("name", 1)])
+    return [{"id": u["_id"], "role": u["role"], "name": u["name"]} for u in rows]
 
 
 @router.post("/demo")
 def demo_login(body: DemoLoginIn, response: Response):
-    # Only sample accounts open without a password. On the real site each visitor gets a practice copy of their own.
-    user = None
-    if settings.demo_mode:
-        user = db.users.find_one({"_id": body.user_id, "demo": True, "active": True})
-    elif body.user_id in practice.ACCOUNTS:
-        visit.set(practice.start())   # start_session names this copy in the cookie
-        user = db.users.find_one({"_id": body.user_id})
+    user = settings.demo_mode and db.users.find_one({"_id": body.user_id, "demo": True, "active": True})
     if not user:
         raise HTTPException(404, "Sample sign-in is not available.")
     start_session(response, user)

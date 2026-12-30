@@ -1,35 +1,92 @@
-import { Search } from 'lucide-react'
+import { Copy, Search } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Calendar from '../components/Calendar'
 import { Badge, Failed, Field, Head, Loading, Modal, RequestDetail, Stats } from '../components/common'
 import { Arrive } from '../components/Motion'
+import { TeamMark } from '../components/Who'
 import { useAct, useMe, useMeta, useRequests, type Req } from '../lib/api'
-import { fmtRange, fmtShort, plural } from '../lib/utils'
+import { fmtDay, fmtRange, fmtShort, plural } from '../lib/utils'
 
 const COLUMNS = ['requested', 'planned', 'submitted', 'approved'] as const
 
 const Deadline = ({ date, label, today }: { date: string; label: string; today: string }) => <span className={`mt-1 block font-semibold ${date < today ? 'text-[#a1351b]' : ''}`}>{label} {fmtShort(date)}{date < today && ', late'}</span>
 
-/** The decision form for the stage this request is at. */
-function Decide({ r }: { r: Req }) {
-  const act = useAct()
+const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+/** The same event and the same subject, so one plan fits both. An event students typed in themselves is matched by its name and its days. */
+const together = (a: Req, b: Req) => a.courses[0].code === b.courses[0].code
+  && (a.event_id || b.event_id ? a.event_id === b.event_id : plain(a.event) === plain(b.event) && a.date_from <= b.date_to && b.date_from <= a.date_to)
+const weekday = (d: string) => new Date(d + 'T00:00Z').getUTCDay()
+const doubtful = (r: Req) => r.track === 'College fests' && ['off', 'other'].includes(r.who?.team.state ?? '')
+
+/** Approving: when the class is, what the student does instead, and who else gets the same plan. */
+function Approve({ r, all, onOpen, decline }: { r: Req; all: Req[]; onOpen: (id: string) => void; decline: () => void }) {
+  const act = useAct<{ sent: number; failed: unknown[] }>()
+  const others = all.filter(x => x.id !== r.id && x.status === 'requested' && together(x, r))
+  const before = all.find(x => x.id !== r.id && x.plan && together(x, r))
   const [text, setText] = useState('')
   const [due, setDue] = useState(r.submit_by)
+  // Someone who is not on a festing team is left out until the teacher ticks them.
+  const [on, setOn] = useState<string[]>(() => others.filter(x => !doubtful(x)).map(x => x.id))
+  // The time of this class on that weekday, from an earlier plan for the same subject and section.
+  const usual = (day: string) => all.filter(x => x.section === r.section && x.courses[0].code === r.courses[0].code).flatMap(x => x.times).find(t => weekday(t.day) === weekday(day))
+  const [times, setTimes] = useState<Record<string, [string, string]>>(() => Object.fromEntries(r.courses[0].days.map(d => { const t = usual(d); return [d, [t?.time_from ?? '', t?.time_to ?? '']] })))
+  const ids = [r.id, ...others.filter(x => on.includes(x.id)).map(x => x.id)]
+  const send = () => act.mutate({
+    path: '/requests/plan-many', done: ids.length > 1 ? `Sent to ${ids.length} students` : 'Approved. The student has the activities.',
+    body: { ids, plan: text, due, times: Object.entries(times).filter(([, [a, b]]) => a && b).map(([day, [time_from, time_to]]) => ({ day, time_from, time_to })) },
+  })
+  return (
+    <form className="mb-5 grid gap-5 rounded-2xl bg-paper p-5" onSubmit={e => { e.preventDefault(); send() }}>
+      <div className="grid gap-2">
+        <h3 className="text-base">1. When is this class? <span className="font-normal text-muted">From your timetable{r.section && ` for section ${r.section}`}. You can leave it empty.</span></h3>
+        <div className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2">{r.courses[0].days.map(d => (
+          <div key={d} className="flex flex-wrap items-center gap-2 text-sm"><b className="w-24">{fmtDay(d)}</b>
+            {([0, 1] as const).map(i => <input key={i} type="time" className="input w-auto! bg-white! px-2.5!" aria-label={`${fmtDay(d)}, ${i ? 'ends' : 'starts'} at`} required={!!times[d][1 - i]} min={i ? times[d][0] || undefined : undefined} value={times[d][i]} onChange={e => setTimes({ ...times, [d]: i ? [times[d][0], e.target.value] : [e.target.value, times[d][1]] })} />)}
+          </div>
+        ))}</div>
+      </div>
+      <div className="grid gap-3">
+        <h3 className="text-base">2. What will they do for {r.courses.map(c => c.name).join(', ')}?</h3>
+        {before && !text && <button type="button" className="btn sm ghost justify-self-start" onClick={() => setText(before.plan)}><Copy size={15} aria-hidden /> Use the plan I sent {before.student_name} for this event</button>}
+        <Field label="Activities, one on each line"><textarea className="input bg-white!" rows={4} required maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={'Read chapter 4\nSolve the CA-2 problem set\nWrite a one-page summary'} /></Field>
+        <div className="max-w-60"><Field label="They submit by (2 days before)"><input className="input bg-white!" type="date" required value={due} onChange={e => setDue(e.target.value)} /></Field></div>
+      </div>
+      {others.length > 0 && (
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 flex w-full flex-wrap items-center gap-3"><h3 className="text-base">3. {plural(others.length, 'more student')} asked for this event</h3><button type="button" className="text-[13px] font-semibold underline" onClick={() => setOn(on.length === others.length ? [] : others.map(x => x.id))}>{on.length === others.length ? 'Untick all' : 'Tick all'}</button></legend>
+          <p className="text-sm text-muted">Everyone who is ticked gets the same plan.</p>
+          <div className="grid max-h-72 gap-2 overflow-y-auto">{others.map(x => (
+            <div key={x.id} className="opt flex-wrap items-center! bg-white">
+              <label className="flex min-w-48 flex-1 cursor-pointer items-center gap-3"><input type="checkbox" className="mt-0!" checked={on.includes(x.id)} onChange={e => setOn(e.target.checked ? [...on, x.id] : on.filter(i => i !== x.id))} /><span><b>{x.student_name}</b> <span className="text-muted">{x.usn}{x.section && ` · ${x.section}`}{x.who?.part && ` · ${x.who.part}`}</span></span></label>
+              <TeamMark r={x} /><button type="button" className="text-[13px] font-semibold underline" onClick={() => onOpen(x.id)}>Look</button>
+            </div>
+          ))}</div>
+        </fieldset>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button className="btn sm" disabled={!text.trim() || !due || act.isPending}>{ids.length > 1 ? `Approve and send to all ${ids.length}` : 'Approve and send'}</button>
+        <button type="button" className="btn sm ghost" onClick={decline}>Decline {others.length > 0 ? r.student_name : 'instead'}</button>
+      </div>
+    </form>
+  )
+}
+
+/** The decision form for the stage this request is at. */
+function Decide({ r, all, onOpen }: { r: Req; all: Req[]; onOpen: (id: string) => void }) {
+  const act = useAct()
+  const [text, setText] = useState('')
   const [declining, setDeclining] = useState(false)
   const go = (path: string, body: object, done: string) =>
     act.mutate({ path: `/requests/${r.id}/${path}`, body, done }, { onSuccess: () => { setText(''); setDeclining(false) } })
   const empty = !text.trim() || act.isPending
 
-  if (r.status === 'requested') return (
+  if (r.status === 'requested') return !declining ? <Approve r={r} all={all} onOpen={onOpen} decline={() => setDeclining(true)} /> : (
     <div className="mb-5 grid gap-3 rounded-2xl bg-paper p-5">
-      <Field label={declining ? 'Why are you declining?' : `Activities for ${r.courses.map(c => c.name).join(', ')}, one on each line`}><textarea className="input" rows={4} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={declining ? '' : 'Read chapter 4\nSolve the CA-2 problem set\nWrite a one-page summary'} /></Field>
-      {!declining && <div className="max-w-60"><Field label="Student submits by (2 days before)"><input className="input" type="date" required value={due} onChange={e => setDue(e.target.value)} /></Field></div>}
+      <Field label={`Why are you declining ${r.student_name}?`}><textarea className="input bg-white!" rows={3} maxLength={4000} value={text} onChange={e => setText(e.target.value)} /></Field>
       <div className="flex flex-wrap gap-2">
-        {declining
-          ? <button className="btn sm" disabled={empty} onClick={() => go('decline', { reason: text }, 'Request declined')}>Decline</button>
-          : <button className="btn sm" disabled={empty || !due} onClick={() => go('plan', { plan: text, due }, 'Approved. The student has the activities.')}>Approve and send</button>}
-        <button className="btn sm ghost" onClick={() => setDeclining(!declining)}>{declining ? 'Back' : 'Decline instead'}</button>
+        <button className="btn sm" disabled={empty} onClick={() => go('decline', { reason: text }, 'Request declined')}>Decline</button>
+        <button className="btn sm ghost" onClick={() => setDeclining(false)}>Back</button>
       </div>
     </div>
   )
@@ -73,19 +130,26 @@ export default function Faculty() {
         </div>
         <div className="mt-5 grid items-start gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map(s => {
-            const rows = list.filter(r => r.status === s)
+            const found = list.filter(r => r.status === s)
+            // Ten students for one event are one card, because one plan answers all of them.
+            const rows = s === 'requested' ? found.filter((r, i) => !found.slice(0, i).some(x => together(x, r))) : found
             return (
               <div key={s} className="rounded-[18px] bg-[#ebe8df] p-3">
-                <h3 className="px-1 pt-1 pb-2.5 text-sm">{meta.data.statuses[s]} · {rows.length}</h3>
-                {rows.map(r => (
+                <h3 className="px-1 pt-1 pb-2.5 text-sm">{meta.data.statuses[s]} · {found.length}</h3>
+                {rows.map(r => {
+                  const group = s === 'requested' ? found.filter(x => together(x, r)) : [r]
+                  return (
                   <button key={r.id} onClick={() => setOpenId(r.id)} className="mb-2.5 block w-full rounded-[14px] bg-white p-3.5 text-left text-[13px] transition-transform hover:-translate-y-0.5">
                     <strong className="block text-sm break-words">{r.event}</strong>
-                    <span className="block">{r.student_name} · {r.usn}</span>
+                    {group.length > 1 ? <span className="block"><b className="text-blue">{group.length} students</b>: {group.slice(0, 3).map(x => x.student_name).join(', ')}{group.length > 3 && ` and ${group.length - 3} more`}</span> : <span className="block">{r.student_name} · {r.usn}</span>}
+                    {s === 'requested' && group.length === 1 && <span className="mt-1.5 block"><TeamMark r={r} /></span>}
+                    {group.filter(doubtful).length > 0 && group.length > 1 && <span className="badge submitted mt-1.5 whitespace-normal!">{group.filter(doubtful).length} not on a festing team</span>}
                     <span className="mt-1 block text-muted">{fmtRange(r.date_from, r.date_to)}<br />{r.courses.map(c => c.name).join(', ')} · {r.hours_logged} of {r.hours_required} h</span>
                     {(s === 'requested' || s === 'planned') && <Deadline date={s === 'requested' ? r.approve_by : r.submit_by} label={s === 'requested' ? 'Approve by' : 'Submits by'} today={meta.data.today} />}
                     <span className="mt-2 block font-semibold text-blue">{s === 'requested' ? 'Approve and give activities →' : s === 'submitted' ? 'Check the work →' : 'View details →'}</span>
                   </button>
-                ))}
+                  )
+                })}
                 {rows.length === 0 && <p className="px-1 pb-2 text-[13px] text-muted">Nothing here.</p>}
               </div>
             )
@@ -102,7 +166,7 @@ export default function Faculty() {
         <Head kicker="Planning ahead" title="Who is away, and when" />
         <div className="mt-6"><Calendar requests={list} today={meta.data.today} showNames onOpen={r => setOpenId(r.id)} /></div>
       </div></section>
-      {open && <Modal title={open.event} onClose={() => setOpenId('')} wide><Decide key={open.id + open.status} r={open} /><RequestDetail r={open} outcomes={meta.data.outcomes} /></Modal>}
+      {open && <Modal title={open.event} onClose={() => setOpenId('')} wide><Decide key={open.id + open.status} r={open} all={all} onOpen={setOpenId} /><RequestDetail r={open} outcomes={meta.data.outcomes} /></Modal>}
     </>
   )
 }

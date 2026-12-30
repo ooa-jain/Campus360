@@ -65,6 +65,7 @@ class StudentProfileIn(Body):
 
 
 class ForumProfileIn(Body):
+    name: Short | None = None
     tagline: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
     about: Long
     contact: Email | Literal[""] = ""
@@ -120,9 +121,27 @@ class RequestIn(Body):
         return self
 
 
+class ClassTimeIn(Body):
+    day: date
+    time_from: Clock
+    time_to: Clock
+
+    @model_validator(mode="after")
+    def order(self):
+        if self.time_to <= self.time_from:
+            raise ValueError("A class must end after it starts")
+        return self
+
+
 class PlanIn(Body):
     plan: Long   # one activity on each line
     due: date | None = None
+    times: list[ClassTimeIn] = Field(default=[], max_length=121)   # when the missed classes are, from the teacher's timetable
+
+
+class PlanManyIn(PlanIn):
+    """One plan for everyone who asked to go to the same event."""
+    ids: list[Short] = Field(min_length=1, max_length=200)
 
 
 class ReasonIn(Body):
@@ -198,6 +217,10 @@ class UsersIn(Body):
 
 class ActiveIn(Body):
     active: bool
+
+
+class MailTestIn(Body):
+    to: Email
 
 
 class CourseIn(Body):
@@ -304,8 +327,13 @@ class ForumEditIn(Body):
     coordinator_id: Annotated[str, StringConstraints(max_length=60)] = ""
 
 
+class JoinIn(Body):
+    forum_id: Short
+    role: Line = "Member"   # what the student does there. The teacher sees it before confirming
+
+
 class JoinForumsIn(Body):
-    forum_ids: list[Short] = Field(min_length=1, max_length=20)
+    forums: list[JoinIn] = Field(min_length=1, max_length=20)
     note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=400)] = ""
 
 
@@ -344,6 +372,23 @@ class JobIn(Body):
     need: int = Field(ge=1, le=500)
 
 
+class QuestionIn(Body):
+    """One question on the form students fill in to take part."""
+    id: Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{4,20}$")]
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    kind: Literal["short", "long", "choice"] = "short"
+    options: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]] = Field(default=[], max_length=20)
+    required: bool = True
+
+    @model_validator(mode="after")
+    def enough(self):
+        if self.kind != "choice":
+            self.options = []
+        elif len(set(self.options)) < max(2, len(self.options)):
+            raise ValueError("A question with choices needs at least two different ones")
+        return self
+
+
 class EventIn(Body):
     title: Short
     about: Long
@@ -358,6 +403,7 @@ class EventIn(Body):
     seats: int | None = Field(default=None, ge=1, le=20_000)
     register_by: date | None = None
     jobs: list[JobIn] = Field(default=[], max_length=12)
+    questions: list[QuestionIn] = Field(default=[], max_length=20)
     hours: float = Field(default=0, ge=0, le=100)   # credited to each volunteer who came
 
     @model_validator(mode="after")
@@ -373,12 +419,15 @@ class EventIn(Body):
         names = [j.name.lower() for j in self.jobs]
         if len(set(names)) < len(names):
             raise ValueError("Two volunteer jobs have the same name")
+        if len({q.id for q in self.questions}) < len(self.questions):
+            raise ValueError("Two questions are the same")
         return self
 
 
 class SignupIn(Body):
     kind: Literal["take_part", "volunteer", "no"]
     job: Annotated[str, StringConstraints(strip_whitespace=True, max_length=60)] = ""
+    answers: dict[Annotated[str, StringConstraints(max_length=20)], Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]] = Field(default={}, max_length=20)
 
 
 class UpdateIn(Body):

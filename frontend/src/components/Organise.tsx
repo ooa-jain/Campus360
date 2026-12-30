@@ -7,6 +7,7 @@ import { shrink } from '../lib/picture'
 import { fmtDate, plural } from '../lib/utils'
 import { Field, Modal } from './common'
 import { FindStudent } from './FindStudent'
+import { Share } from './Share'
 
 /** Everything the organiser does with an event once it is posted. */
 export function Organise({ e, today }: { e: EventDetail; today: string }) {
@@ -37,6 +38,7 @@ export function Organise({ e, today }: { e: EventDetail; today: string }) {
   }
   return (
     <div className="card grid gap-3">
+      {!over && <div className="mb-2 grid gap-3 rounded-[18px] bg-sun p-5"><h3>Share it with students</h3><p className="text-sm">The link opens your event{e.questions.length ? ' and its form' : ''}. Students apply right there, and their name, register number and class come along by themselves.</p><Share e={e} /></div>}
       <h3>Run this event</h3>
       {running
         ? <Link className="btn sun" to={`/events/${e.id}/door`}><MonitorPlay size={18} aria-hidden /> Open the door screen</Link>
@@ -90,7 +92,7 @@ export function PeopleList({ e, people, me, today }: { e: EventDetail; people: P
               <td>{staff ? <Link className="font-bold underline-offset-4 hover:underline" to={`/passport/${p.student_id}`}>{p.name}</Link> : <b>{p.name}</b>}<span className="block text-[13px] text-muted">{p.usn}</span><span className="block text-[13px] text-muted sm:hidden">{[p.study, p.semester && `Sem ${p.semester}`, p.section].filter(Boolean).join(' · ')}</span></td>
               <td className="max-sm:hidden">{p.study}</td>
               <td className="max-sm:hidden">{[p.class_name, p.section].filter(Boolean).join(' ')}<span className="block text-[13px] text-muted">{p.semester && `Semester ${p.semester}`}</span></td>
-              <td>{p.kind === 'volunteer' ? <><b>{p.job}</b><span className="block text-[13px] break-all text-muted">{p.email}</span></> : 'Taking part'}</td>
+              <td>{p.kind === 'volunteer' ? <><b>{p.job}</b><span className="block text-[13px] break-all text-muted">{p.email}</span></> : 'Taking part'}{e.questions.some(x => p.answers[x.id]) && <details className="mt-1 max-w-72 text-[13px]"><summary className="cursor-pointer font-semibold">Their answers</summary>{e.questions.filter(x => p.answers[x.id]).map(x => <p key={x.id} className="mt-1.5 break-words whitespace-pre-line"><span className="block text-muted">{x.text}</span>{p.answers[x.id]}</p>)}</details>}</td>
               <td>{ticking
                 ? <button className={`tick ${p.attended ? 'on' : ''}`} aria-pressed={p.attended} aria-label={`${p.name} came`} disabled={act.isPending} onClick={() => (!p.attended || confirm(`Take back the tick for ${p.name}? Their certificate stops working.`)) && tick(p.student_id, p.name, !p.attended)}>{p.attended && '✓'}</button>
                 : p.attended ? 'Yes' : e.date_from > today ? '' : 'No'}</td>

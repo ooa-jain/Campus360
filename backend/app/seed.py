@@ -5,7 +5,7 @@ from functools import lru_cache
 from .config import academic_year, settings, today
 from .db import db
 from .reference import PILLARS
-from .routes_calendar import usn_key
+from .routes_calendar import name_key, usn_key
 from .routes_register import last_friday
 from .routes_requests import COURSE_KEYS, missed_days
 from .security import hash_password
@@ -13,7 +13,7 @@ from .seed_campus import seed_campus
 
 COLLECTIONS = (
     "users", "classes", "courses", "requests", "checks", "recognitions", "notifications", "counters", "files",
-    "calendar", "memberships", "class_list", "members", "events", "signups",
+    "calendar", "memberships", "class_list", "members", "events", "signups", "fest_teams",
 )
 
 COURSES = [
@@ -52,7 +52,13 @@ REQUESTS = [
         ("BBA401", "approved", ["Build a cash flow sheet for one community shop"], [4], "Very good field evidence."),
         ("BBA404", "approved", ["Test one regression on the shop's sales", "Explain the result to the owner"], [4, 4], "Clear and honest."),
     ], ["PO1", "PO4", "PO5"], "Helped a small shop track credit sales for the first time."),
+    # Three more for the same fest and the same class, so a teacher can answer all of them with one plan.
+    ("b", "Cultural fest prelims", "College fests", 12, 13, "S7", [("BBA401", "requested", [], [], "")], [], ""),
+    ("e", "Cultural fest prelims", "College fests", 12, 13, "S7", [("BBA401", "requested", [], [], "")], [], ""),
+    ("h", "Cultural fest prelims", "College fests", 12, 13, "S7", [("BBA401", "requested", [], [], "")], [], ""),
 ]
+# team, student, role: the only ones who may go to a fest at another college
+FEST_TEAMS = [("Dance", "a", "Coordinator"), ("Dance", "b", "Member"), ("Dance", "d", "Member"), ("Music", "e", "Captain"), ("Quiz", "c", "Member")]
 # title, category, first day, last day (counted from today), semester, led by
 EVENTS = [
     ("Inter-class quiz", "Co-Scholastic (Student-led)", -1, -1, "All", "Sample Quiz Club"),
@@ -210,6 +216,13 @@ def seed_demo(wipe: bool = False) -> None:
             "keys": [usn_key(people[f"student-{s}"]["usn"])], "updated_at": at(1),
         }
         for i, (s, group, team, role) in enumerate(MEMBERS, 1)
+    ])
+    db.fest_teams.insert_many([
+        {
+            "_id": f"t{i}", "team": team, "role": role, "name": people[f"student-{s}"]["name"], "usn": people[f"student-{s}"]["usn"],
+            "key": usn_key(people[f"student-{s}"]["usn"]), "name_key": name_key(people[f"student-{s}"]["name"]), "updated_at": at(1),
+        }
+        for i, (team, s, role) in enumerate(FEST_TEAMS, 1)
     ])
     db.class_list.insert_many([
         {

@@ -49,7 +49,7 @@ export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course
   if (me.role === 'student') {
     const trips = new Set(requests.filter(r => !['declined', 'withdrawn'].includes(r.status) && r.date_to >= meta.today).map(r => r.trip)).size
     return [
-      book('events', 'Student Events', 'And plan my absence', 'sun', 'flag', '/calendar', 'See the events', 'Every sport, fest and event that is coming up. Going to one? Plan your absence from here.'),
+      book('events', 'BBA Event Calendar', 'And plan my absence', 'sun', 'flag', '/calendar', 'See the events', 'Every sport, fest and event that is coming up. Going to one? Plan your absence from here.'),
       book('plans', 'My Plans', 'Where each request stands', 'navy', 'steps', '/plans', 'Open my plans', 'Every event you are going to, and whether each teacher has approved.', [[trips, trips === 1 ? 'event coming up' : 'events coming up'], [count('requested'), 'waiting for a teacher'], [count('planned', 'submitted', 'approved'), 'approved']]),
       book('library', 'My Library', 'One book for each subject', 'green', 'shelf', '/library', 'Open my library', 'Every subject is a book. Open one to see the days you miss and the activities to finish before you go.', [[count('planned'), 'to submit'], [count('submitted'), 'with your teachers'], [count('approved'), 'completed']]),
       book('forums', 'Campus Forums', 'Who runs what', 'coral', 'horn', '/forums', 'Meet the forums', 'See who runs each forum and what it has planned, and tell your class teacher which ones you are in.'),
@@ -58,23 +58,24 @@ export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course
   }
   if (me.role === 'forum') {
     return [
+      book('calendar', 'BBA Event Calendar', 'The whole semester', 'cream', 'month', '/calendar', 'Open the calendar', 'Every event of the college and of all forums. See what is on before you pick a day for yours.'),
       book('team', 'Our Team', 'President to volunteers', 'navy', 'heads', '/team', 'Open our team', 'Add your president, vice president and every other role. Department and semester come from the student record.'),
       book('post', 'Post an Event', 'Told in one go', 'sun', 'horn', '/events/new', 'Post an event', 'Say what, when and who it is for. The right students are told at once, and asked if they want to take part or volunteer.'),
       book('events', 'Our Events', 'Who is coming', 'coral', 'ticket', '/events', 'Open our events', 'Your own events and everything else on campus: who takes part, who volunteers and who came.'),
       book('plans', 'Plans', 'Are their classes settled?', 'sky', 'steps', '/plans', 'See the plans', 'The students who will miss classes for your events, and whether their teachers have agreed.'),
       book('forums', 'Campus Forums', 'Who runs what', 'green', 'arch', '/forums', 'Meet the forums', 'Every forum on campus and the students who run it.'),
-      book('profile', 'Our Profile', me.name, 'cream', 'person', '/account', 'Open our profile', 'Your logo, your colour, what you do, and your password.'),
+      book('profile', 'Our Profile', me.name, 'blue', 'person', '/account', 'Open our profile', 'Your logo, your colour, what you do, and your password.'),
     ]
   }
   const admin = me.role === 'admin'
   return [
+    book('events', 'BBA Event Calendar', 'The whole semester', 'sun', 'month', '/calendar', 'Open the calendar', 'Every fest, workshop, assessment and club event this semester, and who is leading it.'),
     book('desk', admin ? 'All Requests' : 'The Faculty Desk', 'Approve and check work', 'navy', 'steps', '/faculty', 'Open the desk', 'Approve each request, give the activities, then check the work the student submits.', [[count('requested'), 'to approve'], [count('submitted'), 'to check'], [count('approved'), 'completed']]),
     book('classes', admin ? 'Classes' : 'My Classes', 'Students and their forums', 'coral', 'heads', '/classes', admin ? 'Open the classes' : 'Open my classes', 'Add a class from its Excel list and give every student a login. See who works in which forum, and who took part.', [[asked, 'waiting to be confirmed']]),
     book('plans', 'Plans', 'By faculty, student and forum', 'cream', 'flag', '/plans', 'See the plans', 'Who is away for which event: teacher by teacher, student by student and forum by forum.'),
-    book('events', 'Calendar of Events', 'BBA Lalbagh Campus', 'sun', 'month', '/calendar', 'Open the calendar', 'Every fest, workshop, assessment and club event this semester, and who is leading it.'),
     book('forums', 'Campus Forums', 'Who runs what', 'navy', 'horn', '/forums', 'Meet the forums', 'Every forum, the students who run it and what it has planned.'),
     book('register', 'AoL Register', 'Checked every Friday', 'green', 'ticks', '/register', 'Open the register', 'Tick the four pillars every Friday, and recognise students at the end of the month.'),
-    book('committees', 'Committee Lists', 'Matched by USN', 'blue', 'person', '/committees', 'Open the lists', 'The committee lists of the college, with each student and their role.'),
+    book('committees', 'Festing Teams', 'And committee lists', 'blue', 'person', '/committees', 'Open the lists', 'Who is on a festing team and may go to other colleges, and the committee lists of the college.'),
     book('insights', 'Insights', 'Programme view', 'sky', 'bars', '/insights', 'Open insights', 'Where requests stand, whether the weekly checks are met, and which outcomes students are building.'),
     ...(admin ? [book('people', 'People & Courses', 'Academic office', 'coral', 'cap', '/admin', 'Open admin', 'Add people and forums, name each course in-charge and keep the current unit up to date.', [[courses.length, 'courses']])] : []),
   ]

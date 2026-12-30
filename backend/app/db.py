@@ -52,6 +52,8 @@ def ensure_indexes() -> None:
         [("student_id", ASCENDING), ("month", ASCENDING), ("type", ASCENDING)], unique=True
     )
     db.memberships.create_index("keys")
+    db.fest_teams.create_index("key")
+    db.fest_teams.create_index("name_key")
     db.notifications.create_index([("user_id", ASCENDING), ("at", DESCENDING)])
     db.members.create_index([("forum_id", ASCENDING), ("status", ASCENDING)])
     db.members.create_index([("student_id", ASCENDING), ("status", ASCENDING)])

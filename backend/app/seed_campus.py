@@ -53,6 +53,11 @@ SIGNUPS = [
     (7, "a", "volunteer", "Donor care", True), (7, "b", "take_part", "", True), (7, "e", "volunteer", "Donor care", True),
 ]
 
+QUESTIONS = [
+    {"id": "team", "text": "What is the name of your team?", "kind": "short", "options": [], "required": True},
+    {"id": "level", "text": "Have you traded before?", "kind": "choice", "options": ["First time", "A little", "Often"], "required": True},
+]
+
 NOTES = [
     ("student-a", "Finance Forum added you to its team as Event Head", "/forums", 9),
     ("student-a", "Mock Stock Exchange · {0}. Take part or volunteer?", "/events/event-0", 1),
@@ -89,12 +94,14 @@ def seed_campus(people: dict[str, dict], shared: dict, on: Callable[[int], str],
             "_id": f"event-{i}", "title": title, "about": about, "kind": kind, "date_from": on(start), "date_to": on(end), "time_from": begins, "time_to": ends, "venue": venue, "map_link": "",
             "audience": {"semesters": [] if private else semesters, "specializations": [], "members_only": private}, "seats": seats, "register_by": None,
             "jobs": [{"name": n, "need": need} for n, need in jobs], "hours": hours,
+            "questions": QUESTIONS if i == 0 else [],
             "forum_id": f and f"forum-{f}", "organiser": names[f"forum-{f}"] if f else "Academic office", "created_by": f"forum-{f}" if f else "admin-a", "created_at": at(max(1 - start, 1) + 14),
             "status": "open", "updates": [{"text": "Registration desk volunteers: please be at the hall by 9:15.", "to": "volunteers", "at": at(1)}] if i == 0 else [],
         })
     db.events.insert_many(events)
     db.signups.insert_many([{
         "_id": f"event-{e}:student-{s}", "event_id": f"event-{e}", "student_id": f"student-{s}", "kind": kind, "job": job, "attended": here, "at": at(2), "reminded": True,
+        "answers": {"team": f"Team of Student {s.upper()}", "level": "First time"} if e == 0 else {},
         **({"came_at": f"{events[e]['date_from']}T10:20:00+05:30", "how": "code", "name": people[f"student-{s}"]["name"], "code": secrets.token_hex(6).upper()} if here else {}),
     } for e, s, kind, job, here in SIGNUPS])
     db.notifications.insert_many([

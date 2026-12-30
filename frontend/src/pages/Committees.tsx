@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Failed, Field, Head, Loading, Modal } from '../components/common'
+import { FestTeams } from '../components/FestTeams'
 import { UploadButton, UploadErrors } from '../components/Upload'
 import { useAct, useMe } from '../lib/api'
 import { roleLine, useClassList, useMembers, useUpload, type Member } from '../lib/calendar'
@@ -127,7 +128,8 @@ function Members() {
 export default function Committees() {
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker="Students" title="Committee lists" sub="The committee and forum lists of the college. Each student is matched by register number." />
+      <Head kicker="Students" title="Festing teams and committees" sub="Who may go to fests at other colleges, and who does what in the committees. Each student is matched by register number." />
+      <FestTeams />
       <Members />
       <EarlierLists />
     </div></section>

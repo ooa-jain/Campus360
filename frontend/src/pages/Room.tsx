@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, LogOut, UserRound, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AskForums } from '../components/AskForums'
+import { Link, Navigate } from 'react-router-dom'
+import { CalendarStrip } from '../components/CalendarStrip'
 import { Failed, Loading } from '../components/common'
 import { GuideWelcome } from '../components/Guide'
 import { Bellbox, useSignOut } from '../components/Layout'
@@ -27,6 +27,7 @@ export default function Room() {
   )
   if (failed) return <Failed error={failed.error!} retry={() => { meta.refetch(); if (!forum) { requests.refetch(); courses.refetch() } }} />
   if (!me || !books) return <Loading />
+  if (student && !me.forums_asked) return <Navigate to="/welcome" replace />   // a new student makes a profile first
   const waiting = asked + (requests.data ?? []).filter(r => (student ? r.status === 'planned' : ['requested', 'submitted'].includes(r.status))).length
   // A different set of books starts the room afresh; new numbers on the same books do not.
   return <Shelves key={books.map(b => b.id).join()} me={me} books={books} waiting={waiting} />
@@ -127,6 +128,7 @@ function Shelves({ me, books, waiting }: { me: User; books: Book[]; waiting: num
           </span></span>
         </h1>
         <p>Hello, {me.name}. Open a book to start.{!me.profile_done && !me.demo && <> <Link className="underline" to="/account">Finish your profile</Link></>}</p>
+        <CalendarStrip />
       </div>
 
       {b && (
@@ -145,8 +147,7 @@ function Shelves({ me, books, waiting }: { me: User; books: Book[]; waiting: num
         </>
       )}
 
-      {/* The question about forums waits until the video guide has been closed. */}
-      {me.role === 'student' && me.guide_seen && !me.forums_asked ? <AskForums me={me} first onClose={() => {}} /> : <GuideWelcome me={me} />}
+      <GuideWelcome me={me} />
       <div className="tip" ref={tip} aria-hidden />
     </main>
   )

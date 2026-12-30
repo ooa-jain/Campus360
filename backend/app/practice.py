@@ -1,4 +1,4 @@
-"""One-click "Login as Student", "Login as Faculty" and "Login as Forum" on the real site.
+"""The three demo logins on the real site: demo.student, demo.faculty and demo.forum.
 
 Each visitor gets a private copy of made-up people and events, kept only in this server's memory. The session cookie
 names that copy, and every request with the cookie is pointed at it before any route runs. So a visitor can never read
@@ -18,13 +18,14 @@ from .db import ensure_indexes, visit
 from .security import COOKIE
 from .seed import seed_demo
 
-ACCOUNTS = {"student-a": "student", "faculty-a": "faculty", "forum-a": "forum"}   # no admin: that one always signs in with a password
+# These names open the practice copy with DEMO_PASSWORD. There is no admin here: that one signs in for real.
+LOGINS = {"demo.student": "student-a", "demo.faculty": "faculty-a", "demo.forum": "forum-a"}
 IDLE = 2 * 3600   # seconds without a click before a copy is forgotten
 # These keep visitors from filling the server's memory: copies kept at once, changes and bytes sent in each, and one file.
 MAX_VISITS, MAX_CHANGES, MAX_BYTES, MAX_UPLOAD = 40, 300, 3_000_000, 200_000
 
 # Signing in for real must always look in the real database, even from a browser that was practising.
-OUTSIDE = ("/api/auth/login", "/api/auth/demo")
+OUTSIDE = ("/api/auth/login",)
 
 
 class Visit:

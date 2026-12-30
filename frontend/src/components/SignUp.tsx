@@ -38,13 +38,16 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
   const act = useAct()
   const all = useEvents()
   const [changing, setChanging] = useState(false)
+  const [answers, setAnswers] = useState<Record<string, string>>(e.mine?.answers ?? {})
+  const form = useRef<HTMLFormElement>(null)
   const mine = e.mine, going = mine?.kind === 'take_part' || mine?.kind === 'volunteer'
   const over = e.date_to < meta.today, today = e.date_from <= meta.today && !over
   const left = e.seats === null ? null : Math.max(0, e.seats - e.take_part)
   const clash = clashes(e, all.data ?? [])
   const say = async (kind: 'take_part' | 'volunteer' | 'no', job = '') => {
+    if (kind !== 'no' && form.current && !form.current.reportValidity()) return   // the browser points at the question that is still empty
     const done = kind === 'no' ? going ? 'The organiser knows you are not coming' : 'Noted. You can still change your mind.' : kind === 'volunteer' ? `You volunteer: ${job}` : 'You are taking part'
-    const saved = await act.mutateAsync({ path: `/events/${e.id}/signup`, method: 'PUT', body: { kind, job }, done }).then(() => true, () => false)   // the reason is already on screen
+    const saved = await act.mutateAsync({ path: `/events/${e.id}/signup`, method: 'PUT', body: { kind, job, answers: kind === 'no' ? {} : answers }, done }).then(() => true, () => false)   // the reason is already on screen
     if (saved) setChanging(false)
     if (saved && kind !== 'no') cheer()
   }
@@ -73,7 +76,7 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
             <Link className="btn sm ghost" to={`/absence?event=${encodeURIComponent(e.id)}`}>Missing class? Plan it</Link>
           </div>
           <div className="flex gap-5 text-[13px] font-semibold">
-            {e.open && (e.jobs.length > 0 || mine!.kind === 'volunteer') && <button className="underline" onClick={() => setChanging(true)}>Change</button>}
+            {e.open && (e.jobs.length > 0 || e.questions.length > 0 || mine!.kind === 'volunteer') && <button className="underline" onClick={() => setChanging(true)}>Change</button>}
             <button className="underline" disabled={act.isPending} onClick={() => confirm(`Tell the organiser you are not coming to ${e.title}?`) && say('no')}>I can't come any more</button>
           </div>
         </>
@@ -82,7 +85,16 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
         <>
           <h3 className="text-2xl">{changing ? 'Change your mind?' : 'Do you want to take part?'}</h3>
           {clash.length > 0 && <p className="note r">You already signed up for {clash.map(x => x.title).join(' and ')} at that time.</p>}
-          {mine?.kind !== 'take_part' && <button className="btn green" disabled={act.isPending || left === 0} onClick={() => say('take_part')}>{left === 0 ? 'All seats are taken' : 'Take part'}</button>}
+          {e.questions.length > 0 && (
+            <form ref={form} className="grid gap-3.5 rounded-[18px] bg-paper p-4" onSubmit={ev => ev.preventDefault()}>
+              <p className="text-sm text-muted">Your name, register number and class are filled in for you.</p>
+              {e.questions.map(q => {
+                const own = { className: 'input bg-white!', required: q.required, maxLength: 2000, value: answers[q.id] ?? '', onChange: (ev: { target: { value: string } }) => setAnswers({ ...answers, [q.id]: ev.target.value }) }
+                return <Field key={q.id} label={q.required ? q.text : `${q.text} (optional)`}>{q.kind === 'long' ? <textarea {...own} rows={3} /> : q.kind === 'choice' ? <select className={own.className} required={own.required} value={own.value} onChange={own.onChange}><option value="">Choose</option>{q.options.map(o => <option key={o}>{o}</option>)}</select> : <input {...own} />}</Field>
+              })}
+            </form>
+          )}
+          {(mine?.kind !== 'take_part' || e.questions.length > 0) && <button className="btn green" disabled={act.isPending || (left === 0 && mine?.kind !== 'take_part')} onClick={() => say('take_part')}>{mine?.kind === 'take_part' ? 'Save my answers' : left === 0 ? 'All seats are taken' : e.questions.length ? 'Send my application' : 'Take part'}</button>}
           {left !== null && left > 0 && mine?.kind !== 'take_part' && <p className="-mt-2 text-center text-sm text-muted">{plural(left, 'seat')} left</p>}
           {e.jobs.length > 0 && (
             <div>

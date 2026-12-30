@@ -1,12 +1,12 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Failed, Field, Head, Loading, Modal, NoteBox } from '../components/common'
 import { EventTabs } from '../components/EventTabs'
 import { UploadButton, UploadErrors } from '../components/Upload'
 import { useAct, useMe, useMeta } from '../lib/api'
-import { addDays, eventStatuses, googleLink, off, roleLine, useCalendar, useFeed, useMyRoles, useUpload, type CalEvent } from '../lib/calendar'
+import { addDays, eventStatuses, googleLink, off, roleLine, useAllEvents, useFeed, useMyRoles, useUpload, type CalEvent } from '../lib/calendar'
 import { fmtDate, fmtMonth, fmtRange, fmtShort, plural, shiftMonth } from '../lib/utils'
 
 const blank: Omit<CalEvent, 'id' | 'mine'> = { title: '', category: '', description: '', start: '', end: '', semester: 'All', led_by: '', coordinator: '', team: '', date_status: '', status: 'Planned', remarks: '' }
@@ -147,7 +147,8 @@ type Imported = { added: number; updated: number; kept: number; errors: string[]
 export default function EventsCalendar() {
   const { data: me } = useMe()
   const { data: meta } = useMeta()
-  const events = useCalendar()
+  const events = useAllEvents()
+  const navigate = useNavigate()
   const file = useUpload<Imported>('/admin/calendar/import', r => `${plural(r.added, 'event')} added, ${r.updated} updated${r.kept ? `, ${r.kept} edited here and left alone` : ''}`)
   const [picked, setPicked] = useState('')
   const [q, setQ] = useState('')
@@ -156,10 +157,12 @@ export default function EventsCalendar() {
   // The open event is part of the address, so a notification can lead straight to it.
   const [params, setParams] = useSearchParams()
   const open = params.get('event')
-  const setOpen = (id: string | null) => setParams(id ? { event: id } : {}, { replace: true })
+  const setOpen = (id: string | null) => { const link = events.data?.find(e => e.id === id)?.link; return link ? navigate(link) : setParams(id ? { event: id } : {}, { replace: true }) }
+  const [view, setView] = useState(localStorage.getItem('calendar-view') === 'list' ? 'list' : 'month')
+  const show = (v: string) => { setView(v); localStorage.setItem('calendar-view', v) }   // each person's own choice is kept
   const [form, setForm] = useState<CalEvent | 'new' | null>(null)
   const [subscribe, setSubscribe] = useState(false)
-  if (events.isError) return <Failed error={events.error} retry={events.refetch} />
+  if (events.isError) return <Failed error={events.error!} retry={events.refetch} />
   if (!events.data || !meta) return <Loading />
 
   const admin = me?.role === 'admin', student = me?.role === 'student'
@@ -185,12 +188,21 @@ export default function EventsCalendar() {
     </button></li>
   )
 
+  // Everything from today on, month by month, for people who would rather read a list.
+  const coming = shown.filter(e => e.start && e.end! >= meta.today), begins = (e: CalEvent) => (e.start! < meta.today ? meta.today : e.start!).slice(0, 7)
+  const List = () => (
+    <>
+      {[...new Set(coming.map(begins))].sort().map(at => <section key={at} className="mb-6"><h3>{fmtMonth(at)}</h3><ul>{coming.filter(e => begins(e) === at).map(e => <Row key={e.id} e={e} />)}</ul></section>)}
+      {!coming.length && <p className="text-sm text-muted">Nothing is coming up{all.length ? ' that fits' : ' yet'}.</p>}
+    </>
+  )
+
   return (
     <section className="pt-9 pb-16"><div className="wrap">
       <EventTabs />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <Head kicker="BBA Lalbagh Campus" title={student ? 'Student events' : 'Calendar of events'} sub="Everything happening this semester. Select an event to see who is leading it." />
-        <div className="flex flex-wrap gap-2.5"><button className="btn sm sun" onClick={() => setSubscribe(true)}><CalendarPlus size={15} /> Add all to Google Calendar</button>{admin && <><button className="btn sm ghost" onClick={() => setForm('new')}><Plus size={15} /> Add an event</button><UploadButton label="Upload calendar (Excel)" busy={file.busy} onFile={file.send} /></>}</div>
+        <Head kicker="BBA Lalbagh Campus" title="BBA event calendar" sub="Everything happening this semester, from the college and from every forum. Select an event to see more." />
+        <div className="flex flex-wrap gap-2.5"><button className="btn sm sun" onClick={() => setSubscribe(true)}><CalendarPlus size={15} /> Add all to Google Calendar</button>{me?.role === 'forum' && <Link className="btn sm" to="/events/new"><Plus size={15} /> Add our event</Link>}{admin && <><button className="btn sm ghost" onClick={() => setForm('new')}><Plus size={15} /> Add an event</button><UploadButton label="Upload calendar (Excel)" busy={file.busy} onFile={file.send} /></>}</div>
       </div>
       <UploadErrors errors={file.errors} />
       {student && (
@@ -206,6 +218,8 @@ export default function EventsCalendar() {
           <select className="input" aria-label="Category" value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select>
           <select className="input" aria-label="Semester" value={semester} onChange={e => setSemester(e.target.value)}><option value="">All semesters</option>{[1, 2, 3, 4, 5, 6].map(s => <option key={s} value={s}>Semester {s}</option>)}</select>
         </div>
+        <div className="mb-5 flex gap-2" role="group" aria-label="How to show the events">{[['month', 'Month'], ['list', 'List']].map(([k, label]) => <button key={k} className={`chip ${view === k ? 'on' : ''}`} aria-pressed={view === k} onClick={() => show(k)}>{label}</button>)}</div>
+        {view === 'list' ? <List /> : <>
         <div className="mb-4 flex items-center justify-between">
           <button className="rounded-full p-2 hover:bg-paper" aria-label="Previous month" onClick={() => setPicked(shiftMonth(month, -1))}><ChevronLeft /></button>
           <h3 aria-live="polite">{fmtMonth(month)} · {plural(inMonth.length, 'event')}</h3>
@@ -228,6 +242,7 @@ export default function EventsCalendar() {
         </div>
         <ul className="md:mt-6">{inMonth.map(e => <Row key={e.id} e={e} />)}</ul>
         {inMonth.length === 0 && <p className="mt-3 text-sm text-muted">{all.length ? 'No events match in this month.' : admin ? 'No events yet. Upload the calendar workbook to fill this page.' : 'No events have been added yet.'}</p>}
+        </>}
       </div>
       {undated.length > 0 && <div className="card mt-6"><h3>Dates to be announced · {undated.length}</h3><ul className="mt-2">{undated.map(e => <Row key={e.id} e={e} />)}</ul></div>}
       {subscribe && <Subscribe onClose={() => setSubscribe(false)} />}

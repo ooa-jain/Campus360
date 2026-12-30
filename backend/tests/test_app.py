@@ -238,8 +238,8 @@ def test_courses_and_analytics(as_user):
     assert a.put("/api/admin/courses", json={**course, "faculty_id": "student-a"}).status_code == 422
     assert len(a.get("/api/courses").json()) == 5
     d = a.get("/api/analytics").json()
-    assert sum(x["value"] for x in d["status"]) == sum(x["value"] for x in d["tracks"]) == 14
-    assert len(d["compliance"]) == 8 and d["needs_action"] == 4
+    assert sum(x["value"] for x in d["status"]) == sum(x["value"] for x in d["tracks"]) == 17
+    assert len(d["compliance"]) == 8 and d["needs_action"] == 7
     assert TestClient(app).get("/api/public/stats").json()["approved"] == 7
 
 

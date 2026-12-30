@@ -4,6 +4,7 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from pymongo import ReturnDocument
 
+from . import mailer
 from .accounts import add_account, study
 from .config import now_iso
 from .db import db
@@ -103,21 +104,25 @@ def forum(forum_id: str, user: dict = Depends(current_user)):
 def join(body: JoinForumsIn, user: dict = Depends(student_only)):
     """The class teacher confirms it. Without a class teacher, the academic office does."""
     asked = []
-    for forum_id in dict.fromkeys(body.forum_ids):
+    for forum_id, role in {f.forum_id: f.role for f in body.forums}.items():
         found, key = get_forum(forum_id), f"{forum_id}:{user['_id']}"
         old = db.members.find_one({"_id": key})
         if old and old["status"] in ("active", "requested"):
             continue
         db.members.replace_one({"_id": key}, {
-            "_id": key, "forum_id": forum_id, "student_id": user["_id"], "role": "Member", "status": "requested",
+            "_id": key, "forum_id": forum_id, "student_id": user["_id"], "role": role, "status": "requested",
             "note": body.note, "source": "student", "asked_at": now_iso(),
         }, upsert=True)
-        asked.append(found["name"])
+        asked.append(found["name"] if role == "Member" else f"{found['name']} ({role})")
     db.users.update_one({"_id": user["_id"]}, {"$set": {"forums_asked": True}})
     if asked:
         teacher = user.get("class_teacher_id")
         to = [teacher] if teacher else [a["_id"] for a in db.users.find({"role": "admin", "active": True}, {"_id": 1})]
         notify(to, f"{user['name']} says they are in {' and '.join(asked)}. Please confirm.", "/classes")
+        mailer.write_to(
+            list(db.users.find({"_id": {"$in": to}, "active": True})), f"Please confirm: {user['name']} is in a forum",
+            [f"{user['name']} ({user.get('usn') or 'no register number'}) says they are in:", *(f"- {a}" for a in asked)], "/classes",
+        )
     return {"asked": asked, "teacher": user.get("class_teacher_name") or "the academic office"}
 
 

@@ -4,7 +4,7 @@ import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Failed, Field, Head, Loading } from '../components/common'
-import { api, useAct, useEvent, useMe, useMeta, type Audience, type EventDetail } from '../lib/api'
+import { api, useAct, useEvent, useMe, useMeta, type Audience, type EventDetail, type Question } from '../lib/api'
 import { shrink } from '../lib/picture'
 import { plural } from '../lib/utils'
 
@@ -24,6 +24,8 @@ function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
   })
   const [who, setWho] = useState<Audience>(old?.audience ?? { semesters: [], specializations: [], members_only: false })
   const [jobs, setJobs] = useState((old?.jobs ?? []).map((j, key) => ({ key, name: j.name, need: String(j.need), taken: j.taken })))
+  const [asked, setAsked] = useState((old?.questions ?? []).map(q => ({ ...q, choices: q.options.join('\n') })))
+  const ask = (id: string, v: Partial<(typeof asked)[number]>) => setAsked(list => list.map(q => q.id === id ? { ...q, ...v } : q))
   const [poster, setPoster] = useState('')
   const reach = useQuery({ queryKey: ['reach', who], queryFn: () => api<{ students: number; specializations: string[] }>('/event-reach', 'POST', who), placeholderData: keepPreviousData })
   if (!meta) return <Loading />
@@ -42,6 +44,7 @@ function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
     const body = {
       ...f, time_from: f.time_from || null, time_to: f.time_to || null, register_by: f.register_by || null, seats: f.seats ? Number(f.seats) : null,
       hours: jobs.length ? Number(f.hours || 0) : 0, jobs: jobs.map(j => ({ name: j.name, need: Number(j.need) })), audience: who,
+      questions: asked.map(({ choices, ...q }) => ({ ...q, options: q.kind === 'choice' ? choices.split('\n').map(o => o.trim()).filter(Boolean) : [] })),
     }
     const r = await act.mutateAsync({ path: '/events' + (old ? `/${old.id}` : ''), method: old ? 'PUT' : 'POST', body }).catch(() => null)   // the reason is already on screen
     if (!r) return
@@ -99,6 +102,23 @@ function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
           ))}
           <button type="button" className="btn sm ghost justify-self-start" disabled={jobs.length >= 12} onClick={() => setJobs([...jobs, { key: Date.now(), name: '', need: '4', taken: 0 }])}><Plus size={15} aria-hidden /> Add a job</button>
           {jobs.length > 0 && <div className="max-w-64"><Field label="Volunteer hours each one earns"><input {...bind('hours')} type="number" min={0} max={100} step="0.5" placeholder="0" /></Field></div>}
+        </Part>
+        <Part n={5} title="Your form">
+          <p className="text-sm text-muted">Name, register number, class, section and semester are filled in by themselves. Add anything else you want to ask, such as a team name or a phone number.</p>
+          {asked.map((q, i) => (
+            <div key={q.id} className="grid gap-3 rounded-2xl bg-paper p-4">
+              <div className="flex items-end gap-2.5">
+                <div className="min-w-0 flex-1"><Field label={`Question ${i + 1}`}><input className="input bg-white!" required maxLength={300} value={q.text} onChange={e => ask(q.id, { text: e.target.value })} placeholder="e.g. What is the name of your team?" /></Field></div>
+                <button type="button" className="mb-1.5 rounded-full p-2 hover:bg-white" aria-label={`Remove question ${i + 1}`} onClick={() => setAsked(asked.filter(x => x.id !== q.id))}><X size={18} /></button>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                <select className="input w-auto! bg-white!" aria-label={`Kind of answer ${i + 1}`} value={q.kind} onChange={e => ask(q.id, { kind: e.target.value as Question['kind'] })}><option value="short">Short answer</option><option value="long">Long answer</option><option value="choice">Pick one</option></select>
+                <label className="flex items-center gap-2"><input type="checkbox" checked={q.required} onChange={e => ask(q.id, { required: e.target.checked })} /> Must be answered</label>
+              </div>
+              {q.kind === 'choice' && <Field label="Choices, one on each line"><textarea className="input bg-white!" required rows={3} value={q.choices} onChange={e => ask(q.id, { choices: e.target.value })} placeholder={'Solo\nGroup'} /></Field>}
+            </div>
+          ))}
+          <button type="button" className="btn sm ghost justify-self-start" disabled={asked.length >= 20} onClick={() => setAsked([...asked, { id: 'q' + Math.random().toString(36).slice(2, 10).padEnd(6, '0'), text: '', kind: 'short', options: [], required: true, choices: '' }])}><Plus size={15} aria-hidden /> Add a question</button>
         </Part>
       </div>
       <div className="rounded-[22px] bg-sun p-7 lg:sticky lg:top-24">

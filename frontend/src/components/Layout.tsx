@@ -14,10 +14,10 @@ export const isOn = (pathname: string, [to, , also]: Tab) => [to, also].some(a =
 
 export const tabs: Record<Role | 'guest', Tab[]> = {
   guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/room', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
-  student: [['/room', 'My room'], ['/calendar', 'Events', '/events'], ['/plans', 'My plans', '/absence'], ['/library', 'My library'], ['/forums', 'Forums'], ['/passport', 'My passport']],
-  faculty: [['/room', 'My room'], ['/classes', 'My classes', '/committees'], ['/plans', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
-  forum: [['/room', 'My room'], ['/team', 'Our team'], ['/events', 'Events', '/calendar'], ['/plans', 'Plans'], ['/forums', 'Forums']],
-  admin: [['/room', 'My room'], ['/classes', 'Classes', '/committees'], ['/plans', 'Plans'], ['/calendar', 'Events', '/events'], ['/forums', 'Forums'], ['/faculty', 'All requests'], ['/register', 'AoL register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
+  student: [['/room', 'My room'], ['/calendar', 'BBA calendar', '/events'], ['/plans', 'My plans', '/absence'], ['/library', 'My library'], ['/forums', 'Forums'], ['/passport', 'My passport']],
+  faculty: [['/room', 'My room'], ['/calendar', 'BBA calendar', '/events'], ['/classes', 'My classes', '/committees'], ['/plans', 'Plans'], ['/forums', 'Forums'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
+  forum: [['/room', 'My room'], ['/calendar', 'BBA calendar'], ['/events', 'Our events'], ['/team', 'Our team'], ['/plans', 'Plans'], ['/forums', 'Forums']],
+  admin: [['/room', 'My room'], ['/calendar', 'Calendar', '/events'], ['/classes', 'Classes', '/committees'], ['/plans', 'Plans'], ['/forums', 'Forums'], ['/faculty', 'Requests'], ['/register', 'Register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
 }
 
 /** A row of links. A blue pill slides to the page you are on, or to the address in `on` when several of them share one page. */

@@ -1,17 +1,19 @@
+import smtplib
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import ValidationError
 
+from . import mailer
 from .accounts import create_user, first_error, login_sheet, renew
-from .config import today
+from .config import settings, today
 from .db import db, in_memory, is_sample, visit
 from .reference import EVENT_KINDS, FORUM_COLORS, FORUM_ROLES, OUTCOMES, PILLARS, RECOGNITIONS, SEMESTERS, STATUSES, STEPS, TRACKS, semester_of
 from .routes_calendar import remind
 from .routes_events import remind_events
 from .routes_register import last_friday
 from .routes_requests import COURSE_KEYS, remind_work
-from .schemas import ActiveIn, CourseIn, UserIn, UsersIn
+from .schemas import ActiveIn, CourseIn, MailTestIn, UserIn, UsersIn
 from .security import academic, admin_only, current_user, public_user, staff_only
 
 router = APIRouter(prefix="/api")
@@ -161,6 +163,25 @@ def save_course(body: CourseIn, user: dict = Depends(admin_only)):
 def delete_course(code: str, user: dict = Depends(admin_only)):
     # Past requests keep their own copy of the course details.
     db.courses.delete_one({"_id": code})
+
+
+@router.get("/admin/mail", tags=["admin"])
+def mail_status(user: dict = Depends(admin_only)):
+    return {"on": mailer.is_on() and not is_sample(), "sender": settings.mail_from if not is_sample() else ""}
+
+
+@router.post("/admin/mail/test", tags=["admin"])
+def mail_test(body: MailTestIn, user: dict = Depends(admin_only)):
+    """Sends one email now and says what went wrong, if something did."""
+    if is_sample() or not mailer.is_on():
+        raise HTTPException(409, "Email is not set up yet. Run bash deploy/settings.sh on the server.")
+    try:
+        mailer.deliver(body.to, "Campus360 can send email", "This is a test. Teachers will get an email like this when a student sends a request.")
+    except smtplib.SMTPAuthenticationError:
+        raise HTTPException(409, "The mail server refused the username or password. Gmail needs an app password.") from None
+    except (OSError, smtplib.SMTPException) as e:
+        raise HTTPException(409, f"The email could not be sent ({type(e).__name__}). Check the mail server and the port.") from None
+    return {"ok": True}
 
 
 @router.post("/admin/reset-demo", tags=["admin"])

@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Failed, Field, Head, Loading } from '../components/common'
 import { PlanTabs } from '../components/PlanBoard'
 import { useAct, useCourses, useEvents, useMeta, type CampusEvent, type Course, type Meta, type Req } from '../lib/api'
-import { addDays, off, useCalendar, type CalEvent } from '../lib/calendar'
+import { addDays, isTwin, off, useCalendar, type CalEvent } from '../lib/calendar'
 import { isGoing } from '../lib/campus'
 import { ASK_DAYS, SUBMIT_DAYS, eventDays, fmtDate, fmtDay, fmtRange } from '../lib/utils'
 
@@ -24,7 +24,6 @@ const posted = (e: CampusEvent, meta: Meta): Choice => ({
   id: e.id, title: e.title, category: `${e.kind}, ${meta.event_kinds[e.kind] ?? ''}`, description: '', start: e.date_from, end: e.date_to, semester: '', led_by: e.organiser, coordinator: '', team: '', date_status: '',
   status: e.status === 'open' ? 'Planned' : 'Cancelled', mine: e.for_me || isGoing(e), posted: true,
 })
-const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 
 /** The form where a student plans an absence. A link can already hold the event, or the kind of event. */
 export default function Absence() {
@@ -36,7 +35,7 @@ export default function Absence() {
   const all: Choice[] = [...events.data, ...campus.data.map(e => posted(e, meta.data))].filter(e => e.mine && e.start && e.end! >= meta.data.today && !off(e))
   const event = all.find(e => e.id === from.get('event')) ?? null
   // The same event can be on the college calendar and be posted by its forum. One line is enough.
-  const twin = (e: Choice) => !e.posted && all.some(x => x.posted && plain(x.title) === plain(e.title) && x.start! <= e.end! && e.start! <= x.end!)
+  const twin = (e: Choice) => !e.posted && isTwin(e, all.filter(x => x.posted))
   const open = all.filter(e => e === event || !twin(e)).sort((a, b) => a.start!.localeCompare(b.start!))
   const kind = KINDS.find(k => k.id === from.get('for')) ?? (event && KINDS.find(k => k.find.test(`${event.title} ${event.category}`)))
   return <Planner key={from.toString()} meta={meta.data} courses={courses.data} open={open} start={event} startKind={kind?.id ?? (event ? 'fest' : '')} />
@@ -113,6 +112,7 @@ function Planner({ meta, courses, open, start, startKind }: { meta: Meta; course
                 </div>
               ) : own ? (
                 <>
+                  {kind.id === 'fest' && <p className="note">Only students on a festing team go to fests at other colleges. Your teacher sees whether you are on the list.</p>}
                   <p className="text-sm">Add the event yourself. Your teacher will check it. <button type="button" className="font-semibold underline" onClick={() => setOwn(false)}>Choose from the list of events</button></p>
                   <Field label="Name of the event"><input className="input" required maxLength={160} placeholder="e.g. Inter-college management fest" value={f.event} onChange={e => setF({ ...f, event: e.target.value })} /></Field>
                   <Field label="Which college or organiser is holding it? (optional)"><input className="input" maxLength={160} value={f.host} onChange={e => setF({ ...f, host: e.target.value })} /></Field>

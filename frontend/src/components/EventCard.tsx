@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import type { CampusEvent } from '../lib/api'
 import { audienceText, everyone, hoursOf, isGoing, kindIcon, placesLeft, tone } from '../lib/campus'
 import { fmtShort, plural } from '../lib/utils'
+import { Avatar } from './Avatar'
 import { Big } from './Motion'
 
 /** The poster someone uploaded, or one drawn from the forum's colour, the kind of event and its name. `bare` leaves out the name. */
-export function Poster({ e, bare, className = '' }: { e: CampusEvent; bare?: boolean; className?: string }) {
+export function Poster({ e, bare, open, className = '' }: { e: Pick<CampusEvent, 'id' | 'kind' | 'poster' | 'color' | 'title' | 'date_from'>; bare?: boolean; open?: boolean; className?: string }) {
   const Icon = kindIcon(e.kind)
-  if (e.poster) return <img src={`/api/events/${e.id}/poster?at=${encodeURIComponent(e.poster)}`} alt="" className={`object-cover ${className}`} />
+  if (e.poster) return <img src={`/api${open ? '/public' : ''}/events/${e.id}/poster?at=${encodeURIComponent(e.poster)}`} alt="" className={`object-cover ${className}`} />
   return (
     <div className={`relative isolate overflow-hidden ${className}`} style={tone(e.color)}>
       <Icon aria-hidden strokeWidth={bare ? 1 : 1.2} className={`absolute -z-10 ${bare ? '-right-[4%] -bottom-[8%] size-[88%] opacity-30' : '-right-[6%] -bottom-[14%] size-[62%] opacity-25'}`} />
@@ -46,7 +47,7 @@ export function EventCard({ e }: { e: CampusEvent }) {
         <span className="absolute top-3.5 left-3.5"><DayLeaf day={e.date_from} /></span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <p className="text-xs font-bold text-blue">{e.kind} · {e.organiser}</p>
+        <p className="flex items-center gap-2 text-xs font-bold text-blue">{e.logo && <Avatar user={{ id: e.forum_id!, name: e.organiser, photo: e.logo }} size={26} />}{e.kind} · {e.organiser}</p>
         {e.poster && <h3 className="break-words group-hover:underline">{e.title}</h3>}
         <p className="flex items-start gap-1.5 text-sm text-muted"><MapPin size={15} className="mt-0.5 flex-none" aria-hidden /><span>{e.venue}{e.time_from && <>, {hoursOf(e)}</>}{e.date_to !== e.date_from && <>, until {fmtShort(e.date_to)}</>}</span></p>
         {audienceText(e.audience) !== everyone && <p className="text-sm">For {audienceText(e.audience)}</p>}

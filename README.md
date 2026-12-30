@@ -26,13 +26,31 @@ In demo mode the sign-in page opens with one click as a student, a teacher, a fo
 | Forum | `finance.forum` |
 | Admin | `admin@example.com` |
 
-The real site has **Look around as a student**, **a teacher** and **a forum** too, with no password. Each visitor gets a practice copy of their own with made-up people, kept in the server's memory and forgotten after two idle hours (`backend/app/practice.py`). It can never read or change real records.
+The real site holds no made-up data and does not mention a demo. To show it to someone, give them one of these logins, with the password `sample-pass-2026`:
+
+| Role | Sign in with |
+|---|---|
+| Student | `demo.student` |
+| Faculty | `demo.faculty` |
+| Forum | `demo.forum` |
+
+Each sign-in gets a practice copy of its own with made-up people, kept in the server's memory and forgotten after two idle hours (`backend/app/practice.py`). It can never read or change real records, and two people do not see each other's changes.
 
 Admin always signs in with a password, under **Faculty**. To create that login, or change its password, run this on the server in the git copy of the project:
 
 ```bash
 bash deploy/admin.sh
 ```
+
+## Database and email on the server
+
+```bash
+bash deploy/settings.sh
+```
+
+It asks for the MongoDB connection string and the mail account, checks that both work, and restarts the site. What you type stays in `backend/.env` on the server and never goes to GitHub. Gmail needs an app password.
+
+Teachers get an email when a student asks to miss a class or to be confirmed in a forum. Students are never emailed: they see everything in the bell. **Admin, Email to teachers** says whether it is on and sends a test.
 
 ## First sign-in
 
@@ -51,8 +69,10 @@ Then sign in under **Faculty** and enrol the department.
 3. **Admin, Forums**: create the login of each forum and give it to them.
 4. Each class teacher opens **My classes**, then **Add new class**, and chooses the Excel list of the class. The headings can be in any order. Every student needs a name, and an email or a register number. A file with several sections can become several classes.
 5. The teacher downloads the Excel with the usernames and first passwords. They are shown only once. The last column has a message ready for each student. Send every student only their own.
-6. Students choose their own password the first time, then say which forums they are in. Their class teacher confirms it under **My classes**.
+6. Students choose their own password the first time, then make a short profile: a picture, four details, their forums and their role in each. Their class teacher confirms it under **My classes**.
 7. Forums add their team under **Our team** and post their events.
+
+8. Admin, **Festing teams** (`/committees`): upload the list of students who may go to fests at other colleges (Team, Name, USN, Role). A new upload replaces the teams named in the file.
 
 To try all of this first with made-up people, run `start.ps1 -Demo`.
 
@@ -70,7 +90,7 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 
 - **My classes** (`/classes`): **Add new class** and the classes a teacher handles are at the top, the students below, and every forum at the side. Click a forum to see who from this class works in it, its coming events with who takes part, and who was at the past ones. A teacher who takes a subject in someone else's class can add that class too, to look at.
 - **Our team** (`/team`): the forum adds its own people and roles. Department and semester come from the student's record. Someone who is not in the portal yet is added by email, and linked when their class is uploaded.
-- **Forum events** (`/events`): a forum chooses who an event is for, by semester, by specialization, or only its members. Those students are told in the bell. They take part, or volunteer for a job.
+- **Forum events** (`/events`): a forum chooses who an event is for, by semester, by specialization, or only its members. Those students are told in the bell. They take part, or volunteer for a job. The forum can add questions of its own, like a Google Form, and shares the event with a link. Someone who is not signed in sees the poster first, then signs in and comes back to the form. The answers are in the list and in the Excel.
 - On the day the forum opens the door screen, with a QR code and six digits that change every 30 seconds. Checking in stamps the student's passport and makes the certificate.
 - **Plans** (`/plans`): a student sees their own plans here, and plans a new absence at `/absence`. Staff see every plan **by faculty**, **by student** and **by forum**. Faculty see the plans for their own subjects and for the class they are class teacher of. A forum sees who misses classes for its events and whether their teachers have agreed, but no subjects and no teachers.
 
@@ -80,7 +100,7 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 
 ## Calendar and committee lists
 
-- **Calendar** (`/calendar`): everyone signed in sees every event. Admin uploads the calendar workbook, then adds, edits or deletes events. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
+- **BBA event calendar** (`/calendar`): the first book and the line at the top of everyone's room. It shows the college events together with those the forums post, as a month or as a list. Admin uploads the calendar workbook, then adds, edits or deletes events. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
 - The page opens with what is on today, was on yesterday, and is on this week. Once a day the bell lists what starts today and tomorrow.
 - **Google Calendar**: one event from its details, or all of them through a personal link that Google re-reads by itself. Students get events for their own semester. The link stops working when the account is switched off.
 - **Committee lists** (`/committees`): admin uploads the lists of the college (Committee, Team, Role, Name, USN, Section). A new upload replaces the committees named in the file. Each student is matched by USN.
@@ -95,8 +115,10 @@ Never commit these lists: they hold student details.
 - Each subject a student misses is its own request, to its own teacher. All the subjects of one event are shown together as one plan.
 - Teachers should approve **7 days** before the event. Students submit **2 days** before it. With less than a week's notice, the student gets 2 days from the approval. The two numbers are `ASK_DAYS` and `SUBMIT_DAYS` in `backend/app/reference.py`, and in `frontend/src/lib/utils.ts`.
 - An event picked from the college calendar counts as approved by the college, so the teacher only gives activities. An event a student adds is marked "Added by the student", for the teacher to check.
+- When several students ask for the same event and subject, the teacher sees one card, writes one plan and sends it to everyone who is ticked. Class times are copied only to the same section.
+- On a request for a fest the teacher sees whether the student is on a festing team, by register number. A name without a number is marked "please check".
 - Work can be submitted only when every activity is done and the hours reach what the course requires.
-- Reminders appear in the bell when the person opens the site: work due soon, work not submitted, and requests waiting for approval. No email or phone message is sent.
+- Reminders appear in the bell when the person opens the site: work due soon, work not submitted, and requests waiting for approval. They are not emailed.
 - Register checks are recorded for Fridays that have already come round. A week nobody recorded counts as zero.
 - A letter can be issued only after the month's last Friday, for a student with every tick that month and a completed activity.
 - Letters made in demo mode are marked as samples, on the letter and on the verify page.
@@ -115,7 +137,7 @@ The real data is in the database `cms_jain` on MongoDB Atlas. The site on this c
 
 ## The videos
 
-The walkthrough, its small version and the transcript are in `frontend/public/media`. It was recorded before classes and forums were added. To change it, edit the words in `video/script.json`, build the website, and run:
+The walkthrough, its small version and the transcript are in `frontend/public/media`. It was recorded before classes, forums and the short student profile were added. To change it, edit the words in `video/script.json`, build the website, and run:
 
 ```bash
 cd video
@@ -153,6 +175,7 @@ Set `TEST_MONGO_URL` to run the tests on a real MongoDB instead of the in-memory
 | `backend/app/routes_classes.py`, `classlist.py`, `sheets.py` | Classes, understanding a class list, reading and writing Excel files |
 | `backend/app/accounts.py` | Usernames, first passwords and the Excel to hand them out |
 | `backend/app/routes_forums.py`, `routes_events.py`, `directory.py` | Forums and their teams, events, sign-up, door, passport |
+| `backend/app/routes_teams.py`, `mailer.py` | Festing teams, and email to teachers |
 | `backend/app/routes_plans.py` | Plans by faculty, by student and by forum |
 | `backend/app/reference.py` | The 11 steps, tracks, outcomes and pillars. Edit wording here |
 | `backend/app/seed.py`, `seed_campus.py` | Sample data |

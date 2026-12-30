@@ -5,12 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
+from . import mailer
 from .config import now_iso, today
 from .db import db, next_request_id
 from .directory import all_forums, roles_in
 from .reference import ASK_DAYS, STATUSES, SUBMIT_DAYS
 from .routes_calendar import concerns
-from .schemas import FeedbackIn, PlanIn, ReasonIn, ReportIn, RequestIn, WorkIn
+from .routes_teams import who_they_are
+from .schemas import FeedbackIn, PlanIn, PlanManyIn, ReasonIn, ReportIn, RequestIn, WorkIn
 from .security import academic, staff_only, student_only
 
 router = APIRouter(prefix="/api/requests", tags=["requests"])
@@ -36,7 +38,7 @@ def submit_by(starts: str) -> str:
 
 def out(doc: dict) -> dict:
     # Requests sent before subjects were split have none of these.
-    doc = {"trip": doc["_id"], "event_id": "", "host": "", "link": "", "short_notice": False, "submitted_on": None, "on_time": None,
+    doc = {"trip": doc["_id"], "event_id": "", "host": "", "link": "", "short_notice": False, "submitted_on": None, "on_time": None, "times": [],
            "approve_by": (date.fromisoformat(doc["date_from"]) - timedelta(days=ASK_DAYS)).isoformat(), **doc}
     doc["id"] = doc.pop("_id")
     doc["status_label"] = STATUSES[doc["status"]]
@@ -99,7 +101,9 @@ def move(request_id: str, user: dict, allowed: list[str], changes: dict, action:
 
 @router.get("")
 def list_requests(user: dict = Depends(academic)):
-    return [out(d) for d in db.requests.find(scope(user)).sort("created_at", -1)]
+    rows = list(db.requests.find(scope(user)).sort("created_at", -1))
+    who = who_they_are(rows) if user["role"] in ("faculty", "admin") else {}
+    return [{**out(d), "who": who.get(d["_id"])} for d in rows]
 
 
 @router.get("/{request_id}")
@@ -168,6 +172,15 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
     db.requests.insert_many(docs)
     for d in docs:
         notify(d["faculty_ids"], f"{user['name']} will miss {d['courses'][0]['name']} for {event}. Please approve.", f"/faculty?open={d['_id']}")
+    teachers = {t["_id"]: t for t in db.users.find({"_id": {"$in": [d["faculty_ids"][0] for d in docs]}, "active": True})}
+    for teacher_id, teacher in teachers.items():   # one email for each teacher, also when two of their subjects are missed
+        own = [d for d in docs if d["faculty_ids"][0] == teacher_id]
+        mailer.write_to([teacher], f"{user['name']} asks to miss class for {event}", [
+            f"{user['name']} ({user.get('usn') or 'no register number'}) is going to {event}{f' at {host}' if host else ''}.",
+            f"Dates: {day_name(docs[0]['date_from'])} to {day_name(docs[0]['date_to'])}",
+            f"Classes missed: {', '.join(d['courses'][0]['name'] for d in own)}",
+            f"Please approve and give the activities by {day_name(docs[0]['approve_by'])}.",
+        ], f"/faculty?open={own[0]['_id']}")
     return [out(d) for d in docs]
 
 
@@ -186,22 +199,46 @@ def withdraw(request_id: str, user: dict = Depends(student_only)):
     return [out(d) for d in done]
 
 
+@router.post("/plan-many")
+def prescribe_many(body: PlanManyIn, user: dict = Depends(staff_only)):
+    """The same activities for everyone who goes to the same event. Whoever cannot be approved any more is named, and the rest still go through."""
+    sent, failed = [], []
+    # The class times come from the timetable of the first student's section. Another section has other times.
+    first = db.requests.find_one({"_id": body.ids[0], **scope(user)}) or {}
+    same = {d["_id"] for d in db.requests.find({"_id": {"$in": body.ids}, "section": first.get("section", "")}, {"_id": 1})}
+    for request_id in dict.fromkeys(body.ids):
+        try:
+            plan = body if request_id in same else body.model_copy(update={"times": []})
+            sent.append(give_plan(request_id, plan, user)["student_name"])
+        except HTTPException as e:
+            failed.append({"id": request_id, "error": e.detail})
+    if not sent:
+        raise HTTPException(409, failed[0]["error"])
+    return {"sent": len(sent), "failed": failed}
+
+
 @router.post("/{request_id}/plan")
 def prescribe(request_id: str, body: PlanIn, user: dict = Depends(staff_only)):
+    return out(give_plan(request_id, body, user))
+
+
+def give_plan(request_id: str, body: PlanIn, user: dict) -> dict:
     doc = db.requests.find_one({"_id": request_id, **scope(user)})
     if not doc:
         raise HTTPException(404, "Request not found.")
     due = body.due.isoformat() if body.due else submit_by(doc["date_from"])
     if due < today().isoformat():
         raise HTTPException(422, "The submit date has already passed.")
+    days = {d for c in out(dict(doc))["courses"] for d in c["days"]}
+    times = sorted((t for t in body.model_dump(mode="json")["times"] if t["day"] in days), key=lambda t: (t["day"], t["time_from"]))
     doc = move(
         request_id, user, ["requested"],
-        {"status": "planned", "plan": body.plan, "plan_by": user["name"], "plan_due": due},
+        {"status": "planned", "plan": body.plan, "plan_by": user["name"], "plan_due": due, "times": times},
         "Approved, with activities",
     )
     subjects = ", ".join(c["name"] for c in doc["courses"])
     notify([doc["student_id"]], f"{subjects} is approved for {doc['event']}. Do the activities and submit by {day_name(due)}.", "/plans")
-    return out(doc)
+    return doc
 
 
 @router.post("/{request_id}/decline")

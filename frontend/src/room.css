@@ -123,3 +123,17 @@ main.room { position: fixed; inset: 0; overflow: hidden; background: var(--paper
   .ledge { gap: 20px; }
   .ledge.rest .tome { width: 104px; }
 }
+
+/* The BBA event calendar, in one line above the books */
+.room .strip { display: flex; align-items: center; gap: 4px; max-width: min(94vw, 1040px); margin-top: 14px; padding: 5px; border-radius: 99px; background: #fff; font-size: 13px; box-shadow: 0 3px 14px #3a2c1c14; pointer-events: auto; }
+.room .strip .head { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 38px; padding: 0 18px; border-radius: 99px; background: #f5bd1f; font-weight: 700; white-space: nowrap; }
+.room .strip .one { display: flex; min-width: 0; gap: 7px; padding: 8px 12px; border-radius: 99px; }
+.room .strip .one b { flex: none; }
+.room .strip .one span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room .strip a.one:hover { background: var(--paper); }
+.room.focus .strip { pointer-events: none; }
+@media (max-width: 759px) {
+  .room .strip { width: 100%; flex-direction: column; align-items: stretch; gap: 0; border-radius: 20px; text-align: left; }
+  .room .strip .head { justify-content: center; border-radius: 15px; }
+  .room .strip .one:nth-child(n + 4) { display: none; }
+}

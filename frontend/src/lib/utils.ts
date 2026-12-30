@@ -18,6 +18,11 @@ export const shiftMonth = (m: string, by: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 }
 
+/** Last, this and next academic year. The year starts in July. */
+export const academicYears = (today: string) => {
+  const start = Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) < 7 ? 1 : 0)
+  return [start - 1, start, start + 1].map(y => `${y}-${String((y + 1) % 100).padStart(2, '0')}`)
+}
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 // The same rules as backend/app/reference.py: ask a week before, submit two days before.

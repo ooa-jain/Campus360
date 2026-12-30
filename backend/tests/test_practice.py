@@ -29,7 +29,8 @@ def real_site(fresh, monkeypatch):
 
 def visitor(user_id: str) -> TestClient:
     c = TestClient(app)
-    assert c.post("/api/auth/demo", json={"user_id": user_id}).status_code == 200
+    name = next(n for n, i in practice.LOGINS.items() if i == user_id)
+    assert c.post("/api/auth/login", json={"identifier": name, "password": settings.demo_password}).status_code == 200
     return c
 
 
@@ -41,13 +42,18 @@ ROW = {"name": "Visitor", "email": "visitor@example.com"}
 EVENT = {"title": "Pitch Night", "about": "Five ideas", "kind": "Competition", "date_from": "2099-01-05", "date_to": "2099-01-05", "venue": "Hall 1"}
 
 
-def test_only_sample_people_without_office_rights_open_without_a_password():
+def test_demo_logins_are_not_offered_and_open_only_with_their_password():
     c = TestClient(app)
-    assert [u["role"] for u in c.get("/api/auth/demo").json()] == ["student", "faculty", "forum"]
-    assert c.get("/api/meta").json()["demo"] is False
-    for who in ("admin-a", "faculty-b", "nobody"):
+    login = lambda name, password, **more: c.post("/api/auth/login", json={"identifier": name, "password": password, **more})
+    assert c.get("/api/auth/demo").json() == [] and c.get("/api/meta").json()["demo"] is False
+    for who in ("student-a", "faculty-a", "admin-a"):
         assert c.post("/api/auth/demo", json={"user_id": who}).status_code == 404
+    assert login("demo.student", "something-else").status_code == login("demo.admin", settings.demo_password).status_code == 401
+    assert login("demo.student", settings.demo_password, who="faculty").status_code == 403
     assert c.get("/api/auth/me").status_code == 401
+    # Someone who is really called that keeps their own account.
+    db.users.update_one({"_id": "student-b"}, {"$set": {"username": "demo.student"}})
+    assert login("demo.student", settings.demo_password).json()["name"] == REAL
 
 
 def test_a_visitor_never_sees_or_changes_real_records():

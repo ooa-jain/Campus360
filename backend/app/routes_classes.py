@@ -476,7 +476,7 @@ def forum_requests(user: dict = Depends(staff_only)):
     who = {s["_id"]: s for s in db.users.find({"_id": {"$in": [m["student_id"] for m in asked]}, **own(user)})}
     names = {f["_id"]: f["name"] for f in db.users.find({"role": "forum"}, {"name": 1})}
     return [{
-        "id": m["_id"], "forum": names[m["forum_id"]], "forum_id": m["forum_id"], "note": m.get("note", ""), "asked_at": m["asked_at"],
+        "id": m["_id"], "forum": names[m["forum_id"]], "forum_id": m["forum_id"], "role": m["role"], "note": m.get("note", ""), "asked_at": m["asked_at"],
         "student": {k: who[m["student_id"]].get(k) for k in ("name", "usn", "photo", "class_id", "class_teacher_name", *DETAILS)} | {"id": m["student_id"]},
     } for m in asked if m["student_id"] in who and m["forum_id"] in names]
 
@@ -497,8 +497,8 @@ def answer(member_id: str, body: AnswerIn, user: dict = Depends(staff_only)):
     if not done or not forum:
         raise HTTPException(409, "This request was already answered or taken back.")
     if body.approve:
-        notify([student["_id"]], f"{user['name']} confirmed it: you are in {forum['name']}", "/forums")
-        notify([forum["_id"]], f"{student['name']} joined. Give them a role on your team page.", "/team")
+        notify([student["_id"]], f"{user['name']} confirmed it: you are in {forum['name']} as {asked['role']}", "/forums")
+        notify([forum["_id"]], f"{student['name']} joined as {asked['role']}. You can change the role on your team page.", "/team")
     else:
         notify([student["_id"]], f"Your request for {forum['name']} was declined", "/forums")
     return {"status": status}
