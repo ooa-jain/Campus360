@@ -5,9 +5,10 @@ import { CalendarStrip } from '../components/CalendarStrip'
 import { Failed, Loading } from '../components/common'
 import { GuideWelcome } from '../components/Guide'
 import { Bellbox, useSignOut } from '../components/Layout'
-import { ClassTabs, ForumEventTabs } from '../components/TopTabs'
+import { ClassSwitch, ForumEventTabs } from '../components/TopTabs'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useCourses, useForumRequests, useMe, useMeta, useRequests, type User } from '../lib/api'
+import { useChosenClass } from '../lib/chosen'
 import { makeBooks, type Book } from '../lib/books'
 import { Cover } from '../components/Cover'
 import { createShelf } from '../lib/shelf'
@@ -20,21 +21,24 @@ export default function Room() {
   const { data: me } = useMe()
   const student = me?.role === 'student', forum = me?.role === 'forum'   // a forum has no requests or courses of its own
   const meta = useMeta(), requests = useRequests(!!me && !forum), courses = useCourses(!!me && !forum)
-  const asked = useForumRequests(!!me && !student && !forum).data?.length ?? 0
+  const { one, id: only } = useChosenClass()
+  const chosen = me?.role === 'faculty' ? one : undefined   // the books then speak of this class alone
+  const asked = (useForumRequests(!!me && !student && !forum).data ?? []).filter(r => !chosen || r.student.class_id === only).length
+  const mine = useMemo(() => (requests.data ?? []).filter(r => !chosen || r.class_id === chosen.id), [requests.data, chosen])
   const failed = [meta, requests, courses].find(q => q.isError)
   const books = useMemo(
-    () => me && meta.data && (forum || (requests.data && courses.data)) ? makeBooks(me, meta.data, requests.data ?? [], courses.data ?? [], asked) : null,
-    [me, forum, meta.data, requests.data, courses.data, asked],
+    () => me && meta.data && (forum || (requests.data && courses.data)) ? makeBooks(me, meta.data, mine, courses.data ?? [], asked, chosen) : null,
+    [me, forum, meta.data, requests.data, mine, courses.data, asked, chosen],
   )
   if (failed) return <Failed error={failed.error!} retry={() => { meta.refetch(); if (!forum) { requests.refetch(); courses.refetch() } }} />
   if (!me || !books) return <Loading />
   if (student && !me.forums_asked) return <Navigate to="/welcome" replace />   // a new student makes a profile first
-  const waiting = asked + (requests.data ?? []).filter(r => (student ? r.status === 'planned' : ['requested', 'submitted'].includes(r.status))).length
+  const waiting = asked + mine.filter(r => (student ? r.status === 'planned' : ['requested', 'submitted'].includes(r.status))).length
   // A different set of books starts the room afresh; new numbers on the same books do not.
-  return <Shelves key={books.map(b => b.id).join()} me={me} books={books} waiting={waiting} />
+  return <Shelves key={books.map(b => b.id).join()} me={me} books={books} waiting={waiting} chosen={chosen?.name} />
 }
 
-function Shelves({ me, books, waiting }: { me: User; books: Book[]; waiting: number }) {
+function Shelves({ me, books, waiting, chosen }: { me: User; books: Book[]; waiting: number; chosen?: string }) {
   const signOut = useSignOut()
   const stage = useRef<HTMLDivElement>(null), tip = useRef<HTMLDivElement>(null)
   const shut = useRef<HTMLButtonElement>(null)
@@ -122,7 +126,7 @@ function Shelves({ me, books, waiting }: { me: User; books: Book[]; waiting: num
       </div>
 
       <div className="copy" ref={head} inert={!!b}>
-        {me.role === 'faculty' && <ClassTabs />}
+        {me.role === 'faculty' && <ClassSwitch add />}
         {me.role === 'forum' && <ForumEventTabs />}
         <h1>
           <span className="line"><span>{words[0]}</span></span>
@@ -130,7 +134,7 @@ function Shelves({ me, books, waiting }: { me: User; books: Book[]; waiting: num
             {words[1]} <i className="mini" aria-hidden><span key={mini} style={{ background: small.look.cover, color: small.look.ink }}>{small.art}</span></i> {words[2]}
           </span></span>
         </h1>
-        <p>Hello, {me.name}. Open a book to start.{!me.profile_done && !me.demo && <> <Link className="underline" to="/account">Finish your profile</Link></>}</p>
+        <p>{chosen ? <>Every book now shows <b>{chosen}</b> only.</> : <>Hello, {me.name}. Open a book to start.</>}{!me.profile_done && !me.demo && <> <Link className="underline" to="/account">Finish your profile</Link></>}</p>
         <CalendarStrip />
       </div>
 

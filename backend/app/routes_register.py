@@ -66,7 +66,7 @@ def month_rows(month: str, student_id: str | None = None) -> list[dict]:
         ticks = sum(sum(w.values()) for w in mine.values())
         on_track = bool(weeks) and ticks == 4 * len(weeks) and s["_id"] in approved
         rows.append({
-            "student_id": s["_id"], "name": s["name"], "usn": s.get("usn", ""), "section": s.get("section", ""),
+            "student_id": s["_id"], "name": s["name"], "usn": s.get("usn", ""), "section": s.get("section", ""), "class_id": s.get("class_id") or "none",
             "weeks": mine, "score": round(100 * ticks / (4 * len(weeks))) if weeks else 0,
             "has_approved": s["_id"] in approved,
             "on_track": on_track, "eligible": on_track and over,
@@ -110,12 +110,14 @@ def safe_cell(value) -> str:
 
 
 @router.get("/register/export.csv")
-def export(month: str | None = MonthQ, user: dict = Depends(staff_only)):
+def export(month: str | None = MonthQ, class_id: str = "", user: dict = Depends(staff_only)):
     month = month or default_month()
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["Register number", "Name", "Section", "Week", *PILLARS.values(), "Month score %", "Recognition"])
     for r in month_rows(month):
+        if class_id and r["class_id"] != class_id:
+            continue
         for week in fridays(month):
             ticks = r["weeks"].get(week)
             marks = [("Yes" if ticks[p] else "No") if ticks else "Not recorded" for p in PILLARS]

@@ -28,6 +28,11 @@ def all_forums() -> list[dict]:
     return [found[key] for key in sorted(found)]
 
 
+def classes_of(student_ids) -> dict[str, str]:
+    """The class each of these students is in. "none" is for students without one, as on the page of the classes."""
+    return {s["_id"]: s.get("class_id") or "none" for s in db.users.find({"_id": {"$in": list(set(student_ids))}}, {"class_id": 1})}
+
+
 def brief(forum: dict) -> dict:
     return {"id": forum["_id"], "name": forum["name"], "color": forum.get("color") or FORUM_COLORS[0], "photo": forum.get("photo"), "login": forum["login"]}
 

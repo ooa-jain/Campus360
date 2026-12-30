@@ -40,8 +40,8 @@ const art: Record<string, ReactNode> = {
 const courseArt = ['arch', 'split', 'wave', 'cap']
 const draw = (name: string) => <svg viewBox="0 0 100 84" aria-hidden="true">{art[name]}</svg>
 
-/** The few books each person needs. `asked` counts the students who still have to be confirmed as members of a forum. */
-export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course[], asked: number): Book[] {
+/** The few books each person needs. With `one`, a teacher has chosen a class, and its name is on every book that shows this class only. `asked` counts the students who still have to be confirmed as members of a forum. */
+export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course[], asked: number, one?: { id: string; name: string }): Book[] {
   const count = (...s: string[]) => requests.filter(r => s.includes(r.status)).length
   const book = (id: string, title: string, by: string, look: string, pic: string, to: string, action: string, note: string, facts: Book['facts'] = []): Book =>
     ({ id, title, by, look: looks[look], art: draw(pic), to, action, note, facts })
@@ -68,16 +68,16 @@ export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course
       book('profile', 'Our Profile', me.name, 'blue', 'person', '/account', 'Open our profile', 'Your logo, your colour, what you do, and your password.'),
     ]
   }
-  const admin = me.role === 'admin'
+  const admin = me.role === 'admin', of = (by: string) => one?.name ?? by
   return [
     book('events', 'BBA Event Calendar', 'The whole semester', 'sun', 'month', '/calendar', 'Open the calendar', 'Every fest, workshop, assessment and club event this semester, and who is leading it.'),
-    book('desk', admin ? 'All Requests' : 'The Faculty Desk', 'Approve and check work', 'navy', 'steps', '/faculty', 'Open the desk', 'Approve each request, give the activities, then check the work the student submits.', [[count('requested'), 'to approve'], [count('submitted'), 'to check'], [count('approved'), 'completed']]),
-    book('classes', admin ? 'Classes' : 'My Classes', 'Students and their forums', 'coral', 'heads', '/classes', admin ? 'Open the classes' : 'Open my classes', 'Add a class from its Excel list and give every student a login. See who works in which forum, and who took part.', [[asked, 'waiting to be confirmed']]),
-    book('plans', 'Plans', 'By faculty, student and forum', 'cream', 'flag', '/plans', 'See the plans', 'Who is away for which event: teacher by teacher, student by student and forum by forum.'),
+    book('desk', admin ? 'All Requests' : 'The Faculty Desk', of('Approve and check work'), 'navy', 'steps', '/faculty', 'Open the desk', 'Approve each request, give the activities, then check the work the student submits.', [[count('requested'), 'to approve'], [count('submitted'), 'to check'], [count('approved'), 'completed']]),
+    book('classes', admin ? 'Classes' : 'My Classes', of('Students and their forums'), 'coral', 'heads', one ? `/classes/${one.id}` : '/classes', admin ? 'Open the classes' : 'Open my classes', 'Add a class from its Excel list and give every student a login. See who works in which forum, and who took part.', [[asked, 'waiting to be confirmed']]),
+    book('plans', 'Plans', of('By faculty, student and forum'), 'cream', 'flag', '/plans', 'See the plans', 'Who is away for which event: teacher by teacher, student by student and forum by forum.'),
     book('forums', 'Campus Forums', 'Who runs what', 'navy', 'horn', '/forums', 'Meet the forums', 'Every forum, the students who run it and what it has planned.'),
-    book('register', 'AoL Register', 'Checked every Friday', 'green', 'ticks', '/register', 'Open the register', 'Tick the four pillars every Friday, and recognise students at the end of the month.'),
-    book('committees', 'Festing Teams', 'And committee lists', 'blue', 'person', '/committees', 'Open the lists', 'Who is on a festing team and may go to other colleges, and the committee lists of the college.'),
-    book('insights', 'Insights', 'Programme view', 'sky', 'bars', '/insights', 'Open insights', 'Where requests stand, whether the weekly checks are met, and which outcomes students are building.'),
+    book('register', 'AoL Register', of('Checked every Friday'), 'green', 'ticks', '/register', 'Open the register', 'Tick the four pillars every Friday, and recognise students at the end of the month.'),
+    book('committees', 'Festing Teams', of('Who takes part'), 'blue', 'person', '/committees', 'Open the lists', 'Who takes part in what is coming up, who is on a festing team and may go to other colleges, and the committee lists of the college.'),
+    book('insights', 'Insights', of(admin ? 'Programme view' : 'Class by class'), 'sky', 'bars', '/insights', 'Open insights', 'Where requests stand, whether the weekly checks are met, and which outcomes students are building.'),
     ...(admin ? [book('people', 'People & Courses', 'Academic office', 'coral', 'cap', '/admin', 'Open admin', 'Add people and forums, name each course in-charge and keep the current unit up to date.', [[courses.length, 'courses']])] : []),
   ]
 }

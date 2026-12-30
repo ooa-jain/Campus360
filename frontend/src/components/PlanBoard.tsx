@@ -2,11 +2,13 @@ import { ArrowUpRight, ChevronDown, Search } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useMeta, usePlans, type PlanBoard as Board, type PlanRow, type Status, type User } from '../lib/api'
+import { useChosenClass } from '../lib/chosen'
 import { fmtRange, fmtShort, plural } from '../lib/utils'
 import { Avatar } from './Avatar'
 import { Badge, Failed, Head, Loading, Stats } from './common'
 import { ForumMark } from './ForumMark'
 import { Tabs, type Tab } from './Layout'
+import { ClassSwitch } from './TopTabs'
 
 const names = ['faculty', 'student', 'forum'] as const
 type View = typeof names[number]
@@ -126,14 +128,14 @@ const MANY = 30
 
 /** Everyone's plans for missed classes: teacher by teacher, student by student and forum by forum. */
 export function PlanBoard({ me, by: view }: { me: User; by: View }) {
-  const board = usePlans(), { data: meta } = useMeta()
+  const board = usePlans(), { data: meta } = useMeta(), chosen = useChosenClass()
   const [past, setPast] = useState(false)
   const [q, setQ] = useState('')
   const [stage, setStage] = useState('')
   const [max, setMax] = useState(MANY)
   if (board.isError) return <Failed error={board.error} retry={board.refetch} />
   if (!board.data || !meta) return <Loading />
-  const { plans, forums } = board.data, student = me.role === 'student', forum = me.role === 'forum'
+  const plans = chosen.only(board.data.plans), { forums } = board.data, student = me.role === 'student', forum = me.role === 'forum'
   const needle = q.trim().toLowerCase(), forumName = new Map(forums.map(f => [f.id, f.name]))
   const inTime = plans.filter(p => past ? p.date_to < meta.today : p.date_to >= meta.today)
   const shown = inTime.filter(p => (!stage || p.status === stage) && [p.student_name, p.usn, p.event, p.section, ...(p.subjects ?? []), ...(p.teachers ?? []).map(t => t.name), ...p.forum_ids.map(f => forumName.get(f))].join(' ').toLowerCase().includes(needle))
@@ -142,8 +144,8 @@ export function PlanBoard({ me, by: view }: { me: User; by: View }) {
   const quiet = view === 'forum' && !past && !stage && !needle ? forums.length - list.filter(g => g.id !== 'none').length : 0
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      {student ? <PlanTabs on={`/plans?by=${view}`} /> : <nav className="mb-7" aria-label="Plans"><Tabs items={forum ? forumTabs : staffTabs} on={`/plans?by=${view}`} /></nav>}
-      <Head kicker={student ? 'My plans' : 'Plans'} title={student ? view === 'faculty' ? 'What each teacher said' : 'The forums I go with' : forum ? 'Students coming to our events' : 'Who is away, and for what'}
+      {student ? <PlanTabs on={`/plans?by=${view}`} /> : <>{!forum && <ClassSwitch />}<nav className="mb-7" aria-label="Plans"><Tabs items={forum ? forumTabs : staffTabs} on={`/plans?by=${view}`} /></nav></>}
+      <Head kicker={student ? 'My plans' : chosen.one?.name ?? 'Plans'} title={student ? view === 'faculty' ? 'What each teacher said' : 'The forums I go with' : forum ? 'Students coming to our events' : 'Who is away, and for what'}
         sub={student ? view === 'faculty' ? 'Your plans for missed classes, teacher by teacher.' : 'What is coming up in each forum, and your plans for it.' : forum ? 'Who will miss classes for your events, and whether their teachers have agreed.'
           : me.role === 'faculty' ? 'The plans for your subjects, and every plan of the class you are class teacher of.' : 'Every plan for missed classes: by faculty, by student and by forum.'} />
       {!student && <Stats items={forum

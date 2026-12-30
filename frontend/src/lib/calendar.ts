@@ -12,7 +12,7 @@ export type CalEvent = {
 }
 export type Held = { group: string; team: string; role: string }
 export type Membership = Held & { id: string; name: string; usn: string; section: string }
-export type Person = { name: string; usn: string; section: string; account: boolean }
+export type Person = { name: string; usn: string; section: string; account: boolean; class_id: string }
 export type Member = Membership & { match: Person | null; maybe: Person[]; check_name: boolean }
 export type ListedStudent = { id: string; name: string; usn: string; section: string; semester: string; added_by: string; roles: Held[] }
 

@@ -8,7 +8,7 @@ from pymongo.errors import DuplicateKeyError
 from . import mailer
 from .config import now_iso, today
 from .db import db, next_request_id
-from .directory import all_forums, roles_in
+from .directory import all_forums, classes_of, roles_in
 from .reference import ASK_DAYS, STATUSES, SUBMIT_DAYS
 from .routes_calendar import concerns
 from .routes_teams import who_they_are
@@ -104,8 +104,10 @@ def move(request_id: str, user: dict, allowed: list[str], changes: dict, action:
 @router.get("")
 def list_requests(user: dict = Depends(academic)):
     rows = list(db.requests.find(scope(user)).sort("created_at", -1))
-    who = who_they_are(rows) if user["role"] in ("faculty", "admin") else {}
-    return [{**out(d), "who": who.get(d["_id"])} for d in rows]
+    if user["role"] == "student":
+        return [out(d) for d in rows]
+    who, group = who_they_are(rows), classes_of(d["student_id"] for d in rows)
+    return [{**out(d), "who": who.get(d["_id"]), "class_id": group.get(d["student_id"], "none")} for d in rows]
 
 
 @router.get("/{request_id}")

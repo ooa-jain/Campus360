@@ -10,6 +10,7 @@ import { Big } from '../components/Motion'
 import { ClassTabs } from '../components/TopTabs'
 import { UploadClass, type Saved } from '../components/UploadClass'
 import { api, useAct, useClasses, useClassForum, useClassPage, useForumRequests, useMe, useMeta, useTeachers, type ClassCard, type ClassDetail, type ClassForumEvent, type ClassStudent, type Classmate, type ForumRequest, type Login, type User } from '../lib/api'
+import { useChosenClass } from '../lib/chosen'
 import { tone } from '../lib/campus'
 import { fmtRange, fmtShort, plural } from '../lib/utils'
 
@@ -336,7 +337,7 @@ export default function Classes() {
   const { id } = useParams()
   const { data: me } = useMe()
   const admin = me?.role === 'admin'
-  const classes = useClasses(), asked = useForumRequests()
+  const classes = useClasses(), asked = useForumRequests(), chosen = useChosenClass()
   const teachers = useTeachers(admin).data
   const act = useAct()
   const navigate = useNavigate()
@@ -350,7 +351,7 @@ export default function Classes() {
 
   const own = classes.data.classes.filter(c => c.mine), others = classes.data.classes.filter(c => !c.mine)
   const real = own.filter(c => c.id !== LOOSE)
-  const open = id ?? (own.length === 1 || !admin ? own[0]?.id : undefined)
+  const open = id ?? (own.length === 1 || !admin ? chosen.id && !admin ? chosen.id : own[0]?.id : undefined)
   const long = !!open && own.length > 6   // many classes: one line to slide through, so the open one stays in view
   const saved = (s: Saved) => { setDialog(null); if (s.created.length) setLogins(s); else if (s.classes.length === 1) navigate(`/classes/${s.classes[0].id}`) }
   const handle = (to: string) => act.mutate({ path: `/classes/${to}/handle`, done: 'Added to your classes' }, { onSuccess: () => { setDialog(null); navigate(`/classes/${to}`) } })

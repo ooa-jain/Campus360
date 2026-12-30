@@ -1,6 +1,8 @@
 import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Failed, Head, Loading, Stats } from '../components/common'
-import { useAnalytics, type Point } from '../lib/api'
+import { ClassSwitch } from '../components/TopTabs'
+import { useAnalytics, useMe, type Point } from '../lib/api'
+import { useChosenClass } from '../lib/chosen'
 import { fmtDate, fmtMonth, fmtShort } from '../lib/utils'
 
 const BLUE = 'var(--color-link)'   // changes with dark mode
@@ -63,13 +65,18 @@ export function Chart({ title, sub, data, unit = '', name = same, tick = name, k
 }
 
 export default function Insights() {
-  const a = useAnalytics()
+  const { data: me } = useMe()
+  const { list, one } = useChosenClass()
+  // A teacher sees one class at a time and never two added up. The academic office can also see the whole programme.
+  const of = one ?? (me?.role === 'faculty' ? list?.[0] : undefined)
+  const a = useAnalytics(of?.id, !!list)
   if (a.isError) return <Failed error={a.error} retry={a.refetch} />
   if (!a.data) return <Loading />
   const d = a.data
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker="Programme view" title="Insights" sub="Every number is counted from the requests and Friday checks in the database, across all courses." />
+      <ClassSwitch each />
+      <Head kicker={of ? 'One class' : 'Programme view'} title={of?.name ?? 'Insights'} sub={of ? 'Every number is about this class only, across all its courses.' : 'Every number is counted from the requests and Friday checks in the database, across all courses.'} />
       <Stats items={[['Students', d.students], ['Waiting on faculty', d.needs_action], ['Learning hours', Math.round(d.hours.reduce((s, p) => s + (p.value ?? 0), 0))], ['Letters issued', d.recognitions]]} />
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Chart title="Where requests stand" sub="Requests by status" data={d.status} />

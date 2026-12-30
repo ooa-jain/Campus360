@@ -10,6 +10,7 @@ from .config import settings, today
 from .db import db, in_memory, is_sample, visit
 from .reference import EVENT_KINDS, FORUM_COLORS, FORUM_ROLES, OUTCOMES, PILLARS, RECOGNITIONS, SEMESTERS, STATUSES, STEPS, TRACKS, semester_of
 from .routes_calendar import remind
+from .routes_classes import find_class, in_class
 from .routes_events import remind_events
 from .routes_register import last_friday
 from .routes_requests import COURSE_KEYS, remind_work
@@ -65,21 +66,25 @@ def mark_read(user: dict = Depends(current_user)):
 
 
 @router.get("/analytics", tags=["analytics"])
-def analytics(user: dict = Depends(staff_only)):
+def analytics(class_id: str = "", user: dict = Depends(staff_only)):
+    """The whole programme, or one class on its own."""
+    who = in_class(find_class(user, class_id)) if class_id else {"role": "student"}
+    asked = {"student_id": {"$in": [s["_id"] for s in db.users.find(who, {"_id": 1})]}} if class_id else {}
+
     def group(field: str) -> dict:
-        return {r["_id"]: r["n"] for r in db.requests.aggregate([{"$group": {"_id": f"${field}", "n": {"$sum": 1}}}])}
+        return {r["_id"]: r["n"] for r in db.requests.aggregate([{"$match": asked}, {"$group": {"_id": f"${field}", "n": {"$sum": 1}}}])}
 
     status, track = group("status"), group("track")
     month_hours: dict[str, float] = {}
-    for d in db.requests.find({}, {"work": 1}):
+    for d in db.requests.find(asked, {"work": 1}):
         for w in d["work"]:
             month = w["date"][:7]
             month_hours[month] = month_hours.get(month, 0) + w["hours"]
     po = {r["_id"]: r["n"] for r in db.requests.aggregate([
-        {"$unwind": "$outcomes"}, {"$group": {"_id": "$outcomes", "n": {"$sum": 1}}},
+        {"$match": asked}, {"$unwind": "$outcomes"}, {"$group": {"_id": "$outcomes", "n": {"$sum": 1}}},
     ])}
 
-    students = [s["_id"] for s in db.users.find({"role": "student", "active": True}, {"_id": 1})]
+    students = [s["_id"] for s in db.users.find({**who, "active": True}, {"_id": 1})]
     latest = last_friday(today())
     weeks = [(latest - timedelta(days=7 * i)).isoformat() for i in range(7, -1, -1)]
     ticks: dict[str, int] = {}
@@ -102,7 +107,7 @@ def analytics(user: dict = Depends(staff_only)):
         "compliance": [{"label": w, "value": round(100 * ticks[w] / (4 * n)) if w in ticks and n else None} for w in weeks],
         "pillars": [{"label": v, "value": round(100 * pillar_ticks[k] / n) if n else 0} for k, v in PILLARS.items()],
         "latest_week": weeks[-1],
-        "recognitions": db.recognitions.count_documents({}),
+        "recognitions": db.recognitions.count_documents(asked),
     }
 
 

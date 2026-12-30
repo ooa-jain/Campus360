@@ -291,3 +291,31 @@ def test_plans_by_forum(as_user):
     s.post(f"/api/requests/{made.json()[0]['id']}/withdraw")
     assert f.get("/api/plans").json()["plans"] == [] and s.get("/api/plans").json()["plans"] == []
     assert "Core team meeting" not in s.get("/api/plans").text and "Core team meeting" in f.get("/api/plans").text
+
+
+# ---- one class on its own ----
+
+
+def test_everything_can_be_read_class_by_class(as_user):
+    t, stranger = as_user("faculty-a"), as_user("faculty-b")
+    mine = [c["id"] for c in t.get("/api/classes").json()["classes"] if c["mine"]]
+    assert len(mine) == 2
+    where = {s["_id"]: s["class_id"] for s in db.users.find({"role": "student", "class_id": {"$ne": None}})}
+    for rows in (t.get("/api/requests").json(), t.get("/api/plans").json()["plans"], t.get("/api/register").json()["rows"], t.get("/api/plans/going").json()):
+        assert rows and all(r["class_id"] == where.get(r["student_id"], "none") for r in rows)
+    total = lambda d: sum(p["value"] for p in d["status"])
+    each = [t.get("/api/analytics", params={"class_id": c}).json() for c in mine]
+    for c, d in zip(mine, each):
+        ids = [s for s, g in where.items() if g == c]
+        assert d["students"] == len(ids) and total(d) == db.requests.count_documents({"student_id": {"$in": ids}})
+    theirs = next(c["id"] for c in stranger.get("/api/classes").json()["classes"] if not c["mine"])
+    assert stranger.get("/api/analytics", params={"class_id": theirs}).status_code == 404
+    csv = t.get("/api/register/export.csv", params={"class_id": mine[0]}).text
+    assert all((s["usn"] in csv) == (s.get("class_id") == mine[0]) for s in db.users.find({"role": "student"}))
+
+
+def test_who_takes_part_is_only_told_to_staff_and_about_their_classes(as_user):
+    assert as_user("student-a").get("/api/plans/going").status_code == 403 and as_user("forum-a").get("/api/plans/going").status_code == 403
+    b = as_user("faculty-b")
+    own = {s["_id"] for s in db.users.find({"class_teacher_id": "faculty-b"})} | {r["student_id"] for r in db.requests.find({"faculty_ids": "faculty-b"})}
+    assert {r["student_id"] for r in b.get("/api/plans/going").json()} <= own

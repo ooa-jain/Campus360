@@ -3,7 +3,9 @@ import { Award, Check, ChevronLeft, ChevronRight, Download } from 'lucide-react'
 import { useState } from 'react'
 import { Failed, Head, Loading, Modal } from '../components/common'
 import { LetterModal } from '../components/Letter'
+import { ClassSwitch } from '../components/TopTabs'
 import { useAct, useLetters, useMe, useMeta, useRegister, type LetterData, type RegisterRow } from '../lib/api'
+import { useChosenClass } from '../lib/chosen'
 import { fmtDate, fmtMonth, fmtShort, shiftMonth } from '../lib/utils'
 
 export default function RegisterPage() {
@@ -13,7 +15,7 @@ export default function RegisterPage() {
   const [pickedWeek, setWeek] = useState('')
   const [award, setAward] = useState<RegisterRow | null>(null)
   const [letter, setLetter] = useState<LetterData | null>(null)
-  const reg = useRegister(month)
+  const reg = useRegister(month), chosen = useChosenClass()
   const letters = useLetters()
   const act = useAct()
   const issue = useAct<LetterData>()
@@ -21,13 +23,14 @@ export default function RegisterPage() {
   if (!me || !meta || !reg.data) return <Loading />
 
   const d = reg.data
-  const staff = me.role !== 'student'
+  const staff = me.role !== 'student', rows = chosen.only(d.rows)
   const week = d.weeks.includes(pickedWeek) ? pickedWeek : d.weeks[d.weeks.length - 1]
   const openLetter = (code: string) => setLetter(letters.data?.find(l => l.code === code) ?? null)
 
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker="Assurance of learning" title={staff ? 'Assurance of Learning register' : 'My AoL record'} sub={staff
+      {staff && <ClassSwitch />}
+      <Head kicker={staff && chosen.one?.name || 'Assurance of learning'} title={staff ? 'Assurance of Learning register' : 'My AoL record'} sub={staff
         ? 'Tick the four pillars every Friday. After the last Friday, a student with every tick and a completed activity can be recognised.'
         : 'Faculty tick four pillars every Friday. Every tick in the month, plus a completed activity, makes you eligible for recognition at month end.'} />
       <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -37,7 +40,7 @@ export default function RegisterPage() {
           <button className="rounded-full p-2.5" aria-label="Next month" disabled={d.month >= d.latest_month} onClick={() => setMonth(shiftMonth(d.month, 1))}><ChevronRight size={19} /></button>
         </div>
         {d.weeks.map(w => <button key={w} aria-pressed={w === week} className={`chip ${w === week ? 'on' : ''}`} onClick={() => setWeek(w)}>Fri {fmtShort(w)}</button>)}
-        {staff && <a className="btn sm ghost ml-auto" href={`/api/register/export.csv?month=${d.month}`}><Download size={15} /> Export to Excel</a>}
+        {staff && <a className="btn sm ghost ml-auto" href={`/api/register/export.csv?month=${d.month}${chosen.id && `&class_id=${chosen.id}`}`}><Download size={15} /> Export to Excel</a>}
       </div>
 
       {!week ? <p className="note mt-6 max-w-xl">No Friday has come round in this month yet.</p> : (
@@ -46,7 +49,7 @@ export default function RegisterPage() {
             <caption className="sr-only">Checks for {fmtDate(week)}</caption>
             <thead><tr><th>Student</th>{Object.values(d.pillars).map(p => <th key={p}>{p}</th>)}<th>Month score</th><th>Recognition</th></tr></thead>
             <tbody>
-              {d.rows.map(r => (
+              {rows.map(r => (
                 <tr key={r.student_id}>
                   <td><b>{r.name}</b><br /><small>{r.usn}{r.section && ` · Section ${r.section}`}</small></td>
                   {Object.entries(d.pillars).map(([k, label]) => {
@@ -72,7 +75,7 @@ export default function RegisterPage() {
               ))}
             </tbody>
           </table>
-          {d.rows.length === 0 && <p className="p-4 text-sm">No students yet. The academic office can add them in Admin.</p>}
+          {rows.length === 0 && <p className="p-4 text-sm">No students yet. The academic office can add them in Admin.</p>}
         </div></div>
       )}
       <p className="mt-5 text-sm"><b>Outcomes mapped:</b> {Object.entries(meta.outcomes).map(([k, v]) => `${k} ${v}`).join(' · ')}</p>

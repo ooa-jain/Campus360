@@ -31,7 +31,7 @@ export type Req = {
   returned: string; feedback: string; reviewed_by: string; outcomes: string[]; reflection: string
   timeline: { at: string; by: string; role: string; action: string; note: string }[]
   times: ClassTime[]
-  who?: Who | null   // only for staff
+  who?: Who | null; class_id?: string   // only for staff
 }
 /** When a missed class is, from the teacher's timetable. */
 export type ClassTime = { day: string; time_from: string; time_to: string }
@@ -40,9 +40,11 @@ export type Who = {
   // name: the name fits but the list has no number. other: the number is on the list under another name. none: there is no list yet
   team: { state: 'on' | 'name' | 'other' | 'off' | 'none'; teams: { team: string; role: string }[]; listed_as: string }
 }
-export type FestMember = { id: string; team: string; name: string; usn: string; role: string }
+export type FestMember = { id: string; team: string; name: string; usn: string; role: string; class_id: string; class_name: string }
+/** A student and something coming up they take part in. */
+export type Going = { id: string; student_id: string; name: string; usn: string; class_id: string; class_name: string; event: string; date_from: string; date_to: string; link: string; as: string }
 export type RegisterRow = {
-  student_id: string; name: string; usn: string; section: string; weeks: Record<string, Record<string, boolean>>
+  student_id: string; name: string; usn: string; section: string; class_id: string; weeks: Record<string, Record<string, boolean>>
   score: number; has_approved: boolean; on_track: boolean; eligible: boolean; recognitions: { code: string; type: string; label: string }[]
 }
 export type Register = { month: string; latest_month: string; weeks: string[]; pillars: Record<string, string>; rows: RegisterRow[] }
@@ -85,7 +87,7 @@ export type PlanRow = {
   status: Status; status_label: string; forum_ids: string[]
   // Not for forum logins, which only learn who is coming and whether their classes are settled.
   usn?: string; subjects?: string[]; code?: string; teachers?: { id: string; name: string }[]; hours_required?: number; hours_logged?: number
-  submit_by?: string; days?: number; open?: boolean
+  submit_by?: string; days?: number; open?: boolean; class_id?: string
 }
 export type PlanBoard = { plans: PlanRow[]; forums: (ForumBrief & { events: ForumEvent[] })[] }
 export type Leader = { name: string; role: string; department: string; semester: string }
@@ -164,7 +166,8 @@ export const useRequests = (on = true) => get<Req[]>(['requests'], '/requests', 
 export const useCourses = (on = true) => get<Course[]>(['courses'], '/courses', on)
 export const useRegister = (month = '', on = true) => get<Register>(['register', month], '/register' + (month && `?month=${month}`), on)
 export const useLetters = () => get<LetterData[]>(['letters'], '/recognitions')
-export const useAnalytics = () => get<Analytics>(['analytics'], '/analytics')
+export const useAnalytics = (of = '', on = true) => get<Analytics>(['analytics', of], '/analytics' + (of && `?class_id=${of}`), on)
+export const useGoing = () => get<Going[]>(['going'], '/plans/going')
 export const useForums = () => get<Forum[]>(['forums'], '/forums')
 export const useForum = (id: string) => get<ForumDetail>(['forums', id], `/forums/${id}`)
 export const useEvents = () => get<CampusEvent[]>(['events'], '/events')

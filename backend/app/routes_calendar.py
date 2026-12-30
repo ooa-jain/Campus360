@@ -281,13 +281,13 @@ def known_students() -> dict[str, dict]:
     """Everyone we know as a student, by register number: class lists first, then accounts."""
     people: dict[str, dict] = {}
     for s in db.class_list.find():
-        people[s["_id"]] = {"name": s["name"], "usn": s["usn"], "section": s["section"], "account": False}
-    for u in db.users.find({"role": "student"}, {"name": 1, "usn": 1, "section": 1}):
+        people[s["_id"]] = {"name": s["name"], "usn": s["usn"], "section": s["section"], "account": False, "class_id": "none"}
+    for u in db.users.find({"role": "student"}, {"name": 1, "usn": 1, "section": 1, "class_id": 1}):
         key = usn_key(u.get("usn"))
         if key:
             old = people.get(key, {})
             people[key] = {
-                "name": u["name"], "usn": u["usn"], "section": u.get("section") or old.get("section", ""), "account": True,
+                "name": u["name"], "usn": u["usn"], "section": u.get("section") or old.get("section", ""), "account": True, "class_id": u.get("class_id") or "none",
             }
     return people
 

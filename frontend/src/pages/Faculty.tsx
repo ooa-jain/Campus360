@@ -5,7 +5,9 @@ import Calendar from '../components/Calendar'
 import { Badge, Failed, Field, Head, Loading, Modal, RequestDetail, Stats } from '../components/common'
 import { Arrive } from '../components/Motion'
 import { TeamMark } from '../components/Who'
+import { ClassSwitch } from '../components/TopTabs'
 import { useAct, useMe, useMeta, useRequests, type Req } from '../lib/api'
+import { useChosenClass } from '../lib/chosen'
 import { fmtDay, fmtRange, fmtShort, plural } from '../lib/utils'
 
 const COLUMNS = ['requested', 'planned', 'submitted', 'approved'] as const
@@ -106,23 +108,25 @@ export default function Faculty() {
   const { data: me } = useMe()
   const meta = useMeta()
   const requests = useRequests()
+  const chosen = useChosenClass()
   const [from] = useSearchParams()
   const [openId, setOpenId] = useState(from.get('open') ?? '')
   const [q, setQ] = useState(from.get('q') ?? '')
   const [track, setTrack] = useState(from.get('track') ?? '')
   if (meta.isError || requests.isError) return <Failed error={(meta.error ?? requests.error)!} retry={() => { meta.refetch(); requests.refetch() }} />
   if (!me || !meta.data || !requests.data) return <Loading />
-  const all = requests.data
+  const all = chosen.only(requests.data)
   const needle = q.trim().toLowerCase()
   const list = all.filter(r => (!track || r.track === track) && (!needle || `${r.student_name} ${r.usn} ${r.event} ${r.id} ${r.courses.map(c => c.code).join(' ')}`.toLowerCase().includes(needle)))
   const count = (s: string) => all.filter(r => r.status === s).length
-  const open = all.find(r => r.id === openId)
+  const open = requests.data.find(r => r.id === openId)   // a link from the bell opens it whichever class is chosen
   const closed = list.filter(r => r.status === 'declined' || r.status === 'withdrawn')
   return (
     <>
       <Arrive />
       <section className="pt-9 pb-16"><div className="wrap">
-        <Head kicker="Faculty" title={me.role === 'admin' ? 'All requests' : 'The faculty desk'} sub="Approve a week before the event and give the activities. The student submits 2 days before. Then check the work." />
+        <ClassSwitch />
+        <Head kicker={chosen.one?.name ?? 'Faculty'} title={me.role === 'admin' ? 'All requests' : 'The faculty desk'} sub="Approve a week before the event and give the activities. The student submits 2 days before. Then check the work." />
         <Stats items={[['To approve', count('requested')], ['To check', count('submitted')], ['Students working', count('planned')], ['Completed', count('approved')]]} />
         <div className="mt-6 flex flex-wrap gap-3">
           <label className="relative min-w-60 flex-1"><span className="sr-only">Search requests</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-surface! pl-10!" placeholder="Search name, register number, event or course code" value={q} onChange={e => setQ(e.target.value)} /></label>
@@ -166,7 +170,7 @@ export default function Faculty() {
         <Head kicker="Planning ahead" title="Who is away, and when" />
         <div className="mt-6"><Calendar requests={list} today={meta.data.today} showNames onOpen={r => setOpenId(r.id)} /></div>
       </div></section>
-      {open && <Modal title={open.event} onClose={() => setOpenId('')} wide><Decide key={open.id + open.status} r={open} all={all} onOpen={setOpenId} /><RequestDetail r={open} outcomes={meta.data.outcomes} /></Modal>}
+      {open && <Modal title={open.event} onClose={() => setOpenId('')} wide><Decide key={open.id + open.status} r={open} all={all.includes(open) ? all : requests.data} onOpen={setOpenId} /><RequestDetail r={open} outcomes={meta.data.outcomes} /></Modal>}
     </>
   )
 }

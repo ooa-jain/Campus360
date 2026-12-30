@@ -4,9 +4,11 @@ import { Link } from 'react-router-dom'
 import { Failed, Field, Head, Loading, Modal } from '../components/common'
 import { FestTeams } from '../components/FestTeams'
 import { UploadButton, UploadErrors } from '../components/Upload'
-import { useAct, useMe } from '../lib/api'
+import { ClassSwitch } from '../components/TopTabs'
+import { useAct, useGoing, useMe } from '../lib/api'
 import { roleLine, useClassList, useMembers, useUpload, type Member } from '../lib/calendar'
-import { plural } from '../lib/utils'
+import { useChosenClass } from '../lib/chosen'
+import { fmtRange, plural } from '../lib/utils'
 
 const PAGE = 100
 const has = (q: string, ...words: string[]) => words.join(' ').toLowerCase().includes(q.trim().toLowerCase())
@@ -69,7 +71,7 @@ function MemberForm({ member, groups, onClose }: { member: Member | null; groups
 
 function Members() {
   const { data: me } = useMe()
-  const members = useMembers()
+  const members = useMembers(), chosen = useChosenClass()
   const act = useAct()
   const file = useUpload<{ added: number; groups: string[]; errors: string[] }>('/admin/memberships/import', r => `${plural(r.added, 'member')} added to ${r.groups.join(', ')}`)
   const [q, setQ] = useState('')
@@ -80,7 +82,7 @@ function Members() {
   if (members.isError) return <Failed error={members.error} retry={members.refetch} />
   if (!members.data) return <Loading />
   const admin = me?.role === 'admin'
-  const all = members.data
+  const all = chosen.one ? members.data.filter(m => m.match?.class_id === chosen.id) : members.data
   const groups = [...new Set(all.map(m => m.group))].sort()
   const views: Record<string, [string, (m: Member) => boolean]> = {
     check: ['Needs a check', m => m.maybe.length > 0 || m.check_name], matched: ['Matched to a student', m => !!m.match], waiting: ['Not matched yet', m => !m.match],
@@ -95,7 +97,7 @@ function Members() {
       </div>
       <UploadErrors errors={file.errors} />
       {checks > 0 && <div className="note mt-3">{plural(checks, 'member')} {checks === 1 ? 'needs' : 'need'} a check: the name fits a student but the USN does not, or the USN belongs to somebody with another name. <button className="font-semibold underline" onClick={() => { setShow('check'); setGroup(''); setQ('') }}>Show them</button></div>}
-      {all.length === 0 ? <p className="mt-3 text-sm text-muted">{admin ? 'No lists yet. Upload an Excel file with the headings Committee, Team, Role, Name, USN and Section.' : 'No lists yet. The admin adds them.'}</p> : (
+      {all.length === 0 ? <p className="mt-3 text-sm text-muted">{chosen.one ? 'Nobody from this class is on a committee list.' : admin ? 'No lists yet. Upload an Excel file with the headings Committee, Team, Role, Name, USN and Section.' : 'No lists yet. The admin adds them.'}</p> : (
         <>
           <div className="two mt-4">
             <input className="input" aria-label="Search members" placeholder="Search name, USN, team or role" value={q} onChange={e => setQ(e.target.value)} />
@@ -125,13 +127,42 @@ function Members() {
   )
 }
 
+/** Event by event, the students who take part in what is coming up. */
+function Going() {
+  const going = useGoing(), chosen = useChosenClass()
+  const [q, setQ] = useState('')
+  if (going.isError) return <Failed error={going.error} retry={going.refetch} />
+  if (!going.data) return <Loading />
+  const all = chosen.only(going.data), events = new Map<string, typeof all>()
+  for (const r of all.filter(r => has(q, r.name, r.usn, r.event, r.as))) { const key = r.link || r.event + r.date_from; events.set(key, [...(events.get(key) ?? []), r]) }
+  return (
+    <div className="card mt-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3>Who takes part · {plural(new Set(all.map(r => r.student_id)).size, 'student')}</h3>
+        {all.length > 0 && <input className="input w-auto! min-w-60" aria-label="Search who takes part" placeholder="Search student or event" value={q} onChange={e => setQ(e.target.value)} />}
+      </div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">{[...events].map(([key, rows]) => (
+        <section key={key} className="rounded-[18px] bg-paper p-4">
+          <h4 className="font-bold">{rows[0].link ? <Link className="underline-offset-4 hover:underline" to={rows[0].link}>{rows[0].event}</Link> : rows[0].event}</h4>
+          <p className="text-[13px] text-muted">{fmtRange(rows[0].date_from, rows[0].date_to)} · {plural(rows.length, 'student')}</p>
+          <ul className="mt-2 max-h-72 overflow-y-auto">{rows.map(r => <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line py-2 text-sm"><Link className="font-semibold underline-offset-4 hover:underline" to={`/passport/${r.student_id}`}>{r.name}</Link><span className="text-[13px] text-muted">{[r.as, !chosen.one && r.class_name].filter(Boolean).join(' · ')}</span></li>)}</ul>
+        </section>
+      ))}</div>
+      {!events.size && <p className="text-sm text-muted">{all.length ? 'Nobody matches.' : `Nobody ${chosen.one ? 'from this class ' : ''}has signed up for anything that is coming up.`}</p>}
+    </div>
+  )
+}
+
 export default function Committees() {
+  const { one } = useChosenClass()
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker="Students" title="Festing teams and committees" sub="Who may go to fests at other colleges, and who does what in the committees. Each student is matched by register number." />
+      <ClassSwitch />
+      <Head kicker={one?.name ?? 'Students'} title="Who takes part" sub="Who goes to what is coming up, who may go to fests at other colleges, and who does what in the committees." />
+      <Going />
       <FestTeams />
       <Members />
-      <EarlierLists />
+      {!one && <EarlierLists />}
     </div></section>
   )
 }

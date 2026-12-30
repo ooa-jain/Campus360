@@ -39,7 +39,17 @@ def out(m: dict) -> dict:
 
 @router.get("/fest-teams")
 def fest_teams(user: dict = Depends(staff_only)):
-    return [out(m) for m in db.fest_teams.find().sort([("team", 1), ("name", 1)])]
+    rows = list(db.fest_teams.find().sort([("team", 1), ("name", 1)]))
+    # The class comes from the student with this register number, if the name fits too.
+    people = {usn_key(s["usn"]): s for s in db.users.find({"role": "student", "usn": {"$nin": [None, ""]}}, {"name": 1, "usn": 1, "class_id": 1})}
+    names = {c["_id"]: c["name"] for c in db.classes.find({}, {"name": 1})}
+
+    def group(m: dict) -> dict:
+        s = people.get(m["key"]) if m["key"] else None
+        found = s.get("class_id") if s and set(m["name_key"].split()) & set(name_key(s["name"]).split()) else None
+        return {"class_id": found or "none", "class_name": names.get(found, "")}
+
+    return [{**out(m), **group(m)} for m in rows]
 
 
 @router.post("/admin/fest-teams", status_code=201)
