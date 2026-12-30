@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 export type Role = 'student' | 'faculty' | 'forum' | 'admin'
 export type User = {
   id: string; role: Role; name: string; email: string; usn: string | null; section: string | null
-  semester: string | null; department: string | null; active: boolean; must_change_password: boolean; demo: boolean
+  semester: string | null; department: string | null; active: boolean; must_change_password: boolean; has_password: boolean; demo: boolean
   class_name: string | null; year: string | null; academic_year: string | null; personal_email: string | null; official_email: string | null
   employee_id: string | null; photo: string | null; id_card: string | null; profile_done: boolean; guide_seen: boolean
   username: string | null; degree: string | null; specialization: string | null; class_teacher_name: string | null; forums_asked: boolean
@@ -15,7 +15,7 @@ export type Step = { who: string; title: string; text: string; output: string }
 export type Meta = {
   steps: Step[]; tracks: string[]; outcomes: Record<string, string>; pillars: Record<string, string>
   statuses: Record<string, string>; recognitions: Record<string, string>; demo: boolean; in_memory: boolean; today: string
-  event_kinds: Record<string, string>; forum_roles: string[]; forum_colors: string[]; semesters: string[]
+  mail: boolean; event_kinds: Record<string, string>; forum_roles: string[]; forum_colors: string[]; semesters: string[]
 }
 export type Course = { code: string; name: string; concept: string; assessment: string; hours: number; faculty_id: string; faculty_name: string; semester?: string; mine?: boolean }
 export type Missed = Course & { days: string[] }
@@ -59,7 +59,7 @@ export type Note = { id: string; text: string; link: string; read: boolean; at: 
 export type Login = { id: string; name: string; email: string; usn: string; username: string; temporary_password: string }
 export type Study = { degree: string; specialization: string; class_name: string; section: string; semester: string; department: string }
 export type ClassStudent = Study & {
-  id: string; name: string; email: string; username: string | null; usn: string | null; photo: string | null; active: boolean; signed_in: boolean
+  id: string; name: string; email: string; username: string | null; usn: string | null; photo: string | null; active: boolean; signed_in: boolean; login_mail: 'waiting' | 'sent' | 'failed' | null
   forums: { id: string; name: string; role: string }[]; events: number
 }
 /** One class. `mine`: this person handles it, so may open it. `change`: they are its class teacher, so may change it. */

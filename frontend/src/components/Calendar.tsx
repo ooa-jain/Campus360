@@ -4,7 +4,7 @@ import type { Req } from '../lib/api'
 import { fmtMonth, fmtRange, shiftMonth } from '../lib/utils'
 import { Badge } from './common'
 
-const tones: Record<string, string> = { requested: 'bg-[#ffeeb8]', planned: 'bg-[#dcefff]', submitted: 'bg-[#ffe3dc]', approved: 'bg-[#dff0e3]' }
+const tones: Record<string, string> = { requested: 'bg-tint-sun', planned: 'bg-tint-sky', submitted: 'bg-tint-coral', approved: 'bg-tint-green' }
 
 /** Who is away, and when. */
 export default function Calendar({ requests, today, showNames, onOpen }: { requests: Req[]; today: string; showNames?: boolean; onOpen: (r: Req) => void }) {
@@ -40,7 +40,7 @@ export function MonthView({ items, today, empty, onOpen }: { items: Entry[]; tod
           const date = `${month}-${String(i + 1).padStart(2, '0')}`
           const list = inMonth.filter(r => r.from <= date && r.to >= date)
           return (
-            <div key={date} style={i ? undefined : { gridColumnStart: lead + 1 }} className={`min-h-21 min-w-0 rounded-xl border p-1.5 ${date === today ? 'border-2 border-navy' : 'border-line'}`}>
+            <div key={date} style={i ? undefined : { gridColumnStart: lead + 1 }} className={`min-h-21 min-w-0 rounded-xl border p-1.5 ${date === today ? 'border-2 border-head' : 'border-line'}`}>
               <div className="text-xs font-semibold">{i + 1}</div>
               {list.slice(0, 2).map(r => <button key={r.id} title={r.label} onClick={() => onOpen(r.id)} className={`mt-1 block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] ${r.tone}`}>{r.label}</button>)}
               {list.length > 2 && <div className="mt-0.5 text-[11px] text-muted">and {list.length - 2} more</div>}

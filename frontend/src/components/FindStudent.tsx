@@ -26,7 +26,7 @@ export function FindStudent({ label, onPick, taken }: { label: string; onPick: (
               return (
                 <li key={s.id} className="border-b border-line last:border-0">
                   <button type="button" disabled={!!why} onClick={() => { onPick(s); setText('') }} className="flex w-full items-baseline justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-paper">
-                    <span><b>{s.name}</b> <span className="text-muted">{studyOf(s)}</span></span>{why && <span className="text-[13px] font-semibold text-green">{why}</span>}
+                    <span><b>{s.name}</b> <span className="text-muted">{studyOf(s)}</span></span>{why && <span className="text-[13px] font-semibold text-good">{why}</span>}
                   </button>
                 </li>
               )

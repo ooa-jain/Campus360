@@ -7,15 +7,15 @@ import { DownloadApp } from './DownloadApp'
 import { isOn, tabs, useSignOut } from './Layout'
 import { Logo } from './Opening'
 
-/** The menu on phones: three lines that open a panel from the right. */
-export function SideMenu({ className = '' }: { className?: string }) {
+/** The menu on phones, a panel from the right. Three lines open it, or whoever passes `open`, such as the bar at the bottom. */
+export function SideMenu({ className = '', open, onOpen }: { className?: string; open?: boolean; onOpen?: (open: boolean) => void }) {
   const { data: me } = useMe()
   const signOut = useSignOut()
   const { pathname } = useLocation()
   const items = me?.must_change_password ? [] : tabs[me?.role ?? 'guest']
   return (
-    <Dialog.Root>
-      <Dialog.Trigger className={`grid size-10 place-items-center rounded-full bg-white md:hidden! ${className}`} aria-label="Open menu"><Menu size={20} /></Dialog.Trigger>
+    <Dialog.Root open={open} onOpenChange={onOpen}>
+      {!onOpen && <Dialog.Trigger className={`grid size-10 place-items-center rounded-full bg-surface md:hidden! ${className}`} aria-label="Open menu"><Menu size={20} /></Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="side-shade md:hidden" />
         <Dialog.Content className="side md:hidden" aria-describedby={undefined}>

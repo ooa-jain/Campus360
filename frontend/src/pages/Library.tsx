@@ -56,7 +56,7 @@ function Report({ r, meta, onClose }: { r: Req; meta: Meta; onClose: () => void 
 }
 
 const Days = ({ list }: { list: string[] }) => (
-  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Days I miss">{list.map(d => <li key={d} className="rounded-lg bg-[#ebe8df] px-2.5 py-1 text-[13px] font-semibold">{fmtDay(d)}</li>)}</ul>
+  <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label="Days I miss">{list.map(d => <li key={d} className="rounded-lg bg-tint-sand px-2.5 py-1 text-[13px] font-semibold">{fmtDay(d)}</li>)}</ul>
 )
 
 /** One page of the book: one event, what the teacher gave for it, and submitting it. */
@@ -73,7 +73,7 @@ function Activities({ r, code, meta }: { r: Req; code: string; meta: Meta }) {
       <p className="mt-1 text-[13px] text-muted">{fmtRange(r.date_from, r.date_to)}. I miss this class on:</p>
       <Days list={r.courses.filter(c => c.code === code).flatMap(c => c.days)} />
       {r.status === 'requested' && <p className="note mt-4"><b>Waiting for {r.courses[0].faculty_name}.</b> The activities appear on this page as soon as the plan is approved.</p>}
-      {r.status === 'planned' && <p className={`mt-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${late ? 'bg-[#fdeae5] text-[#8a2c15]' : 'bg-[#ffeeb8]'}`}>{late ? `Not submitted. It was due on ${fmtDate(r.submit_by)}. Finish it now.` : `Submit by ${fmtDate(r.submit_by)}, before you go.`}</p>}
+      {r.status === 'planned' && <p className={`mt-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${late ? 'bg-tint-coral text-late' : 'bg-tint-sun'}`}>{late ? `Not submitted. It was due on ${fmtDate(r.submit_by)}. Finish it now.` : `Submit by ${fmtDate(r.submit_by)}, before you go.`}</p>}
       <div className="mt-3 grid gap-2"><NoteBox tone="r" title="Sent back">{r.returned}</NoteBox><NoteBox tone="g" title="Teacher's feedback">{r.feedback}</NoteBox></div>
       {r.activities.length > 0 && <h4 className="mt-4 text-[13px] font-bold">Activities from {r.plan_by}</h4>}
       <ul>
@@ -135,7 +135,7 @@ function TitlePage({ s, list, turnTo }: { s: Subject; list: Req[]; turnTo: (page
 
 const LastPage = ({ s, empty }: { s: Subject; empty: boolean }) => (
   <div className="grid min-h-full content-center justify-items-center gap-4 py-8 text-center">
-    <span className="block w-32 text-navy [&_svg]:w-full" aria-hidden>{s.art}</span>
+    <span className="block w-32 text-head [&_svg]:w-full" aria-hidden>{s.art}</span>
     <h3 className="text-[22px]">{empty ? 'Nothing to finish here' : 'That is everything so far'}</h3>
     <p className="max-w-72 text-sm">Going for a match or a fest? Plan your absence. When {s.teacher} approves it, the activities get their own page in this book.</p>
     <Link className="btn sm" to="/absence">Plan my absence</Link>

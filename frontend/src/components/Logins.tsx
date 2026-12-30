@@ -1,17 +1,18 @@
-import { Check, Copy, Download } from 'lucide-react'
+import { Check, Copy, Download, Lock, Mail } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import type { Login } from '../lib/api'
 import { saveFile } from '../lib/campus'
 import { plural } from '../lib/utils'
 import { Modal } from './common'
+import { NumberTicker } from './NumberTicker'
 
 /** One Excel file of logins. A long upload gives several: one for each class. */
 export type LoginFile = { name: string; file: string; count: number }
 const fileName = (f: LoginFile, n: number) => `campus360-logins-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'class'}${n ? `-${n + 1}` : ''}.xlsx`
 
 /** Sign-in details of new accounts. They are only ever shown here, once. */
-export function Logins({ list, files = [], door, onClose }: { list: Login[]; files?: LoginFile[]; door: 'student' | 'faculty' | 'forum'; onClose: () => void }) {
+export function Logins({ list, files = [], added, mailed = null, door, onClose }: { list: Login[]; files?: LoginFile[]; added?: number; mailed?: number | null; door: 'student' | 'faculty' | 'forum'; onClose: () => void }) {
   const [saved, setSaved] = useState<number[]>([])
   const page = `${location.origin}/login/${door}`
   const message = (l: Login) => `Hello ${l.name}, your Campus360 account is ready. Open ${page} and sign in with ${l.username ? `username ${l.username}` : l.email} and password ${l.temporary_password}. You will choose your own password the first time.`
@@ -32,6 +33,16 @@ export function Logins({ list, files = [], door, onClose }: { list: Login[]; fil
   const close = () => (!left || confirm(`You have not downloaded ${files.length > 1 ? `${left} of the Excel files` : 'the Excel'} yet, and these passwords are not shown again. Close anyway?`)) && onClose()
   return (
     <Modal title={`${plural(list.length, 'login')} ready`} onClose={close} wide={files.length > 0}>
+      {!!added && (
+        <div className="mb-5 grid justify-items-center gap-1 text-center">
+          <NumberTicker value={added} className="text-8xl leading-none font-medium tracking-tighter text-head" />
+          <p className="text-lg font-semibold">{added === 1 ? 'student' : 'students'} added {files.length > 1 ? 'in these classes' : 'in this class'}</p>
+          <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden /> Private. Only the teachers of the class and the academic office can open the list.</p>
+        </div>
+      )}
+      {mailed !== null && (
+        <p className="note g mb-4 flex items-start gap-2.5"><Mail size={18} className="mt-0.5 flex-none" aria-hidden /><span>{mailed ? <><b>{plural(mailed, 'student')} {mailed === 1 ? 'is' : 'are'} getting an email</b> with {mailed === 1 ? 'the' : 'their own'} login. The class list shows if one could not be sent.</> : 'Nobody here has an email address, so no email was sent.'}{mailed > 0 && mailed < list.length && ` ${list.length - mailed} without an email address need theirs from you.`}</span></p>
+      )}
       <p className="note mb-4">{files.length ? 'Download the Excel now. These passwords are shown only once.' : 'Copy this now. The password is shown only once.'} Everyone chooses their own password the first time they sign in.</p>
       {files.length > 0 && (
         <div className="mb-4 grid gap-4 rounded-[18px] bg-sun p-5">

@@ -22,7 +22,7 @@ export function AskForums({ me, onClose }: { me: User; onClose: () => void }) {
         }}>
           {mine.length > 0 && (
             <div className="note g grid gap-1.5">
-              {mine.map(f => <p key={f.id} className="flex items-start gap-2"><CircleCheck size={18} className="mt-0.5 flex-none text-green" aria-hidden /><span>You are in <b>{f.name}</b> as {f.mine!.role}.</span></p>)}
+              {mine.map(f => <p key={f.id} className="flex items-start gap-2"><CircleCheck size={18} className="mt-0.5 flex-none text-good" aria-hidden /><span>You are in <b>{f.name}</b> as {f.mine!.role}.</span></p>)}
             </div>
           )}
           {rest.length > 0 && <p className="text-sm">{mine.length ? 'In any other forum? Tick it' : 'Tick the BBA forums you belong to'}, and {teacher} will confirm it.</p>}

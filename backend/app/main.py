@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from pymongo.errors import ServerSelectionTimeoutError
 
 from . import (
-    routes_auth, routes_calendar, routes_classes, routes_events, routes_forums, routes_misc, routes_plans, routes_profile, routes_register, routes_requests, routes_teams,
+    routes_auth, routes_calendar, routes_classes, routes_events, routes_forms, routes_forums, routes_misc, routes_plans, routes_profile, routes_register, routes_requests, routes_teams,
 )
 from .config import settings
 from .db import db, ensure_indexes, in_memory
@@ -34,7 +34,7 @@ docs = {"docs_url": None, "redoc_url": None, "openapi_url": None} if settings.co
 app = FastAPI(title="EAA & AoL API", version="3.0.0", lifespan=lifespan, **docs)
 app.add_middleware(PracticeMiddleware)
 for module in (
-    routes_auth, routes_profile, routes_requests, routes_plans, routes_register, routes_classes, routes_forums, routes_events, routes_calendar, routes_teams, routes_misc,
+    routes_auth, routes_profile, routes_requests, routes_plans, routes_register, routes_classes, routes_forums, routes_events, routes_calendar, routes_teams, routes_forms, routes_misc,
 ):
     app.include_router(module.router)
 

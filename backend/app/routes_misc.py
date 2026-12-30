@@ -29,6 +29,7 @@ def meta():
         "steps": STEPS, "tracks": TRACKS, "outcomes": OUTCOMES, "pillars": PILLARS, "statuses": STATUSES,
         "recognitions": RECOGNITIONS, "demo": is_sample(), "in_memory": in_memory, "today": today().isoformat(),
         "event_kinds": EVENT_KINDS, "forum_roles": FORUM_ROLES, "forum_colors": FORUM_COLORS, "semesters": SEMESTERS,
+        "mail": mailer.is_on() and not is_sample(),   # can students get codes and logins by email
     }
 
 

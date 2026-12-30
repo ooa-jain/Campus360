@@ -57,23 +57,37 @@ def test_calendar_import_edit_and_view(as_user):
     assert admin.get("/api/calendar").json()[0]["remarks"] == "private note"
 
     # An event edited in the portal is not overwritten by the next upload.
-    assert admin.put("/api/admin/calendar/E1", json={**EVENT, "title": "Moved"}).json()["end"] == "2027-01-12"
+    assert admin.put("/api/calendar/E1", json={**EVENT, "title": "Moved"}).json()["end"] == "2027-01-12"
     again = admin.post("/api/admin/calendar/import", content=CALENDAR).json()
     assert (again["added"], again["updated"], again["kept"]) == (0, 1, 1)
     assert db.calendar.find_one({"_id": "E1"})["title"] == "Moved"
 
-    new = admin.post("/api/admin/calendar", json=EVENT).json()["id"]
-    assert admin.post("/api/admin/calendar", json={**EVENT, "end": "2027-01-01"}).status_code == 422
-    assert admin.delete(f"/api/admin/calendar/{new}").status_code == 204
+    new = admin.post("/api/calendar", json=EVENT).json()["id"]
+    assert admin.post("/api/calendar", json={**EVENT, "end": "2027-01-01"}).status_code == 422
+    assert admin.delete(f"/api/calendar/{new}").status_code == 204
     assert len(student.get("/api/calendar").json()) == 2
 
 
-def test_only_admin_changes_the_calendar_and_committees(as_user):
+def test_teachers_add_to_the_calendar_and_change_only_their_own(as_user):
+    a, b, s = as_user("faculty-a"), as_user("faculty-b"), as_user("student-a")
+    as_user("admin-a").post("/api/admin/calendar/import", content=CALENDAR)
+    new = a.post("/api/calendar", json={**EVENT, "title": "Guest lecture", "semester": "All"}).json()["id"]
+    line = lambda c: next(e for e in c.get("/api/calendar").json() if e["id"] == new)
+    assert (line(a)["change"], line(b)["change"], line(s)["change"]) == (True, False, False)
+    assert line(b)["added_by"] and "added_by" not in line(s)
+    assert b.put(f"/api/calendar/{new}", json=EVENT).status_code == b.delete(f"/api/calendar/{new}").status_code == 403
+    assert a.put("/api/calendar/E1", json=EVENT).status_code == a.delete("/api/calendar/E1").status_code == 403   # from the office's workbook
+    assert a.put(f"/api/calendar/{new}", json={**EVENT, "title": "Moved"}).json()["title"] == "Moved"
+    assert a.delete(f"/api/calendar/{new}").status_code == 204 and a.delete(f"/api/calendar/{new}").status_code == 404
+
+
+def test_only_admin_uploads_and_students_never_change_the_calendar(as_user):
+    for who in ("student-a", "forum-a"):   # a forum posts its events under /events
+        c = as_user(who)
+        assert c.post("/api/calendar", json=EVENT).status_code == 403
+        assert c.put("/api/calendar/E1", json=EVENT).status_code == c.delete("/api/calendar/E1").status_code == 403
     for who in ("student-a", "faculty-a"):
         c = as_user(who)
-        assert c.post("/api/admin/calendar", json=EVENT).status_code == 403
-        assert c.put("/api/admin/calendar/E1", json=EVENT).status_code == 403
-        assert c.delete("/api/admin/calendar/E1").status_code == 403
         assert c.post("/api/admin/calendar/import", content=CALENDAR).status_code == 403
         assert c.post("/api/admin/memberships/import", content=b"x").status_code == 403
         assert c.post("/api/admin/memberships/x/match", json={"usn": "SAMPLE-001"}).status_code == 403
@@ -150,7 +164,7 @@ def test_daily_reminder_and_calendar_feed(as_user):
         ("Quiz, final; round", now, {"semester": "2, 4", "remarks": "secret note"}), ("Sixth only", now, {"semester": "6"}),
         ("Staff meeting", now, {"semester": "Faculty"}), ("Called off", now, {"status": "Cancelled"}), ("Trek " + "é" * 60, tomorrow, {}), ("No date", None, {}),
     ):
-        assert admin.post("/api/admin/calendar", json={"title": title, "start": start, **extra}).status_code == 201
+        assert admin.post("/api/calendar", json={"title": title, "start": start, **extra}).status_code == 201
     for _ in range(2):   # asked again and again, told once
         notes = s.get("/api/notifications").json()
     assert len(notes) == before + 1

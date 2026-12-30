@@ -33,7 +33,7 @@ export function Walkthrough({ list = true }: { list?: boolean }) {
             {chapters.map(c => (
               <li key={c.at}>
                 <button onClick={() => jump(c.at)} aria-current={c === current || undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm ${c === current ? 'bg-paper font-bold' : 'hover:bg-paper'}`}>
-                  <Play size={14} className="flex-none text-blue" aria-hidden /><span className="flex-1">{c.label}</span><span className="text-muted tabular-nums">{clock(c.at)}</span>
+                  <Play size={14} className="flex-none text-link" aria-hidden /><span className="flex-1">{c.label}</span><span className="text-muted tabular-nums">{clock(c.at)}</span>
                 </button>
               </li>
             ))}

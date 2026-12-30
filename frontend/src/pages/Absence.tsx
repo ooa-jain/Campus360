@@ -9,10 +9,10 @@ import { isGoing } from '../lib/campus'
 import { ASK_DAYS, SUBMIT_DAYS, eventDays, fmtDate, fmtDay, fmtRange } from '../lib/utils'
 
 const KINDS = [
-  { id: 'sports', track: 'University sports', title: 'Sports', text: 'A match, trials or a tournament', pic: 'sport', tone: 'bg-[#dcefff]', find: /sport|match|tournament|cricket|football|basketball|volleyball|throwball|kabaddi|kho|badminton|chess|athlet|marathon|league/i },
-  { id: 'fest', track: 'College fests', title: 'Fest', text: 'A cultural, management or inter-college fest', pic: 'fest', tone: 'bg-[#ffe3dc]', find: /fest|cultur|co-scholastic|competition|quiz|debate|dance|music/i },
-  { id: 'field', track: 'Experiential learning', title: 'Field study', text: '', pic: 'field', tone: 'bg-[#dff0e3]', find: /visit|field|experiential|immersion|workshop/i },
-  { id: 'work', track: 'Earn While You Learn', title: 'Earn While You Learn', text: '', pic: 'work', tone: 'bg-[#ffeeb8]', find: /incubat|earn|venture|startup/i },
+  { id: 'sports', track: 'University sports', title: 'Sports', text: 'A match, trials or a tournament', pic: 'sport', tone: 'bg-tint-sky', find: /sport|match|tournament|cricket|football|basketball|volleyball|throwball|kabaddi|kho|badminton|chess|athlet|marathon|league/i },
+  { id: 'fest', track: 'College fests', title: 'Fest', text: 'A cultural, management or inter-college fest', pic: 'fest', tone: 'bg-tint-coral', find: /fest|cultur|co-scholastic|competition|quiz|debate|dance|music/i },
+  { id: 'field', track: 'Experiential learning', title: 'Field study', text: '', pic: 'field', tone: 'bg-tint-green', find: /visit|field|experiential|immersion|workshop/i },
+  { id: 'work', track: 'Earn While You Learn', title: 'Earn While You Learn', text: '', pic: 'work', tone: 'bg-tint-sun', find: /incubat|earn|venture|startup/i },
 ]
 const Step = ({ n, title, children }: { n: number; title: string; children: React.ReactNode }) => (
   <section className="card grid gap-4"><h3 className="flex items-center gap-2.5"><span className="num">{n}</span>{title}</h3>{children}</section>
@@ -22,7 +22,7 @@ const Step = ({ n, title, children }: { n: number; title: string; children: Reac
 type Choice = CalEvent & { posted?: boolean }
 const posted = (e: CampusEvent, meta: Meta): Choice => ({
   id: e.id, title: e.title, category: `${e.kind}, ${meta.event_kinds[e.kind] ?? ''}`, description: '', start: e.date_from, end: e.date_to, semester: '', led_by: e.organiser, coordinator: '', team: '', date_status: '',
-  status: e.status === 'open' ? 'Planned' : 'Cancelled', mine: e.for_me || isGoing(e), posted: true,
+  status: e.status === 'open' ? 'Planned' : 'Cancelled', mine: e.for_me || isGoing(e), change: false, posted: true,
 })
 
 /** The form where a student plans an absence. A link can already hold the event, or the kind of event. */
@@ -93,8 +93,8 @@ function Planner({ meta, courses, open, start, startKind }: { meta: Meta; course
           <Step n={1} title="What are you going for?">
             <div className="grid gap-3 sm:grid-cols-2">
               {KINDS.slice(0, 2).map(k => (
-                <button key={k.id} type="button" aria-pressed={k.id === kindId} onClick={() => setKind(k.id)} className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left ${k.tone} ${k.id === kindId ? 'border-navy' : 'border-transparent'}`}>
-                  <img src={`/art/${k.pic}.webp`} alt="" className="h-20 w-18 rounded-t-full rounded-b-lg object-cover" /><span><b className="font-display text-xl font-extrabold text-navy">{k.title}</b><span className="block text-sm">{k.text}</span></span>
+                <button key={k.id} type="button" aria-pressed={k.id === kindId} onClick={() => setKind(k.id)} className={`flex items-center gap-4 rounded-2xl border-2 p-4 text-left ${k.tone} ${k.id === kindId ? 'border-head' : 'border-transparent'}`}>
+                  <img src={`/art/${k.pic}.webp`} alt="" className="h-20 w-18 rounded-t-full rounded-b-lg object-cover" /><span><b className="font-display text-xl font-extrabold text-head">{k.title}</b><span className="block text-sm">{k.text}</span></span>
                 </button>
               ))}
             </div>
@@ -107,7 +107,7 @@ function Planner({ meta, courses, open, start, startKind }: { meta: Meta; course
             <Step n={2} title="Which event?">
               {event ? (
                 <div className="note g flex flex-wrap items-center justify-between gap-3">
-                  <span><b className="text-base">{event.title}</b><br />{fmtRange(event.start!, event.end!)}<br /><span className="mt-1 inline-flex items-center gap-1.5 font-semibold text-green"><CalendarCheck size={15} aria-hidden /> {event.posted ? `Posted by ${event.led_by}` : 'On the college calendar, so the event is already approved'}</span></span>
+                  <span><b className="text-base">{event.title}</b><br />{fmtRange(event.start!, event.end!)}<br /><span className="mt-1 inline-flex items-center gap-1.5 font-semibold text-good"><CalendarCheck size={15} aria-hidden /> {event.posted ? `Posted by ${event.led_by}` : 'On the college calendar, so the event is already approved'}</span></span>
                   <button type="button" className="btn sm ghost" onClick={() => setEvent(null)}>Change</button>
                 </div>
               ) : own ? (
@@ -153,7 +153,7 @@ function Planner({ meta, courses, open, start, startKind }: { meta: Meta; course
                     </label>
                     {on && days.length > 1 && days.length <= 14 && (
                       <div className="flex w-full flex-wrap gap-1.5 pl-7.5" role="group" aria-label={`Days you miss ${c.name}`}>
-                        {days.map(d => <button key={d} type="button" aria-pressed={missed[c.code].includes(d)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${missed[c.code].includes(d) ? 'border-green bg-green text-white' : 'border-line bg-white'}`} onClick={() => toggle(c.code, d)}>{fmtDay(d)}</button>)}
+                        {days.map(d => <button key={d} type="button" aria-pressed={missed[c.code].includes(d)} className={`rounded-full border px-3 py-1 text-xs font-semibold ${missed[c.code].includes(d) ? 'border-green bg-green text-white' : 'border-line bg-surface'}`} onClick={() => toggle(c.code, d)}>{fmtDay(d)}</button>)}
                       </div>
                     )}
                   </div>

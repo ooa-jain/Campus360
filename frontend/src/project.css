@@ -3,8 +3,8 @@
 .project h2 { font-size: 2em; line-height: 1.08; }
 .project h2 + p { margin-top: .5em; color: var(--color-muted); }
 
-.in-dev { padding: 5px 12px; background: var(--color-sun); color: var(--color-ink); font-size: 13px; }
-.in-dev i { width: 8px; height: 8px; border-radius: 50%; background: var(--color-ink); }
+.in-dev { padding: 5px 12px; background: var(--color-sun); color: #121212; font-size: 13px; }
+.in-dev i { width: 8px; height: 8px; border-radius: 50%; background: #121212; }
 .project .in-dev { margin-bottom: 14px; }
 
 /* The ring of stages */
@@ -19,9 +19,9 @@
 .project .steps li:last-child { padding-bottom: 0; }
 .project .steps li:not(:last-child)::after { content: ''; position: absolute; left: calc(1.1em - 1px); top: 2.45em; bottom: .25em; width: 2px; background: var(--color-line); }
 .project .num { width: 2.2em; height: 2.2em; background: var(--color-blue); font: 800 1em var(--font-display); }
-.project .next .num { background: var(--color-sun); color: var(--color-ink); }
+.project .next .num { background: var(--color-sun); color: #121212; }
 .project h3 { display: flex; flex-wrap: wrap; align-items: center; gap: .1em .7em; font-size: 1.2em; line-height: 1.4; }
-.project h3 .badge { background: var(--color-sun); color: var(--color-ink); }
+.project h3 .badge { background: var(--color-sun); color: #121212; }
 .project .steps p { color: #45423a; }
 
 @media (max-width: 1290px) { .project { --h: calc(100dvh - 48px); } }   /* the close button lies above the book here */

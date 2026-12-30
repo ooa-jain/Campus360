@@ -5,8 +5,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, useAct, useMe, useMeta, useNotes, useSwitchPerson, type Role } from '../lib/api'
 import { fmtDate } from '../lib/utils'
 import { Avatar } from './Avatar'
+import { useDock } from './Dock'
 import { FlyingLogo, Logo, useOpening } from './Opening'
 import { SideMenu } from './SideMenu'
+import { ThemeToggle } from './ThemeToggle'
 
 /** An address and its name. `also` is a second address under the same name, such as the other kind of events. */
 export type Tab = [to: string, label: string, also?: string]
@@ -16,8 +18,8 @@ export const tabs: Record<Role | 'guest', Tab[]> = {
   guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/room', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
   student: [['/room', 'My room'], ['/calendar', 'BBA calendar', '/events'], ['/plans', 'My plans', '/absence'], ['/library', 'My library'], ['/forums', 'Forums'], ['/passport', 'My passport']],
   faculty: [['/room', 'My room'], ['/calendar', 'BBA calendar', '/events'], ['/classes', 'My classes', '/committees'], ['/plans', 'Plans'], ['/forums', 'Forums'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
-  forum: [['/room', 'My room'], ['/calendar', 'BBA calendar'], ['/events', 'Our events'], ['/team', 'Our team'], ['/plans', 'Plans'], ['/forums', 'Forums']],
-  admin: [['/room', 'My room'], ['/calendar', 'Calendar', '/events'], ['/classes', 'Classes', '/committees'], ['/plans', 'Plans'], ['/forums', 'Forums'], ['/faculty', 'Requests'], ['/register', 'Register'], ['/insights', 'Insights'], ['/admin', 'Admin']],
+  forum: [['/room', 'My room'], ['/calendar', 'BBA calendar'], ['/events', 'Our events'], ['/forms', 'Forms'], ['/team', 'Our team'], ['/plans', 'Plans'], ['/forums', 'Forums']],
+  admin: [['/room', 'My room'], ['/calendar', 'Calendar', '/events'], ['/classes', 'Classes', '/committees'], ['/plans', 'Plans'], ['/forums', 'Forums'], ['/faculty', 'Requests'], ['/register', 'Register'], ['/forms', 'Forms'], ['/insights', 'Insights'], ['/admin', 'Admin']],
 }
 
 /** A row of links. A blue pill slides to the page you are on, or to the address in `on` when several of them share one page. */
@@ -48,12 +50,12 @@ export function Bellbox() {
   const unread = data.filter(n => !n.read).length
   return (
     <Popover.Root onOpenChange={open => !open && unread > 0 && act.mutate({ path: '/notifications/read' })}>
-      <Popover.Trigger className="relative rounded-full bg-white p-2.5" aria-label={`Notifications, ${unread} unread`}>
+      <Popover.Trigger className="relative rounded-full bg-surface p-2.5" aria-label={`Notifications, ${unread} unread`}>
         <Bell size={19} />
         {unread > 0 && <span className="absolute -top-1 -right-1 grid size-5 place-items-center rounded-full bg-coral text-[11px] font-bold">{unread}</span>}
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="end" sideOffset={8} className="z-30 max-h-96 w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-2xl bg-white p-2 shadow-2xl">
+        <Popover.Content align="end" sideOffset={8} className="z-30 max-h-96 w-80 max-w-[calc(100vw-24px)] overflow-y-auto rounded-2xl bg-surface p-2 shadow-2xl">
           {data.length === 0 && <p className="p-3 text-sm">Nothing new.</p>}
           {data.map(n => (
             <Popover.Close key={n.id} onClick={() => navigate(n.link)} className={`block w-full rounded-xl p-3 text-left text-sm hover:bg-paper ${n.read ? '' : 'font-semibold'}`}>
@@ -80,7 +82,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { data: me } = useMe()
   const { data: meta } = useMeta()
   const signOut = useSignOut()
-  const opening = useOpening()
+  const opening = useOpening(), dock = useDock()
   const late = `transition-opacity duration-500 ${opening.shown ? '' : 'invisible opacity-0'}`
   const items = tabs[me?.role ?? 'guest'], many = items.length > 5   // a long menu needs the space of the small print beside it
   return (
@@ -97,18 +99,19 @@ export default function Layout({ children }: { children: ReactNode }) {
             {opening.over ? <Logo /> : <FlyingLogo show={opening.show} end={opening.end} />}
             <small className={`${late} hidden border-l-2 border-line pl-3 text-[10px] font-semibold tracking-[.14em] text-muted sm:block ${many ? 'xl:hidden' : ''}`}>CENTER FOR<br />MANAGEMENT STUDIES</small>
           </Link>
-          <div className={`${late} order-3 w-full max-md:hidden xl:order-none xl:w-auto`}>
+          <div className={`${late} order-3 w-full max-md:hidden xl:order-none xl:w-auto ${items.length > 7 ? 'tight' : ''}`}>
             <Tabs items={items} />
           </div>
           <div className={`${late} flex items-center gap-2`}>
             {me ? (
               <>
                 {!me.must_change_password && <Bellbox />}
-                <Link to="/account" className="max-md:hidden flex items-center gap-2 rounded-full bg-white px-3.5 py-2 text-sm font-semibold"><Avatar user={me} size={22} /><span className={many ? 'xl:sr-only' : ''}>{me.name}</span></Link>
-                <button onClick={signOut} className="max-md:hidden rounded-full bg-white p-2.5" aria-label="Sign out"><LogOut size={18} /></button>
+                <ThemeToggle />
+                <Link to="/account" className="max-md:hidden flex items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-sm font-semibold"><Avatar user={me} size={22} /><span className={many ? 'xl:sr-only' : ''}>{me.name}</span></Link>
+                <button onClick={signOut} className="max-md:hidden rounded-full bg-surface p-2.5" aria-label="Sign out"><LogOut size={18} /></button>
               </>
-            ) : <Link to="/login" className="btn sm max-[350px]:hidden">Sign in</Link>}
-            <SideMenu />
+            ) : <><ThemeToggle /><Link to="/login" className="btn sm max-[350px]:hidden">Sign in</Link></>}
+            {!dock && <SideMenu />}
           </div>
         </div>
       </nav>

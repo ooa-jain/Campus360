@@ -60,6 +60,9 @@ def ensure_indexes() -> None:
     db.events.create_index([("date_to", DESCENDING)])
     db.signups.create_index([("event_id", ASCENDING), ("kind", ASCENDING)])
     db.signups.create_index("student_id")
+    db.forms.create_index("code", unique=True)
+    db.forms.create_index("forum_id")
+    db.form_answers.create_index([("form_id", ASCENDING), ("at", ASCENDING)])
     db.signups.create_index("code", unique=True, sparse=True)
 
 

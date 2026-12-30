@@ -55,7 +55,7 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
   if (e.status === 'cancelled') return <div className="card"><h3>Cancelled</h3><p className="mt-2 whitespace-pre-line break-words">{e.cancelled_why}</p></div>
   if (mine?.attended) return (
     <div className="card grid gap-3 border-t-6 border-green">
-      <h3 className="flex items-center gap-2"><CircleCheck className="text-green" aria-hidden /> You were there</h3>
+      <h3 className="flex items-center gap-2"><CircleCheck className="text-good" aria-hidden /> You were there</h3>
       <p>{mine.kind === 'volunteer' ? <>Thank you for volunteering: <b>{mine.job}</b>.{e.hours > 0 && ` ${plural(e.hours, 'volunteer hour')} added.`}</> : 'It is stamped in your campus passport.'}</p>
       <p className="text-sm text-muted">{mine.certificate ? 'Your certificate is ready.' : `Your certificate is ready on ${fmtDate(e.date_to)}.`}</p>
       <Link className="btn justify-self-start" to="/passport">Open my passport</Link>
@@ -89,7 +89,7 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
             <form ref={form} className="grid gap-3.5 rounded-[18px] bg-paper p-4" onSubmit={ev => ev.preventDefault()}>
               <p className="text-sm text-muted">Your name, register number and class are filled in for you.</p>
               {e.questions.map(q => {
-                const own = { className: 'input bg-white!', required: q.required, maxLength: 2000, value: answers[q.id] ?? '', onChange: (ev: { target: { value: string } }) => setAnswers({ ...answers, [q.id]: ev.target.value }) }
+                const own = { className: 'input bg-surface!', required: q.required, maxLength: 2000, value: answers[q.id] ?? '', onChange: (ev: { target: { value: string } }) => setAnswers({ ...answers, [q.id]: ev.target.value }) }
                 return <Field key={q.id} label={q.required ? q.text : `${q.text} (optional)`}>{q.kind === 'long' ? <textarea {...own} rows={3} /> : q.kind === 'choice' ? <select className={own.className} required={own.required} value={own.value} onChange={own.onChange}><option value="">Choose</option>{q.options.map(o => <option key={o}>{o}</option>)}</select> : <input {...own} />}</Field>
               })}
             </form>

@@ -11,7 +11,7 @@ import { useEvent, useMe, useMeta } from '../lib/api'
 import { audienceText, hoursOf, placesLeft } from '../lib/campus'
 import { fmtDate, fmtRange, plural } from '../lib/utils'
 
-const Fact = ({ icon: Icon, children }: { icon: typeof Clock; children: ReactNode }) => <li className="flex items-start gap-3"><Icon size={20} className="mt-0.5 flex-none text-blue" aria-hidden /><span className="min-w-0 break-words">{children}</span></li>
+const Fact = ({ icon: Icon, children }: { icon: typeof Clock; children: ReactNode }) => <li className="flex items-start gap-3"><Icon size={20} className="mt-0.5 flex-none text-link" aria-hidden /><span className="min-w-0 break-words">{children}</span></li>
 
 /** One event. Students sign up here, organisers run it here and teachers see who from their class is going. */
 export default function EventPage() {
@@ -39,7 +39,7 @@ export default function EventPage() {
         </div>
         <Poster e={e} bare className={`aspect-[4/3] w-full rounded-[22px] ${e.poster ? '' : 'max-lg:hidden'}`} />
       </header>
-      <section className="sec bg-white"><div className="wrap grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
+      <section className="sec bg-surface"><div className="wrap grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
         <div className="order-2 min-w-0 lg:order-1">
           <h2 className="text-3xl!">About</h2>
           <p className="mt-3 max-w-[640px] break-words whitespace-pre-line">{e.about}</p>

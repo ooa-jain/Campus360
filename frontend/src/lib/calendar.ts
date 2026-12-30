@@ -7,6 +7,7 @@ import { isGoing } from './campus'
 export type CalEvent = {
   id: string; title: string; category: string; description: string; start: string | null; end: string | null; semester: string
   led_by: string; coordinator: string; team: string; date_status: string; status: string; remarks?: string; mine: boolean
+  change: boolean; added_by?: string   // staff only
   link?: string   // an event a forum posted here has a page of its own
 }
 export type Held = { group: string; team: string; role: string }
@@ -22,7 +23,7 @@ const numbers: Record<string, string> = { I: '1', II: '2', III: '3', IV: '4', V:
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const posted = (e: CampusEvent): CalEvent => ({
   id: e.id, title: e.title, category: 'Forum events', description: e.about, start: e.date_from, end: e.date_to, semester: e.audience.semesters.map(s => numbers[s]).join(', '), led_by: e.organiser,
-  coordinator: '', team: '', date_status: '', status: e.status === 'open' ? 'Planned' : 'Cancelled', mine: e.manage || e.for_me || isGoing(e), link: `/events/${e.id}`,
+  coordinator: '', team: '', date_status: '', status: e.status === 'open' ? 'Planned' : 'Cancelled', mine: e.manage || e.for_me || isGoing(e), change: false, link: `/events/${e.id}`,
 })
 /** Is this line of the college calendar also posted by its forum? Then the forum's own page is the one to show. */
 export const isTwin = (e: { title: string; start: string | null; end: string | null }, all: { title: string; start: string | null; end: string | null }[]) =>

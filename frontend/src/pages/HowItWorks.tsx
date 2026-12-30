@@ -45,7 +45,7 @@ export default function HowItWorks() {
         {downloads.map(d => (
           <a key={d.file} href={file(`/media/${d.file}`)} download className="flex items-start gap-4 rounded-[22px] bg-sun p-5 transition-transform hover:-translate-y-1">
             <span className="num size-10!"><d.icon size={18} aria-hidden /></span>
-            <span><b className="font-display text-lg font-extrabold text-navy">{d.title}</b><span className="block text-sm">{d.sub}</span></span>
+            <span><b className="font-display text-lg font-extrabold text-head">{d.title}</b><span className="block text-sm">{d.sub}</span></span>
           </a>
         ))}
       </div>

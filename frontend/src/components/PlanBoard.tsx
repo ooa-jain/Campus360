@@ -38,7 +38,7 @@ function Line({ p, view, me, today }: { p: PlanRow; view: View; me: User; today:
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3 text-sm">
       <span className="min-w-0 flex-1 basis-56">
         {staff && what === p.student_name ? <Link className="font-bold underline-offset-4 hover:underline" to={`/passport/${p.student_id}`}>{what}</Link> : <b>{what}</b>}
-        <span className="block text-muted">{more.filter(Boolean).join(' · ')}{p.status === 'planned' && p.submit_by && <span className={late ? 'font-semibold text-[#a1351b]' : ''}>{` · submits by ${fmtShort(p.submit_by)}${late ? ', late' : ''}`}</span>}</span>
+        <span className="block text-muted">{more.filter(Boolean).join(' · ')}{p.status === 'planned' && p.submit_by && <span className={late ? 'font-semibold text-late' : ''}>{` · submits by ${fmtShort(p.submit_by)}${late ? ', late' : ''}`}</span>}</span>
       </span>
       <Badge r={p} />
       {to && <Link className="btn sm ghost" to={to} aria-label={`${student ? 'Open' : p.status === 'requested' ? 'Decide on' : 'Open'} ${p.event}${student ? '' : ` for ${p.student_name}`}`}>{!student && p.status === 'requested' ? 'Decide' : !student && p.status === 'submitted' ? 'Check' : 'Open'}</Link>}
@@ -50,11 +50,11 @@ function Line({ p, view, me, today }: { p: PlanRow; view: View; me: User; today:
 function Fold({ mark, title, sub, rows, open: first, children }: { mark: ReactNode; title: string; sub: string; rows: PlanRow[]; open: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(first)
   return (
-    <section className="rounded-[18px] bg-white shadow-[0_8px_26px_rgba(18,28,59,.05)]">
+    <section className="rounded-[18px] bg-surface shadow-[0_8px_26px_rgba(18,28,59,.05)]">
       <button className="flex w-full items-center gap-4 p-4 text-left sm:px-5" aria-expanded={open} onClick={() => setOpen(!open)}>
         {mark}
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
-          <span className="min-w-0 flex-1 basis-44"><b className="block font-display text-[17px] leading-tight font-extrabold text-navy">{title}</b><span className="text-sm text-muted">{sub}</span></span>
+          <span className="min-w-0 flex-1 basis-44"><b className="block font-display text-[17px] leading-tight font-extrabold text-head">{title}</b><span className="text-sm text-muted">{sub}</span></span>
           <span className="flex flex-wrap gap-1.5 empty:hidden">{stages.map(([s, label]) => { const n = rows.filter(r => r.status === s).length; return n > 0 && <span key={s} className={`badge ${s}`}>{n} {label}</span> })}</span>
         </span>
         <ChevronDown size={20} aria-hidden className={`flex-none transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -99,7 +99,7 @@ function groups(view: View, board: Board, rows: PlanRow[], me: User, today: stri
       body: events.map(e => (
         <div key={e.id} className="border-t border-line pt-3 pb-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            {e.link ? <Link to={e.link} className="inline-flex items-center gap-1 font-bold text-navy underline-offset-4 hover:underline">{e.title}<ArrowUpRight size={15} aria-hidden /></Link> : <b className="text-navy">{e.title}</b>}
+            {e.link ? <Link to={e.link} className="inline-flex items-center gap-1 font-bold text-head underline-offset-4 hover:underline">{e.title}<ArrowUpRight size={15} aria-hidden /></Link> : <b className="text-head">{e.title}</b>}
             <span className="text-[13px] text-muted">{[fmtRange(e.date_from, e.date_to), e.venue].filter(Boolean).join(' · ')}</span>
           </div>
           {e.going.length ? <ul className="mt-2">{e.going.map(line)}</ul> : <p className="mt-1 pb-1 text-[13px] text-muted">{me.role === 'student' ? <>Going? <Link className="font-semibold underline" to={`/absence?event=${encodeURIComponent(e.id)}`}>Plan my absence</Link></> : 'Nobody has a plan for missed classes yet.'}</p>}
@@ -151,10 +151,10 @@ export function PlanBoard({ me, by: view }: { me: User; by: View }) {
         : [['Students with a plan', people(inTime)], ['Waiting for approval', count('requested')], ['Doing the work', count('planned')], ['To check', count('submitted')]]} />}
       <div className="mt-6 flex flex-wrap items-center gap-2.5">
         <div className="flex gap-2" role="group" aria-label="When">
-          {([[false, 'Coming up'], [true, 'Past six months']] as const).map(([v, label]) => <button key={label} className={`chip ${past === v ? 'on' : 'bg-white'}`} aria-pressed={past === v} onClick={() => { setPast(v); setMax(MANY) }}>{label} · {plans.filter(p => (p.date_to < meta.today) === v).length}</button>)}
+          {([[false, 'Coming up'], [true, 'Past six months']] as const).map(([v, label]) => <button key={label} className={`chip ${past === v ? 'on' : 'bg-surface'}`} aria-pressed={past === v} onClick={() => { setPast(v); setMax(MANY) }}>{label} · {plans.filter(p => (p.date_to < meta.today) === v).length}</button>)}
         </div>
-        <label className="relative min-w-60 flex-1"><span className="sr-only">Search</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-white! pl-10!" placeholder={finds[view][student ? 1 : forum ? 2 : 0]} value={q} onChange={e => { setQ(e.target.value); setMax(MANY) }} /></label>
-        {!forum && <select className="input w-auto! bg-white!" aria-label="Stage" value={stage} onChange={e => setStage(e.target.value)}><option value="">Every stage</option>{stages.map(([s]) => <option key={s} value={s}>{meta.statuses[s]}</option>)}</select>}
+        <label className="relative min-w-60 flex-1"><span className="sr-only">Search</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-surface! pl-10!" placeholder={finds[view][student ? 1 : forum ? 2 : 0]} value={q} onChange={e => { setQ(e.target.value); setMax(MANY) }} /></label>
+        {!forum && <select className="input w-auto! bg-surface!" aria-label="Stage" value={stage} onChange={e => setStage(e.target.value)}><option value="">Every stage</option>{stages.map(([s]) => <option key={s} value={s}>{meta.statuses[s]}</option>)}</select>}
       </div>
       <div className="mt-4 grid gap-3">
         {list.slice(0, max).map(g => <Fold key={`${view}${past}${needle ? 'found' : ''}${g.id}`} mark={g.mark} title={g.title} sub={g.sub} rows={g.rows} open={!!g.first || list.length <= 2 || !!needle && list.length <= 6}>{g.body}</Fold>)}

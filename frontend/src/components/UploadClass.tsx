@@ -13,9 +13,9 @@ type Detail = typeof DETAILS[number]
 type Person = Record<Detail | 'name' | 'email' | 'usn' | 'department', string>
 type Row = Person & { state: 'new' | 'same' | 'join' | 'move' | 'no'; why: string }
 type Read = { rows: Row[]; has: string[]; missing: Detail[]; note: string; twin: { id: string; name: string; teacher_name: string; students: number } | null }
-type Answer = { class: { id: string; name: string }; created: Login[]; updated: number; joined: string[]; errors: { row: number; error: string }[]; file: string }
+type Answer = { class: { id: string; name: string }; created: Login[]; updated: number; joined: string[]; mailed: number; errors: { row: number; error: string }[]; file: string }
 /** What the page gets back: the one-time logins, and the classes that now exist. */
-export type Saved = { classes: { id: string; name: string }[]; created: Login[]; files: LoginFile[] }
+export type Saved = { classes: { id: string; name: string }[]; created: Login[]; files: LoginFile[]; added: number; mailed: number | null }
 
 const labels: Record<Detail, string> = { degree: 'Degree', specialization: 'Specialization', class_name: 'Class', section: 'Section', semester: 'Semester' }
 const hints: Record<Detail, string> = { degree: 'BBA', specialization: 'Finance', class_name: 'BBA 2nd year', section: 'A', semester: '' }
@@ -49,6 +49,7 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
   const [paste, setPaste] = useState('')
   const [over, setOver] = useState(false)
   const [busy, setBusy] = useState('')
+  const [send, setSend] = useState(true)
 
   const look = (body: object) => read.mutate(
     { path: '/class-list/read?' + new URLSearchParams({ class_id: into?.id ?? '', teacher_id: teacher }), body },
@@ -69,9 +70,9 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
       )}
       <label
         onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); choose(e.dataTransfer.files[0]) }}
-        className={`grid cursor-pointer justify-items-center gap-2 rounded-[18px] border-2 border-dashed px-5 py-9 text-center transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-blue ${over ? 'border-green bg-[#eef6f0]' : 'border-[#b9b4a5] bg-[#faf9f6]'}`}>
-        <span className="grid size-13 place-items-center rounded-full bg-sky text-navy"><UploadIcon size={24} aria-hidden /></span>
-        <b className="text-lg text-navy">{read.isPending ? 'Reading the list…' : 'Choose your class list'}</b>
+        className={`grid cursor-pointer justify-items-center gap-2 rounded-[18px] border-2 border-dashed px-5 py-9 text-center transition-colors focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-blue ${over ? 'border-green bg-tint-green' : 'border-line bg-field'}`}>
+        <span className="grid size-13 place-items-center rounded-full bg-sky text-head"><UploadIcon size={24} aria-hidden /></span>
+        <b className="text-lg text-head">{read.isPending ? 'Reading the list…' : 'Choose your class list'}</b>
         <span className="text-sm text-muted">Excel (.xlsx) or CSV, up to 1000 students. You can also drop the file here.</span>
         <input type="file" className="sr-only" aria-label="Choose your class list" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={read.isPending} onChange={e => { choose(e.target.files?.[0]); e.target.value = '' }} />
       </label>
@@ -81,7 +82,7 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
       </div>
       {earlier > 0 && (
         <button type="button" className="note flex w-full items-center gap-3 text-left" disabled={read.isPending} onClick={() => look({ earlier: true })}>
-          <History size={20} className="flex-none text-blue" aria-hidden /><span><b>Use the list that is already here</b><br />{plural(earlier, 'student')} from an earlier upload {earlier === 1 ? 'has' : 'have'} no login yet.</span>
+          <History size={20} className="flex-none text-link" aria-hidden /><span><b>Use the list that is already here</b><br />{plural(earlier, 'student')} from an earlier upload {earlier === 1 ? 'has' : 'have'} no login yet.</span>
         </button>
       )}
       <details className="rounded-[14px] border border-line p-4">
@@ -101,7 +102,7 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
   const parts = several && split ? groups : [filled]
 
   const create = async () => {
-    const made: Saved = { classes: [], created: [], files: [] }
+    const made: Saved = { classes: [], created: [], files: [], added: 0, mailed: meta?.mail && send ? 0 : null }
     const failed: string[] = []
     let updated = 0, joined = 0
     try {
@@ -109,7 +110,7 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
         let target = into
         for (let i = 0; i < rows.length; i += step) {
           setBusy(parts.length > 1 ? `Class ${n + 1} of ${parts.length}…` : rows.length > step ? `${i} of ${rows.length} done…` : 'Creating…')
-          const r = await api<Answer>(target ? `/classes/${target.id}/students` : '/classes', 'POST', target ? { rows: rows.slice(i, i + step) } : { rows: rows.slice(i, i + step), name: parts.length > 1 ? '' : name.trim(), teacher_id: teacher })
+          const r = await api<Answer>(target ? `/classes/${target.id}/students` : '/classes', 'POST', target ? { rows: rows.slice(i, i + step), send_mail: made.mailed !== null } : { rows: rows.slice(i, i + step), send_mail: made.mailed !== null, name: parts.length > 1 ? '' : name.trim(), teacher_id: teacher })
           target = r.class
           if (!made.classes.some(c => c.id === target!.id)) made.classes.push(target)
           made.created.push(...r.created)
@@ -117,6 +118,7 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
           failed.push(...r.errors.map(e => `${rows[i + e.row - 1]?.name || `Line ${e.row}`}: ${e.error}`))
           updated += r.updated
           joined += r.joined.length
+          if (made.mailed !== null) made.mailed += r.mailed
         }
       }
     } catch (e) {
@@ -125,6 +127,7 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
     setBusy('')
     if (!made.classes.length) return
     const news = [updated && `${plural(updated, 'student')} updated`, joined && `${plural(joined, 'student')} joined`].filter(Boolean).join(', ')
+    made.added = made.created.length + joined
     if (!made.created.length || news) toast.success(news || 'Saved')
     if (failed.length) toast.error(`${plural(failed.length, 'line')} could not be saved. ${failed.slice(0, 3).join(' ')}`, { duration: 12_000 })
     qc.invalidateQueries({ predicate: q => q.queryKey[0] !== 'meta' })
@@ -176,13 +179,16 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
       <div className="table-wrap max-h-[34dvh] overflow-y-auto rounded-xl border border-line"><table className="data min-w-[640px]">
         <thead><tr><th>Name</th><th>Email</th><th>Register number</th><th>Class</th><th>What happens</th></tr></thead>
         <tbody>{[...bad, ...good].map((r, i) => (
-          <tr key={i} className={r.state === 'no' ? 'bg-[#fdeae5]' : ''}>
+          <tr key={i} className={r.state === 'no' ? 'bg-tint-coral' : ''}>
             <td><b>{r.name || 'No name'}</b></td><td className="break-all">{r.email}</td><td>{r.usn}</td>
             <td>{[r.class_name, r.section, r.semester && `Sem ${r.semester}`, r.specialization].filter(Boolean).join(' · ')}</td>
             <td>{r.state === 'new' ? 'New login' : r.why}</td>
           </tr>
         ))}</tbody>
       </table></div>
+      {count('new') > 0 && (meta?.mail
+        ? <label className="opt"><input type="checkbox" checked={send} onChange={e => setSend(e.target.checked)} /><span><b>Email each student their own login</b><br />{plural(good.filter(r => r.state === 'new' && r.email).length, 'new student')} {good.filter(r => r.state === 'new' && r.email).length === 1 ? 'has' : 'have'} an email address in this list. Check the names and addresses above first.</span></label>
+        : <p className="note">{meta?.demo ? 'This practice account sends no emails.' : 'Email is not set up on this site yet, so you hand out the logins yourself.'} You get them in an Excel file next.</p>)}
       <div className="flex flex-wrap items-center gap-2.5">
         <button className="btn" disabled={!good.length || !!busy}>{busy || (into ? `Add ${plural(good.length, 'student')}` : parts.length > 1 ? `Create ${parts.length} classes` : 'Create the class')}</button>
         <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setList(null)}>Choose another list</button>

@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ImagePlus, Plus, X } from 'lucide-react'
 import { useState, type ChangeEvent, type ReactNode } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Failed, Field, Head, Loading } from '../components/common'
 import { api, useAct, useEvent, useMe, useMeta, type Audience, type EventDetail, type Question } from '../lib/api'
@@ -17,9 +17,10 @@ const Part = ({ n, title, children }: { n: number; title: string; children: Reac
 function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
   const { data: meta } = useMeta()
   const navigate = useNavigate()
+  const asks = useSearchParams()[0].get('day') ?? '', day = meta && /^\d{4}-\d\d-\d\d$/.test(asks) && asks >= meta.today ? asks : ''   // picked in the calendar
   const act = useAct<{ id: string; told?: number }>(), picture = useAct()
   const [f, setF] = useState({
-    title: old?.title ?? '', about: old?.about ?? '', kind: old?.kind ?? '', date_from: old?.date_from ?? '', date_to: old?.date_to ?? '', time_from: old?.time_from ?? '', time_to: old?.time_to ?? '',
+    title: old?.title ?? '', about: old?.about ?? '', kind: old?.kind ?? '', date_from: old?.date_from ?? day, date_to: old?.date_to ?? day, time_from: old?.time_from ?? '', time_to: old?.time_to ?? '',
     venue: old?.venue ?? '', map_link: old?.map_link ?? '', seats: String(old?.seats ?? ''), register_by: old?.register_by ?? '', hours: String(old?.hours || ''),
   })
   const [who, setWho] = useState<Audience>(old?.audience ?? { semesters: [], specializations: [], members_only: false })
@@ -108,14 +109,14 @@ function Form({ old, forum }: { old?: EventDetail; forum: boolean }) {
           {asked.map((q, i) => (
             <div key={q.id} className="grid gap-3 rounded-2xl bg-paper p-4">
               <div className="flex items-end gap-2.5">
-                <div className="min-w-0 flex-1"><Field label={`Question ${i + 1}`}><input className="input bg-white!" required maxLength={300} value={q.text} onChange={e => ask(q.id, { text: e.target.value })} placeholder="e.g. What is the name of your team?" /></Field></div>
-                <button type="button" className="mb-1.5 rounded-full p-2 hover:bg-white" aria-label={`Remove question ${i + 1}`} onClick={() => setAsked(asked.filter(x => x.id !== q.id))}><X size={18} /></button>
+                <div className="min-w-0 flex-1"><Field label={`Question ${i + 1}`}><input className="input bg-surface!" required maxLength={300} value={q.text} onChange={e => ask(q.id, { text: e.target.value })} placeholder="e.g. What is the name of your team?" /></Field></div>
+                <button type="button" className="mb-1.5 rounded-full p-2 hover:bg-surface" aria-label={`Remove question ${i + 1}`} onClick={() => setAsked(asked.filter(x => x.id !== q.id))}><X size={18} /></button>
               </div>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                <select className="input w-auto! bg-white!" aria-label={`Kind of answer ${i + 1}`} value={q.kind} onChange={e => ask(q.id, { kind: e.target.value as Question['kind'] })}><option value="short">Short answer</option><option value="long">Long answer</option><option value="choice">Pick one</option></select>
+                <select className="input w-auto! bg-surface!" aria-label={`Kind of answer ${i + 1}`} value={q.kind} onChange={e => ask(q.id, { kind: e.target.value as Question['kind'] })}><option value="short">Short answer</option><option value="long">Long answer</option><option value="choice">Pick one</option></select>
                 <label className="flex items-center gap-2"><input type="checkbox" checked={q.required} onChange={e => ask(q.id, { required: e.target.checked })} /> Must be answered</label>
               </div>
-              {q.kind === 'choice' && <Field label="Choices, one on each line"><textarea className="input bg-white!" required rows={3} value={q.choices} onChange={e => ask(q.id, { choices: e.target.value })} placeholder={'Solo\nGroup'} /></Field>}
+              {q.kind === 'choice' && <Field label="Choices, one on each line"><textarea className="input bg-surface!" required rows={3} value={q.choices} onChange={e => ask(q.id, { choices: e.target.value })} placeholder={'Solo\nGroup'} /></Field>}
             </div>
           ))}
           <button type="button" className="btn sm ghost justify-self-start" disabled={asked.length >= 20} onClick={() => setAsked([...asked, { id: 'q' + Math.random().toString(36).slice(2, 10).padEnd(6, '0'), text: '', kind: 'short', options: [], required: true, choices: '' }])}><Plus size={15} aria-hidden /> Add a question</button>

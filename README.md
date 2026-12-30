@@ -50,7 +50,9 @@ bash deploy/settings.sh
 
 It asks for the MongoDB connection string and the mail account, checks that both work, and restarts the site. What you type stays in `backend/.env` on the server and never goes to GitHub. Gmail needs an app password.
 
-Teachers get an email when a student asks to miss a class or to be confirmed in a forum. Students are never emailed: they see everything in the bell. **Admin, Email to teachers** says whether it is on and sends a test.
+Teachers get an email when a student asks to miss a class or to be confirmed in a forum. Students get only two kinds of email: their own login when a teacher adds the class, and the 6-digit code they sign in with. Everything else they see in the bell. **Admin, Email** says whether it is on and sends a test.
+
+The mail account has a daily limit. Gmail allows about 500 emails a day and Google Workspace about 2,000, and the logins and the codes count towards it. When the limit is reached, students can still sign in with their password.
 
 ## First sign-in
 
@@ -68,8 +70,8 @@ Then sign in under **Faculty** and enrol the department.
 2. **Admin, Courses**: add each subject with its teacher and its semester. Students see the subjects of their own semester first. Leave the semester open for a subject that everyone takes.
 3. **Admin, Forums**: create the login of each forum and give it to them.
 4. Each class teacher opens **My classes**, then **Add new class**, and chooses the Excel list of the class. The headings can be in any order. Every student needs a name, and an email or a register number. A file with several sections can become several classes.
-5. The teacher downloads the Excel with the usernames and first passwords. They are shown only once. The last column has a message ready for each student. Send every student only their own.
-6. Students choose their own password the first time, then make a short profile: a picture, four details, their forums and their role in each. Their class teacher confirms it under **My classes**.
+5. With **Email each student their own login** ticked, every student gets their username and first password by email, each only their own. The class list shows who could not be reached. The teacher can also download the Excel with the usernames and first passwords. They are shown only once. The last column has a message ready for each student. Send every student only their own.
+6. Students sign in with their email and register number: a 6-digit code arrives by email and works once, for 10 minutes. Or they use the username and first password, and choose their own password the first time. Then they make a short profile: a picture, four details, their forums and their role in each. Their class teacher confirms it under **My classes**.
 7. Forums add their team under **Our team** and post their events.
 
 8. Admin, **Festing teams** (`/committees`): upload the list of students who may go to fests at other colleges (Team, Name, USN, Role). A new upload replaces the teams named in the file.
@@ -81,10 +83,10 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 | Role | Screens | Can do |
 |---|---|---|
 | Student | Events, My plans, My library, Forums, My passport | Plan an absence, finish the activities, submit, write what they learned, join forums, take part or volunteer, see letters and certificates |
-| Faculty | My classes, Plans, Events, Forums, Faculty desk, AoL register, Insights | Add classes and hand out logins, confirm forum members, approve with activities, decline, mark work complete or send it back (only for their own courses), tick the register, issue letters |
-| Forum | Our team, Events, Plans, Forums | List the president, vice president and every other role, post events, ask for volunteers, open the door screen on the day |
+| Faculty | My classes, Plans, Events, Forums, Faculty desk, AoL register, Insights | Add events to the calendar, add classes and hand out logins, confirm forum members, approve with activities, decline, mark work complete or send it back (only for their own courses), tick the register, issue letters |
+| Forum | Our team, Events, Forms, Plans, Forums | Build forms and read the answers, list the president, vice president and every other role, post events, ask for volunteers, open the door screen on the day |
 | Admin | All of the staff pages, for every course and class, plus Admin | Add people, courses and forums, switch accounts off, reset passwords, upload the calendar and the committee lists |
-| Anyone | Home, Project plan (`/plan`), Verify a letter | Read how the project is planned, and check that the code on a letter or certificate is genuine |
+| Anyone | Home, Project plan (`/plan`), Verify a letter, a form they got the link of (`/f/…`) | Fill in that form, read how the project is planned, and check that the code on a letter or certificate is genuine |
 
 ## Classes, forums and plans
 
@@ -94,13 +96,20 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 - On the day the forum opens the door screen, with a QR code and six digits that change every 30 seconds. Checking in stamps the student's passport and makes the certificate.
 - **Plans** (`/plans`): a student sees their own plans here, and plans a new absence at `/absence`. Staff see every plan **by faculty**, **by student** and **by forum**. Faculty see the plans for their own subjects and for the class they are class teacher of. A forum sees who misses classes for its events and whether their teachers have agreed, but no subjects and no teachers.
 
+## Forms
+
+- **Forms** (`/forms`) is for forums and the academic office. Start from Registration, Feedback, Volunteers or an empty form. The form is in the middle, and the settings of the chosen field at the side.
+- **Share** gives a link, a WhatsApp button and a QR code. The link opens that one form: no login, no menu and no way into the portal. The address cannot be guessed.
+- **Answers** shows how many opened and answered it, a chart for each question, and every answer, with an Excel download. Only the forum that made the form and the academic office see them.
+- A form can close on a day, after a number of answers, or by hand. It can show the date and place of one of the forum's events. These registrations stay with the form and are not added to the event's own sign-ups.
+
 ## The project plan
 
 `/plan` is a small book of four pages about the project itself: its stages, then the plan for faculty, for students and for forums, step by step. Anyone with the link can read it without signing in, so keep names and passwords out of it. `/plan#faculty`, `/plan#student` and `/plan#forum` open it at that page. The stages and the steps are at the top of `frontend/src/pages/Project.tsx`: when a stage is finished, change its word to `done` there, and the ring, the cover and the count follow.
 
 ## Calendar and committee lists
 
-- **BBA event calendar** (`/calendar`): the first book and the line at the top of everyone's room. It shows the college events together with those the forums post, as a month or as a list. Admin uploads the calendar workbook, then adds, edits or deletes events. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
+- **BBA event calendar** (`/calendar`): the first book and the line at the top of everyone's room. It shows the college events together with those the forums post, as a month or as a list. Admin uploads the calendar workbook, then adds, edits or deletes events. Teachers add events too, and change only their own. Forums post theirs under **Our events**. Students only look. A later upload leaves events edited in the portal alone. Staff notes (the Remarks column) are hidden from students.
 - The page opens with what is on today, was on yesterday, and is on this week. Once a day the bell lists what starts today and tomorrow.
 - **Google Calendar**: one event from its details, or all of them through a personal link that Google re-reads by itself. Students get events for their own semester. The link stops working when the account is switched off.
 - **Committee lists** (`/committees`): admin uploads the lists of the college (Committee, Team, Role, Name, USN, Section). A new upload replaces the committees named in the file. Each student is matched by USN.
@@ -175,7 +184,8 @@ Set `TEST_MONGO_URL` to run the tests on a real MongoDB instead of the in-memory
 | `backend/app/routes_classes.py`, `classlist.py`, `sheets.py` | Classes, understanding a class list, reading and writing Excel files |
 | `backend/app/accounts.py` | Usernames, first passwords and the Excel to hand them out |
 | `backend/app/routes_forums.py`, `routes_events.py`, `directory.py` | Forums and their teams, events, sign-up, door, passport |
-| `backend/app/routes_teams.py`, `mailer.py` | Festing teams, and email to teachers |
+| `backend/app/routes_teams.py`, `mailer.py` | Festing teams, and email |
+| `backend/app/routes_forms.py` | Forms with a link, and their answers |
 | `backend/app/routes_plans.py` | Plans by faculty, by student and by forum |
 | `backend/app/reference.py` | The 11 steps, tracks, outcomes and pillars. Edit wording here |
 | `backend/app/seed.py`, `seed_campus.py` | Sample data |

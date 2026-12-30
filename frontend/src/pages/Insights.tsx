@@ -3,22 +3,22 @@ import { Failed, Head, Loading, Stats } from '../components/common'
 import { useAnalytics, type Point } from '../lib/api'
 import { fmtDate, fmtMonth, fmtShort } from '../lib/utils'
 
-const BLUE = '#2a66b5'
-const GRID = '#e2ded3'
-const text = { fontSize: 12, fill: '#45423a' }
+const BLUE = 'var(--color-link)'   // changes with dark mode
+const GRID = 'var(--color-line)'
+const text = { fontSize: 12, fill: 'var(--color-muted)' }
 const same = (s: string) => s
 
 type ChartProps = { title: string; sub: string; data: Point[]; unit?: string; name?: (s: string) => string; kind?: 'rows' | 'columns' | 'line'; tick?: (s: string) => string }
 
 /** One measure per chart, one colour, and the same numbers as a table underneath. */
-function Chart({ title, sub, data, unit = '', name = same, tick = name, kind = 'rows' }: ChartProps) {
+export function Chart({ title, sub, data, unit = '', name = same, tick = name, kind = 'rows' }: ChartProps) {
   const tip = (
     <Tooltip
-      cursor={kind === 'line' ? { stroke: '#8f8a7c' } : { fill: 'rgba(18,28,59,.05)' }}
+      cursor={kind === 'line' ? { stroke: '#8f8a7c' } : { fill: 'var(--color-paper)' }}
       labelFormatter={l => name(String(l))}
       formatter={v => [`${v}${unit}`, sub]}
-      contentStyle={{ borderRadius: 12, border: `1px solid ${GRID}`, fontSize: 13 }}
-      itemStyle={{ color: '#121212' }}
+      contentStyle={{ borderRadius: 12, border: `1px solid ${GRID}`, fontSize: 13, background: 'var(--color-surface)' }}
+      itemStyle={{ color: 'var(--color-ink)' }}
     />
   )
   return (
@@ -33,13 +33,13 @@ function Chart({ title, sub, data, unit = '', name = same, tick = name, kind = '
                 <XAxis dataKey="label" tickFormatter={tick} tick={text} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={18} />
                 <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit={unit} tick={text} tickLine={false} axisLine={false} />
                 {tip}
-                <Line dataKey="value" stroke={BLUE} strokeWidth={2} type="linear" dot={{ r: 4, fill: BLUE, stroke: '#fff', strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
+                <Line dataKey="value" stroke={BLUE} strokeWidth={2} type="linear" dot={{ r: 4, fill: BLUE, stroke: 'var(--color-surface)', strokeWidth: 2 }} activeDot={{ r: 6 }} isAnimationActive={false} />
               </LineChart>
             ) : kind === 'columns' ? (
               <BarChart data={data} margin={{ top: 22, right: 8, left: -14, bottom: 0 }}>
                 <CartesianGrid vertical={false} stroke={GRID} />
                 <XAxis dataKey="label" tickFormatter={tick} tick={text} tickLine={false} axisLine={{ stroke: GRID }} />
-                <YAxis domain={[0, (max: number) => Math.ceil(max / 20) * 20]} tick={text} tickLine={false} axisLine={false} allowDecimals={false} />
+                <YAxis domain={[0, (max: number) => max > 12 ? Math.ceil(max / 20) * 20 : Math.max(4, Math.ceil(max / 4) * 4)]} tick={text} tickLine={false} axisLine={false} allowDecimals={false} />
                 {tip}
                 <Bar dataKey="value" fill={BLUE} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}><LabelList dataKey="value" position="top" style={text} /></Bar>
               </BarChart>

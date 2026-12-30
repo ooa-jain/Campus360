@@ -42,7 +42,7 @@ function AddMember() {
           </div>
         </>
       ) : picked ? (
-        <div className="flex items-center justify-between gap-3 rounded-[14px] bg-paper px-4 py-3 text-sm"><span><b className="block text-base">{picked.name}</b>{studyOf(picked)}</span><button type="button" className="rounded-full p-1.5 hover:bg-white" aria-label="Choose someone else" onClick={() => setPicked(null)}><X size={18} /></button></div>
+        <div className="flex items-center justify-between gap-3 rounded-[14px] bg-paper px-4 py-3 text-sm"><span><b className="block text-base">{picked.name}</b>{studyOf(picked)}</span><button type="button" className="rounded-full p-1.5 hover:bg-surface" aria-label="Choose someone else" onClick={() => setPicked(null)}><X size={18} /></button></div>
       ) : <FindStudent label="Find the student" onPick={setPicked} taken={s => s.member ? 'On the team' : ''} />}
       {(picked || byHand) && (
         <>
@@ -82,7 +82,7 @@ export default function Team() {
                 <div className="mb-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1"><b className="break-words">{m.name}</b><span className={`badge whitespace-normal! ${m.role === 'Member' ? '' : 'planned'}`}>{m.role}</span></div>
                 <span className="block text-[13px] text-muted">{studyOf(m)}</span>
                 <span className="block text-[13px] break-all text-muted">{m.email}</span>
-                {!m.linked && <span className="mt-0.5 block text-[13px] font-semibold text-[#5c4300]">No account yet. Links when their class is uploaded.</span>}
+                {!m.linked && <span className="mt-0.5 block text-[13px] font-semibold text-warn">No account yet. Links when their class is uploaded.</span>}
                 {m.listed && <span className="mt-0.5 block text-[13px] text-muted">From the college's committee list. The academic office changes it.</span>}
               </div>
               {!m.listed && <div className="flex flex-none gap-1">

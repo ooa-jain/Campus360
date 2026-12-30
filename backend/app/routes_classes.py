@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from . import classlist, sheets
+from . import classlist, mailer, sheets
 from .accounts import add_account, first_error, fresh_passwords, login_sheet, renew, step_apart
 from .config import academic_year, now_iso, today
 from .db import db, visit
@@ -133,7 +133,7 @@ def one_class(class_id: str, user: dict = Depends(staff_only)):
     ids, forums = [s["_id"] for s in rows], all_forums()
     roles, coming = roles_in(forums, rows), events_of(forums)
     came = Counter(s["student_id"] for s in db.signups.find({"student_id": {"$in": ids}, "attended": True}, {"student_id": 1}))
-    keys = ("name", "username", "usn", "photo", "active", *DETAILS)
+    keys = ("name", "username", "usn", "photo", "active", "login_mail", *DETAILS)
     return {
         **class_out(group, user, counts().get(class_id, Counter())),
         "students": [{
@@ -325,7 +325,7 @@ def read_list(body: SheetIn, class_id: str = "", teacher_id: str = "", user: dic
     }
 
 
-def save_rows(group: dict, good: list[tuple[int, ClassRow]], plan: list[Fate], errors: list[dict], request: Request) -> dict:
+def save_rows(group: dict, good: list[tuple[int, ClassRow]], plan: list[Fate], errors: list[dict], request: Request, send_mail: bool) -> dict:
     """Makes an account for every new student. First passwords are returned once, here, and never stored in plain text."""
     ready = iter(fresh_passwords(sum(f.what == "new" for f in plan)))
     created, updated, joined = [], 0, []
@@ -358,6 +358,7 @@ def save_rows(group: dict, good: list[tuple[int, ClassRow]], plan: list[Fate], e
     return {
         "class": {"id": group["_id"], "name": group["name"]}, "created": created, "updated": updated, "joined": joined,
         "errors": sorted(errors, key=lambda e: e["row"]), "file": login_sheet(created, request) if created else "",
+        "mailed": mailer.send_logins(created) if send_mail else 0,
     }
 
 
@@ -394,7 +395,7 @@ def add_class(body: NewClassIn, request: Request, user: dict = Depends(staff_onl
     db.classes.insert_one(group)
     if user["role"] == "admin" and group["teacher_id"]:
         notify([group["teacher_id"]], f"You are the class teacher of {group['name']}", f"/classes/{group['_id']}")
-    return save_rows(group, good, plan, errors, request)
+    return save_rows(group, good, plan, errors, request, body.send_mail)
 
 
 @router.post("/classes/{class_id}/students", status_code=201)
@@ -403,7 +404,7 @@ def add_students(class_id: str, body: RowsIn, request: Request, user: dict = Dep
     if group is LOOSE:
         raise HTTPException(404, "This class is not one of yours.")
     good, plan, errors = ready_rows(body.rows, group, user)
-    return save_rows(group, good, plan, errors, request)
+    return save_rows(group, good, plan, errors, request, body.send_mail)
 
 
 # ---- one student, and the sign-ins ----
@@ -418,14 +419,17 @@ def new_logins(class_id: str, body: LoginsIn, request: Request, user: dict = Dep
     if not people:
         raise HTTPException(404 if body.student_ids else 409, "This student is not in your class." if body.student_ids else "Everyone in this class has already signed in.")
     made = [{**login, **{k: s.get(k, "") for k in DETAILS}} for login, s in zip(renew(people), people)]
-    return {"created": made, "file": login_sheet(made, request)}
+    return {"created": made, "file": login_sheet(made, request), "mailed": mailer.send_logins(made) if body.send_mail else 0}
 
 
 @router.put("/students/{student_id}")
 def edit_student(student_id: str, body: StudentEditIn, user: dict = Depends(staff_only)):
     student = my_student(user, student_id, change=True)
     same_spelling([body])
-    changes = {"name": body.name, "email": body.email or student.get("username") or student["email"], **{k: getattr(body, k) for k in DETAILS if k in body.model_fields_set}}
+    username = body.username or student.get("username")
+    if body.username and body.username != student.get("username") and db.users.find_one({"_id": {"$ne": student["_id"]}, "$or": [{"usn": body.username.upper()}, {"email": body.username}, {"username": body.username}]}, {"_id": 1}):
+        raise HTTPException(409, "Someone else already signs in with this username.")
+    changes = {"name": body.name, "email": body.email or username or student["email"], **({"username": username} if username else {}), **{k: getattr(body, k) for k in DETAILS if k in body.model_fields_set}}
     if body.semester in SEMESTERS:
         changes["year"] = year_of(body.semester)
     moved = body.class_id is not None and body.class_id != (student.get("class_id") or "")

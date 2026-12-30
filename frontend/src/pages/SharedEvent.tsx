@@ -30,7 +30,7 @@ export default function SharedEvent({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         <div className="kicker">{e.kind} · {e.organiser}</div>
         <Big text={e.title} max="clamp(34px, 5vw, 60px)" />
-        <ul className="mt-5 grid gap-2.5">{facts.map(([Icon, text]) => <li key={text} className="flex items-start gap-3"><Icon size={20} className="mt-0.5 flex-none text-blue" aria-hidden />{text}</li>)}</ul>
+        <ul className="mt-5 grid gap-2.5">{facts.map(([Icon, text]) => <li key={text} className="flex items-start gap-3"><Icon size={20} className="mt-0.5 flex-none text-link" aria-hidden />{text}</li>)}</ul>
         <div className="card mt-6 grid gap-3">
           <h3>{e.open ? 'Apply now' : 'Applications are closed'}</h3>
           {e.open && <p className="text-sm">Sign in once with your student login. The form opens with your name, register number and class filled in{e.questions.length ? `, and asks you: ${e.questions.join(' · ')}` : ''}.</p>}

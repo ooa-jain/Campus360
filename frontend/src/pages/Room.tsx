@@ -5,7 +5,7 @@ import { CalendarStrip } from '../components/CalendarStrip'
 import { Failed, Loading } from '../components/common'
 import { GuideWelcome } from '../components/Guide'
 import { Bellbox, useSignOut } from '../components/Layout'
-import { SideMenu } from '../components/SideMenu'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { useCourses, useForumRequests, useMe, useMeta, useRequests, type User } from '../lib/api'
 import { makeBooks, type Book } from '../lib/books'
 import { Cover } from '../components/Cover'
@@ -114,9 +114,9 @@ function Shelves({ me, books, waiting }: { me: User; books: Book[]; waiting: num
         </div>
         <div className="right">
           <Bellbox />
+          <ThemeToggle />
           <Link className="pill max-md:hidden!" to="/account"><UserRound size={17} aria-hidden />{me.name}</Link>
           <button className="pill round max-md:hidden!" onClick={signOut} aria-label="Sign out"><LogOut size={17} /></button>
-          <SideMenu />
         </div>
       </div>
 

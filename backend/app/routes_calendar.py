@@ -88,9 +88,15 @@ def name_key(name: str) -> str:
 
 def event_out(e: dict, staff: bool) -> dict:
     row = {"id": e["_id"], **{k: e.get(k) for k in EventIn.model_fields}}
-    if not staff:
+    if staff:
+        row["added_by"] = e.get("added_name", "")
+    else:
         row.pop("remarks")   # planning notes between staff
     return row
+
+
+def may_change(e: dict, user: dict) -> bool:
+    return user["role"] == "admin" or (user["role"] == "faculty" and e.get("added_by") == user["_id"])
 
 
 def event_doc(body: EventIn) -> dict:
@@ -99,7 +105,7 @@ def event_doc(body: EventIn) -> dict:
 
 @router.get("/calendar", tags=["calendar"])
 def calendar(user: dict = Depends(current_user)):
-    rows = [{**event_out(e, user["role"] in ("faculty", "admin")), "mine": concerns(e, user)} for e in db.calendar.find()]
+    rows = [{**event_out(e, user["role"] in ("faculty", "admin")), "mine": concerns(e, user), "change": may_change(e, user)} for e in db.calendar.find()]
     return sorted(rows, key=lambda e: (e["start"] or "9999", e["end"] or "", e["title"]))
 
 
@@ -191,23 +197,34 @@ def feed(user_id: str, key: str):
     return Response("".join(lines) + "END:VCALENDAR\r\n", media_type="text/calendar; charset=utf-8", headers={"Cache-Control": "private, max-age=900"})
 
 
-@router.post("/admin/calendar", status_code=201, tags=["calendar"])
-def add_event(body: EventIn, user: dict = Depends(admin_only)):
-    doc = {"_id": f"N{secrets.token_hex(5)}", **event_doc(body), "edited": True, "updated_at": now_iso()}
+def own_event(event_id: str, user: dict) -> dict:
+    """The office changes every event, a teacher only those they added."""
+    found = db.calendar.find_one({"_id": event_id})
+    if not found:
+        raise HTTPException(404, "This event no longer exists.")
+    if not may_change(found, user):
+        raise HTTPException(403, "Only the academic office, or the teacher who added this event, can change it.")
+    return found
+
+
+# Teachers add events here. A forum posts its events under /events, where students sign up. Students only look.
+@router.post("/calendar", status_code=201, tags=["calendar"])
+def add_event(body: EventIn, user: dict = Depends(staff_only)):
+    doc = {"_id": f"N{secrets.token_hex(5)}", **event_doc(body), "edited": True, "updated_at": now_iso(), "added_by": user["_id"], "added_name": user["name"]}
     db.calendar.insert_one(doc)
     return event_out(doc, True)
 
 
-@router.put("/admin/calendar/{event_id}", tags=["calendar"])
-def edit_event(event_id: str, body: EventIn, user: dict = Depends(admin_only)):
-    done = db.calendar.update_one({"_id": event_id}, {"$set": {**event_doc(body), "edited": True, "updated_at": now_iso()}})
-    if not done.matched_count:
-        raise HTTPException(404, "This event no longer exists.")
+@router.put("/calendar/{event_id}", tags=["calendar"])
+def edit_event(event_id: str, body: EventIn, user: dict = Depends(staff_only)):
+    own_event(event_id, user)
+    db.calendar.update_one({"_id": event_id}, {"$set": {**event_doc(body), "edited": True, "updated_at": now_iso()}})
     return event_out(db.calendar.find_one({"_id": event_id}), True)
 
 
-@router.delete("/admin/calendar/{event_id}", status_code=204, tags=["calendar"])
-def delete_event(event_id: str, user: dict = Depends(admin_only)):
+@router.delete("/calendar/{event_id}", status_code=204, tags=["calendar"])
+def delete_event(event_id: str, user: dict = Depends(staff_only)):
+    own_event(event_id, user)
     db.calendar.delete_one({"_id": event_id})
 
 

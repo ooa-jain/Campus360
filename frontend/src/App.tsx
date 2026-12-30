@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useRef } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Failed, Loading } from './components/common'
+import { Dock } from './components/Dock'
 import Layout from './components/Layout'
 import { useMe, type Role } from './lib/api'
 import Absence from './pages/Absence'
@@ -13,11 +14,14 @@ import EventPage from './pages/EventPage'
 import Events from './pages/Events'
 import EventsCalendar from './pages/EventsCalendar'
 import Faculty from './pages/Faculty'
+import FormBuilder from './pages/FormBuilder'
+import Forms from './pages/Forms'
 import Forums, { ForumPage } from './pages/Forums'
 import Home from './pages/Home'
 import HowItWorks from './pages/HowItWorks'
 import Library from './pages/Library'
 import Login from './pages/Login'
+import OpenForm from './pages/OpenForm'
 import PassportPage from './pages/PassportPage'
 import Plans from './pages/Plans'
 import RegisterPage from './pages/Register'
@@ -78,6 +82,9 @@ export default function App() {
           <Route path="/verify/:code?" element={<Verify />} />
           <Route path="/room" element={<Guard><Room /></Guard>} />
           <Route path="/welcome" element={<Guard roles={['student']}><Welcome /></Guard>} />
+          <Route path="/f/:code" element={<OpenForm />} />
+          <Route path="/forms" element={<Guard roles={organisers}><Forms /></Guard>} />
+          <Route path="/forms/:id" element={<Guard roles={organisers}><FormBuilder /></Guard>} />
           <Route path="/plan" element={<Project />} />
           <Route path="/plans" element={<Guard><Plans /></Guard>} />
           <Route path="/absence" element={<Guard roles={['student']}><Absence /></Guard>} />
@@ -108,5 +115,5 @@ export default function App() {
     </>
   )
   // The book room and the screen at an event's door fill the whole screen.
-  return pathname === '/room' || pathname.endsWith('/door') ? page : <Layout>{page}</Layout>
+  return <>{pathname === '/room' || pathname.endsWith('/door') || pathname.startsWith('/f/') ? page : <Layout>{page}</Layout>}<Dock /></>
 }

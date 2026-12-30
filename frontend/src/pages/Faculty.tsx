@@ -10,7 +10,7 @@ import { fmtDay, fmtRange, fmtShort, plural } from '../lib/utils'
 
 const COLUMNS = ['requested', 'planned', 'submitted', 'approved'] as const
 
-const Deadline = ({ date, label, today }: { date: string; label: string; today: string }) => <span className={`mt-1 block font-semibold ${date < today ? 'text-[#a1351b]' : ''}`}>{label} {fmtShort(date)}{date < today && ', late'}</span>
+const Deadline = ({ date, label, today }: { date: string; label: string; today: string }) => <span className={`mt-1 block font-semibold ${date < today ? 'text-late' : ''}`}>{label} {fmtShort(date)}{date < today && ', late'}</span>
 
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 /** The same event and the same subject, so one plan fits both. An event students typed in themselves is matched by its name and its days. */
@@ -42,22 +42,22 @@ function Approve({ r, all, onOpen, decline }: { r: Req; all: Req[]; onOpen: (id:
         <h3 className="text-base">1. When is this class? <span className="font-normal text-muted">From your timetable{r.section && ` for section ${r.section}`}. You can leave it empty.</span></h3>
         <div className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2">{r.courses[0].days.map(d => (
           <div key={d} className="flex flex-wrap items-center gap-2 text-sm"><b className="w-24">{fmtDay(d)}</b>
-            {([0, 1] as const).map(i => <input key={i} type="time" className="input w-auto! bg-white! px-2.5!" aria-label={`${fmtDay(d)}, ${i ? 'ends' : 'starts'} at`} required={!!times[d][1 - i]} min={i ? times[d][0] || undefined : undefined} value={times[d][i]} onChange={e => setTimes({ ...times, [d]: i ? [times[d][0], e.target.value] : [e.target.value, times[d][1]] })} />)}
+            {([0, 1] as const).map(i => <input key={i} type="time" className="input w-auto! bg-surface! px-2.5!" aria-label={`${fmtDay(d)}, ${i ? 'ends' : 'starts'} at`} required={!!times[d][1 - i]} min={i ? times[d][0] || undefined : undefined} value={times[d][i]} onChange={e => setTimes({ ...times, [d]: i ? [times[d][0], e.target.value] : [e.target.value, times[d][1]] })} />)}
           </div>
         ))}</div>
       </div>
       <div className="grid gap-3">
         <h3 className="text-base">2. What will they do for {r.courses.map(c => c.name).join(', ')}?</h3>
         {before && !text && <button type="button" className="btn sm ghost justify-self-start" onClick={() => setText(before.plan)}><Copy size={15} aria-hidden /> Use the plan I sent {before.student_name} for this event</button>}
-        <Field label="Activities, one on each line"><textarea className="input bg-white!" rows={4} required maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={'Read chapter 4\nSolve the CA-2 problem set\nWrite a one-page summary'} /></Field>
-        <div className="max-w-60"><Field label="They submit by (2 days before)"><input className="input bg-white!" type="date" required value={due} onChange={e => setDue(e.target.value)} /></Field></div>
+        <Field label="Activities, one on each line"><textarea className="input bg-surface!" rows={4} required maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={'Read chapter 4\nSolve the CA-2 problem set\nWrite a one-page summary'} /></Field>
+        <div className="max-w-60"><Field label="They submit by (2 days before)"><input className="input bg-surface!" type="date" required value={due} onChange={e => setDue(e.target.value)} /></Field></div>
       </div>
       {others.length > 0 && (
         <fieldset className="grid gap-2">
           <legend className="mb-2 flex w-full flex-wrap items-center gap-3"><h3 className="text-base">3. {plural(others.length, 'more student')} asked for this event</h3><button type="button" className="text-[13px] font-semibold underline" onClick={() => setOn(on.length === others.length ? [] : others.map(x => x.id))}>{on.length === others.length ? 'Untick all' : 'Tick all'}</button></legend>
           <p className="text-sm text-muted">Everyone who is ticked gets the same plan.</p>
           <div className="grid max-h-72 gap-2 overflow-y-auto">{others.map(x => (
-            <div key={x.id} className="opt flex-wrap items-center! bg-white">
+            <div key={x.id} className="opt flex-wrap items-center! bg-surface">
               <label className="flex min-w-48 flex-1 cursor-pointer items-center gap-3"><input type="checkbox" className="mt-0!" checked={on.includes(x.id)} onChange={e => setOn(e.target.checked ? [...on, x.id] : on.filter(i => i !== x.id))} /><span><b>{x.student_name}</b> <span className="text-muted">{x.usn}{x.section && ` · ${x.section}`}{x.who?.part && ` · ${x.who.part}`}</span></span></label>
               <TeamMark r={x} /><button type="button" className="text-[13px] font-semibold underline" onClick={() => onOpen(x.id)}>Look</button>
             </div>
@@ -83,7 +83,7 @@ function Decide({ r, all, onOpen }: { r: Req; all: Req[]; onOpen: (id: string) =
 
   if (r.status === 'requested') return !declining ? <Approve r={r} all={all} onOpen={onOpen} decline={() => setDeclining(true)} /> : (
     <div className="mb-5 grid gap-3 rounded-2xl bg-paper p-5">
-      <Field label={`Why are you declining ${r.student_name}?`}><textarea className="input bg-white!" rows={3} maxLength={4000} value={text} onChange={e => setText(e.target.value)} /></Field>
+      <Field label={`Why are you declining ${r.student_name}?`}><textarea className="input bg-surface!" rows={3} maxLength={4000} value={text} onChange={e => setText(e.target.value)} /></Field>
       <div className="flex flex-wrap gap-2">
         <button className="btn sm" disabled={empty} onClick={() => go('decline', { reason: text }, 'Request declined')}>Decline</button>
         <button className="btn sm ghost" onClick={() => setDeclining(false)}>Back</button>
@@ -125,8 +125,8 @@ export default function Faculty() {
         <Head kicker="Faculty" title={me.role === 'admin' ? 'All requests' : 'The faculty desk'} sub="Approve a week before the event and give the activities. The student submits 2 days before. Then check the work." />
         <Stats items={[['To approve', count('requested')], ['To check', count('submitted')], ['Students working', count('planned')], ['Completed', count('approved')]]} />
         <div className="mt-6 flex flex-wrap gap-3">
-          <label className="relative min-w-60 flex-1"><span className="sr-only">Search requests</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-white! pl-10!" placeholder="Search name, register number, event or course code" value={q} onChange={e => setQ(e.target.value)} /></label>
-          <select aria-label="Filter by track" className="input w-auto! bg-white!" value={track} onChange={e => setTrack(e.target.value)}><option value="">All tracks</option>{meta.data.tracks.map(t => <option key={t}>{t}</option>)}</select>
+          <label className="relative min-w-60 flex-1"><span className="sr-only">Search requests</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-surface! pl-10!" placeholder="Search name, register number, event or course code" value={q} onChange={e => setQ(e.target.value)} /></label>
+          <select aria-label="Filter by track" className="input w-auto! bg-surface!" value={track} onChange={e => setTrack(e.target.value)}><option value="">All tracks</option>{meta.data.tracks.map(t => <option key={t}>{t}</option>)}</select>
         </div>
         <div className="mt-5 grid items-start gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map(s => {
@@ -134,19 +134,19 @@ export default function Faculty() {
             // Ten students for one event are one card, because one plan answers all of them.
             const rows = s === 'requested' ? found.filter((r, i) => !found.slice(0, i).some(x => together(x, r))) : found
             return (
-              <div key={s} className="rounded-[18px] bg-[#ebe8df] p-3">
+              <div key={s} className="rounded-[18px] bg-tint-sand p-3">
                 <h3 className="px-1 pt-1 pb-2.5 text-sm">{meta.data.statuses[s]} · {found.length}</h3>
                 {rows.map(r => {
                   const group = s === 'requested' ? found.filter(x => together(x, r)) : [r]
                   return (
-                  <button key={r.id} onClick={() => setOpenId(r.id)} className="mb-2.5 block w-full rounded-[14px] bg-white p-3.5 text-left text-[13px] transition-transform hover:-translate-y-0.5">
+                  <button key={r.id} onClick={() => setOpenId(r.id)} className="mb-2.5 block w-full rounded-[14px] bg-surface p-3.5 text-left text-[13px] transition-transform hover:-translate-y-0.5">
                     <strong className="block text-sm break-words">{r.event}</strong>
-                    {group.length > 1 ? <span className="block"><b className="text-blue">{group.length} students</b>: {group.slice(0, 3).map(x => x.student_name).join(', ')}{group.length > 3 && ` and ${group.length - 3} more`}</span> : <span className="block">{r.student_name} · {r.usn}</span>}
+                    {group.length > 1 ? <span className="block"><b className="text-link">{group.length} students</b>: {group.slice(0, 3).map(x => x.student_name).join(', ')}{group.length > 3 && ` and ${group.length - 3} more`}</span> : <span className="block">{r.student_name} · {r.usn}</span>}
                     {s === 'requested' && group.length === 1 && <span className="mt-1.5 block"><TeamMark r={r} /></span>}
                     {group.filter(doubtful).length > 0 && group.length > 1 && <span className="badge submitted mt-1.5 whitespace-normal!">{group.filter(doubtful).length} not on a festing team</span>}
                     <span className="mt-1 block text-muted">{fmtRange(r.date_from, r.date_to)}<br />{r.courses.map(c => c.name).join(', ')} · {r.hours_logged} of {r.hours_required} h</span>
                     {(s === 'requested' || s === 'planned') && <Deadline date={s === 'requested' ? r.approve_by : r.submit_by} label={s === 'requested' ? 'Approve by' : 'Submits by'} today={meta.data.today} />}
-                    <span className="mt-2 block font-semibold text-blue">{s === 'requested' ? 'Approve and give activities →' : s === 'submitted' ? 'Check the work →' : 'View details →'}</span>
+                    <span className="mt-2 block font-semibold text-link">{s === 'requested' ? 'Approve and give activities →' : s === 'submitted' ? 'Check the work →' : 'View details →'}</span>
                   </button>
                   )
                 })}
@@ -156,13 +156,13 @@ export default function Faculty() {
           })}
         </div>
         {closed.length > 0 && (
-          <details className="mt-5 rounded-[18px] bg-white p-4">
+          <details className="mt-5 rounded-[18px] bg-surface p-4">
             <summary className="cursor-pointer font-semibold">{plural(closed.length, 'declined or withdrawn request')}</summary>
             {closed.map(r => <button key={r.id} onClick={() => setOpenId(r.id)} className="mt-2 flex w-full flex-wrap items-center gap-3 border-t border-line pt-2 text-left text-sm"><b>{r.event}</b>{r.student_name}<Badge r={r} /></button>)}
           </details>
         )}
       </div></section>
-      <section className="sec bg-white" id="calendar"><div className="wrap">
+      <section className="sec bg-surface" id="calendar"><div className="wrap">
         <Head kicker="Planning ahead" title="Who is away, and when" />
         <div className="mt-6"><Calendar requests={list} today={meta.data.today} showNames onOpen={r => setOpenId(r.id)} /></div>
       </div></section>

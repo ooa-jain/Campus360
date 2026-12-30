@@ -28,7 +28,7 @@ export const Field = ({ label, children }: { label: string; children: ReactNode 
 export const Stats = ({ items }: { items: [label: string, value: number, unit?: string][] }) => (
   <dl className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
     {items.map(([label, value, unit]) => (
-      <div key={label} className="flex flex-col-reverse justify-end rounded-[18px] bg-white p-4.5">
+      <div key={label} className="flex flex-col-reverse justify-end rounded-[18px] bg-surface p-4.5">
         <dt className="text-sm text-muted">{label}</dt>
         <dd className="num-display text-[34px]">{value % 1 ? value.toFixed(1) : value}{unit}</dd>
       </div>
@@ -89,7 +89,7 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
       </div>
       <div><b>{r.student_name}</b> · {r.usn}{r.section && ` · Section ${r.section}`}</div>
       <Who r={r} />
-      {(r.host || r.link) && <div>{r.host && <>Held by {r.host}. </>}{r.link && <a className="text-blue underline" href={r.link} target="_blank" rel="noreferrer">See the invitation</a>}</div>}
+      {(r.host || r.link) && <div>{r.host && <>Held by {r.host}. </>}{r.link && <a className="text-link underline" href={r.link} target="_blank" rel="noreferrer">See the invitation</a>}</div>}
       <div className="table-wrap">
         <table className="data">
           <thead><tr><th>Course</th><th>Days missed</th><th>Current unit</th><th>Assessment</th><th>In-charge</th><th>Hours</th></tr></thead>
@@ -104,7 +104,7 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
       {r.work.length > 0 && (
         <div>
           <h3 className="mb-1 text-base">Work log</h3>
-          <ul>{r.work.map(w => <li key={w.id} className="border-b border-line py-2 break-words"><b>{fmtDate(w.date)} · {w.hours} h</b> {w.note} {w.link && <a className="text-blue underline" href={w.link} target="_blank" rel="noreferrer">Evidence</a>}</li>)}</ul>
+          <ul>{r.work.map(w => <li key={w.id} className="border-b border-line py-2 break-words"><b>{fmtDate(w.date)} · {w.hours} h</b> {w.note} {w.link && <a className="text-link underline" href={w.link} target="_blank" rel="noreferrer">Evidence</a>}</li>)}</ul>
         </div>
       )}
       <NoteBox tone="g" title="Teacher's feedback">{r.feedback}</NoteBox>

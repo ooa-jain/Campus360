@@ -40,12 +40,21 @@ class LoginIn(Body):
     who: Literal["student", "faculty", "forum"] | None = None   # which of the three sections was used
 
 
+class CodeAskIn(Body):
+    email: Email
+    usn: Usn
+
+
+class CodeIn(CodeAskIn):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^\d{6}$")]
+
+
 class DemoLoginIn(Body):
     user_id: Short
 
 
 class PasswordIn(Body):
-    current: AnyPassword
+    current: Annotated[str, StringConstraints(max_length=128)] = ""   # empty for a student who only ever used codes
     new: Password
 
 
@@ -278,6 +287,7 @@ class ClassRow(StudyIn):
 class RowsIn(Body):
     # Rows are checked one at a time, so one bad line does not reject the whole list.
     rows: list[dict] = Field(min_length=1, max_length=200)
+    send_mail: bool = False   # email each new student their own login
 
 
 class NewClassIn(RowsIn):
@@ -293,11 +303,13 @@ class ClassEditIn(Body):
 
 
 class StudentEditIn(ClassRow):
+    username: Username | None = None
     class_id: Annotated[str, StringConstraints(max_length=60)] | None = None
 
 
 class LoginsIn(Body):
     student_ids: list[Short] = Field(default=[], max_length=200)   # empty: everyone who has not signed in yet
+    send_mail: bool = False
 
 
 class AnswerIn(Body):
@@ -387,6 +399,52 @@ class QuestionIn(Body):
         elif len(set(self.options)) < max(2, len(self.options)):
             raise ValueError("A question with choices needs at least two different ones")
         return self
+
+
+FORM_KINDS = ("short", "long", "email", "phone", "number", "date", "choice", "many", "rating")
+
+
+class FieldIn(Body):
+    """One field of a form that a forum makes and shares."""
+    id: Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{4,20}$")]
+    label: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+    kind: Literal[FORM_KINDS] = "short"
+    help: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    placeholder: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ""
+    required: bool = True
+    options: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]] = Field(default=[], max_length=30)
+
+    @model_validator(mode="after")
+    def enough(self):
+        if self.kind not in ("choice", "many"):
+            self.options = []
+        elif len(set(self.options)) < max(2, len(self.options)):
+            raise ValueError(f"“{self.label}” needs at least two different choices")
+        return self
+
+
+class FormIn(Body):
+    title: Short
+    about: Blankable = ""
+    thanks: Annotated[str, StringConstraints(strip_whitespace=True, max_length=600)] = ""
+    color: Literal[*FORUM_COLORS] = "blue"
+    status: Literal["draft", "open", "closed"] = "draft"
+    closes_on: date | None = None
+    limit: int | None = Field(default=None, ge=1, le=5000)
+    event_id: Annotated[str, StringConstraints(max_length=60)] = ""   # the event it registers people for
+    fields: list[FieldIn] = Field(default=[], max_length=40)
+
+    @model_validator(mode="after")
+    def ready(self):
+        if len({f.id for f in self.fields}) < len(self.fields):
+            raise ValueError("Two fields have the same name inside")
+        if self.status == "open" and not self.fields:
+            raise ValueError("Add at least one field before you share the form")
+        return self
+
+
+class FormAnswerIn(Body):
+    answers: dict[Annotated[str, StringConstraints(max_length=20)], Annotated[str, StringConstraints(max_length=4000)] | list[Annotated[str, StringConstraints(max_length=100)]]] = Field(max_length=40)
 
 
 class EventIn(Body):

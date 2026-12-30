@@ -28,7 +28,7 @@ function Requests({ list, admin }: { list: ForumRequest[]; admin: boolean }) {
       <p className="mt-1 text-sm">They say they are in a forum. Confirm the ones you know are right.</p>
       <ul className="mt-4 grid max-h-96 gap-2.5 overflow-y-auto">
         {list.map(r => (
-          <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[16px] bg-white p-3.5">
+          <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[16px] bg-surface p-3.5">
             <Avatar user={r.student} size={42} />
             <div className="min-w-48 flex-1 text-sm">
               <b className="text-base">{r.student.name}</b> <span className="text-muted">for</span> <b>{r.forum}</b> <span className="badge planned">{r.role}</span>
@@ -58,18 +58,19 @@ function EditStudent({ s, classId, classes, onClose }: { s: ClassStudent; classI
   const act = useAct()
   const { data: meta } = useMeta()
   const [f, setF] = useState({
-    name: s.name, email: s.email, usn: s.usn ?? '', degree: s.degree ?? '', specialization: s.specialization ?? '', class_name: s.class_name ?? '', section: s.section ?? '', semester: s.semester ?? '',
+    name: s.name, email: s.email, username: s.username ?? '', usn: s.usn ?? '', degree: s.degree ?? '', specialization: s.specialization ?? '', class_name: s.class_name ?? '', section: s.section ?? '', semester: s.semester ?? '',
   })
   const now = classId === LOOSE ? '' : classId
   const [group, setGroup] = useState(now)
   const bind = (k: keyof typeof f) => ({ className: 'input', maxLength: k === 'name' || k === 'email' ? 160 : 60, value: f[k], onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
   return (
     <Modal title={`Edit ${s.name}`} onClose={onClose}>
-      <form className="grid gap-4" onSubmit={e => { e.preventDefault(); act.mutate({ path: `/students/${s.id}`, method: 'PUT', body: { ...f, ...(group !== now ? { class_id: group } : {}) }, done: 'Details saved' }, { onSuccess: onClose }) }}>
+      <form className="grid gap-4" onSubmit={e => { e.preventDefault(); act.mutate({ path: `/students/${s.id}`, method: 'PUT', body: { ...f, username: f.username || null, ...(group !== now ? { class_id: group } : {}) }, done: 'Details saved' }, { onSuccess: onClose }) }}>
         <div className="two">
           <Field label="Name"><input {...bind('name')} required /></Field>
           <Field label="Email"><input {...bind('email')} type="email" required={!!s.email || !f.usn} /></Field>
           <Field label="Register number"><input {...bind('usn')} maxLength={40} required={!f.email} /></Field>
+          <Field label="Username"><input {...bind('username')} maxLength={40} minLength={3} required={!!s.username} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" title="Letters, numbers, dots and dashes" autoCapitalize="none" spellCheck={false} /></Field>
           <Field label="Degree"><input {...bind('degree')} /></Field>
           <Field label="Specialization"><input {...bind('specialization')} /></Field>
           <Field label="Class"><input {...bind('class_name')} /></Field>
@@ -112,9 +113,15 @@ function EditClass({ c, teachers, onClose, onGone }: { c: ClassDetail; teachers?
   )
 }
 
+const NotYet = ({ s, className }: { s: ClassStudent; className: string }) => (
+  <span className={`badge ${s.login_mail === 'failed' ? 'submitted' : 'requested'} ${className}`}>{s.login_mail === 'failed' ? 'Email could not be sent' : s.login_mail === 'waiting' ? 'Email on its way' : s.login_mail === 'sent' ? 'Login emailed, not signed in yet' : 'Not signed in yet'}</span>
+)
+
 /** The students of one class, with the forums they work in. */
 function Students({ c, admin, classes, onLogins, onAdd }: { c: ClassDetail; admin: boolean; classes: ClassCard[]; onLogins: (s: Saved) => void; onAdd: () => void }) {
   const act = useAct()
+  const { data: meta } = useMeta()
+  const post = meta?.mail ? ' Those with an email address get it by email.' : ''
   const [editing, setEditing] = useState<ClassStudent | null>(null)
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
@@ -127,10 +134,11 @@ function Students({ c, admin, classes, onLogins, onAdd }: { c: ClassDetail; admi
   const fresh = async (people: ClassStudent[], ask: string) => {
     if (!confirm(ask)) return
     setBusy(true)
-    const made: Saved = { classes: [c], created: [], files: [] }
+    const made: Saved = { classes: [c], created: [], files: [], added: 0, mailed: meta?.mail ? 0 : null }
     try {
       for (let i = 0; i < people.length; i += 150) {
-        const r = await api<{ created: Login[]; file: string }>(`/classes/${c.id}/logins`, 'POST', { student_ids: people.slice(i, i + 150).map(s => s.id) })
+        const r = await api<{ created: Login[]; file: string; mailed: number }>(`/classes/${c.id}/logins`, 'POST', { student_ids: people.slice(i, i + 150).map(s => s.id), send_mail: !!meta?.mail })
+        if (made.mailed !== null) made.mailed += r.mailed
         made.created.push(...r.created)
         made.files.push({ name: c.name, file: r.file, count: r.created.length })
       }
@@ -142,11 +150,11 @@ function Students({ c, admin, classes, onLogins, onAdd }: { c: ClassDetail; admi
     <div className="card">
       <div className="flex flex-wrap items-center gap-2.5">
         <h3 className="mr-auto">Students · {all.length}</h3>
-        {change && newcomers.length > 0 && <button className="btn sm ghost" disabled={busy} onClick={() => fresh(newcomers, `Make new passwords for the ${plural(newcomers.length, 'student')} who have not signed in yet? The ones you sent before stop working.`)}><KeyRound size={15} aria-hidden /> New logins for {newcomers.length} not signed in</button>}
+        {change && newcomers.length > 0 && <button className="btn sm ghost" disabled={busy} onClick={() => fresh(newcomers, `Make new passwords for the ${plural(newcomers.length, 'student')} who have not signed in yet? The ones you sent before stop working.${post}`)}><KeyRound size={15} aria-hidden /> New logins for {newcomers.length} not signed in</button>}
         {c.change && <button className="btn sm" onClick={onAdd}><UserPlus size={15} aria-hidden /> Add students</button>}
       </div>
       {all.length > 8 && <label className="relative mt-4 block"><span className="sr-only">Search students</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input pl-10!" placeholder="Search name, register number or forum" value={q} onChange={e => setQ(e.target.value)} /></label>}
-      <div className="table-wrap mt-3 md:max-h-[640px] md:overflow-y-auto md:[&_th]:sticky md:[&_th]:top-0 md:[&_th]:z-1 md:[&_th]:bg-white"><table className="data">
+      <div className="table-wrap mt-3 md:max-h-[640px] md:overflow-y-auto md:[&_th]:sticky md:[&_th]:top-0 md:[&_th]:z-1 md:[&_th]:bg-surface"><table className="data">
         <thead className="max-md:hidden"><tr><th>Student</th><th>Forums and role</th><th>Events</th><th>Signs in with</th>{change && <th><span className="sr-only">Actions</span></th>}</tr></thead>
         <tbody>{list.map(s => (
           <tr key={s.id} className={s.active ? '' : 'text-muted'}>
@@ -157,15 +165,15 @@ function Students({ c, admin, classes, onLogins, onAdd }: { c: ClassDetail; admi
                 <div className="text-ink md:hidden">
                   {s.forums.map(f => <span key={f.id} className="block"><b>{f.name}</b> {f.role}</span>)}
                   <span className="block break-all text-muted">{s.username ?? s.email}</span>
-                  {!s.signed_in && <span className="badge requested mt-1">Not signed in yet</span>}
+                  {!s.signed_in && <NotYet s={s} className="mt-1" />}
                 </div>
               </div></td>
             <td className="align-top max-md:hidden">{s.forums.map(f => <span key={f.id} className="block text-[13px]"><b>{f.name}</b> {f.role}</span>)}</td>
             <td className="align-top max-md:hidden">{s.events || ''}</td>
-            <td className="align-top text-[13px] break-all max-md:hidden">{s.username ?? s.email}{!s.signed_in && <span className="badge requested mt-1 flex! w-fit">Not signed in yet</span>}</td>
+            <td className="align-top text-[13px] break-all max-md:hidden">{s.username ?? s.email}{!s.signed_in && <NotYet s={s} className="mt-1 flex! w-fit" />}</td>
             {change && <td className="align-top"><div className="flex justify-end gap-0.5 max-md:flex-col">
               <button className="rounded-full p-2 hover:bg-paper" aria-label={`Edit ${s.name}`} title="Edit" onClick={() => setEditing(s)}><Pencil size={16} /></button>
-              <button className="rounded-full p-2 hover:bg-paper" aria-label={`New password for ${s.name}`} title="New password" disabled={busy} onClick={() => fresh([s], `Make a new password for ${s.name}? The current one stops working.`)}><KeyRound size={16} /></button>
+              <button className="rounded-full p-2 hover:bg-paper" aria-label={`New password for ${s.name}`} title="New password" disabled={busy} onClick={() => fresh([s], `Make a new password for ${s.name}? The current one stops working.${meta?.mail && s.email ? ` It goes to ${s.email}.` : ''}`)}><KeyRound size={16} /></button>
               {!s.signed_in && <button className="rounded-full p-2 hover:bg-paper" aria-label={`Remove ${s.name}`} title="Remove" onClick={() => confirm(`Remove ${s.name}? Do this only for a line that was uploaded by mistake.`) && act.mutate({ path: `/students/${s.id}`, method: 'DELETE', done: `${s.name} was removed` })}><Trash2 size={16} /></button>}
             </div></td>}
           </tr>
@@ -182,7 +190,7 @@ const Mate = ({ p, note, tick }: { p: Classmate; note: string; tick?: boolean })
   <li className="flex items-center gap-2.5 rounded-2xl bg-paper py-2 pr-3.5 pl-2 text-sm">
     <Avatar user={p} size={34} />
     <span className="min-w-0"><Link to={`/passport/${p.id}`} className="block truncate font-bold underline-offset-4 hover:underline">{p.name}</Link><span className="block text-[13px] text-muted">{note}</span></span>
-    {tick && <CircleCheck size={17} className="ml-auto flex-none text-green" aria-label="Was there" />}
+    {tick && <CircleCheck size={17} className="ml-auto flex-none text-good" aria-label="Was there" />}
   </li>
 )
 
@@ -191,7 +199,7 @@ function EventRow({ e, past }: { e: ClassForumEvent; past?: boolean }) {
   return (
     <li className="border-t border-line py-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <Link to={e.link} className="inline-flex items-center gap-1 font-bold text-navy underline-offset-4 hover:underline">{e.title}<ArrowUpRight size={15} aria-hidden /></Link>
+        <Link to={e.link} className="inline-flex items-center gap-1 font-bold text-head underline-offset-4 hover:underline">{e.title}<ArrowUpRight size={15} aria-hidden /></Link>
         <span className="text-[13px] text-muted">{[fmtRange(e.date_from, e.date_to), e.venue].filter(Boolean).join(' · ')}</span>
       </div>
       {e.people.length > 0 ? (
@@ -220,7 +228,7 @@ function InForum({ classId, forumId, onBack }: { classId: string; forumId: strin
               <Big as="h3" text={f.name} max="38px" />
               {f.tagline && <p className="mt-2 text-sm">{f.tagline}</p>}
             </div>
-            <Link to={`/forums/${f.id}`} className="btn sm bg-white! text-ink!">Open the forum's page</Link>
+            <Link to={`/forums/${f.id}`} className="btn sm bg-surface! text-ink!">Open the forum's page</Link>
           </header>
           <div className="grid gap-8 p-6 sm:p-7">
             {!f.login && <p className="note">This forum has no login of its own yet. Its members come from the college's committee lists.</p>}
@@ -254,10 +262,10 @@ function AllForums({ c, open, onOpen }: { c: ClassDetail; open: string; onOpen: 
       <ul className="mt-3 flex gap-1.5 overflow-x-auto pb-1 lg:grid lg:max-h-[660px] lg:overflow-y-auto lg:pb-0">
         {list.map(f => (
           <li key={f.id} className="flex-none lg:flex-auto">
-            <button aria-pressed={f.id === open} onClick={() => onOpen(f.id === open ? '' : f.id)} className={`flex w-full items-center gap-3 rounded-2xl border-2 p-2 text-left max-lg:w-64 ${f.id === open ? 'border-navy bg-paper' : 'border-transparent max-lg:border-line hover:bg-paper'}`}>
+            <button aria-pressed={f.id === open} onClick={() => onOpen(f.id === open ? '' : f.id)} className={`flex w-full items-center gap-3 rounded-2xl border-2 p-2 text-left max-lg:w-64 ${f.id === open ? 'border-head bg-paper' : 'border-transparent max-lg:border-line hover:bg-paper'}`}>
               <ForumMark f={f} />
               <span className="min-w-0 flex-1 text-sm"><b className="block leading-tight">{f.name}</b>
-                <span className={`text-[13px] ${f.here ? 'font-semibold text-green' : 'text-muted'}`}>{f.here ? `${f.here} from this class` : 'Nobody from this class'}</span>
+                <span className={`text-[13px] ${f.here ? 'font-semibold text-good' : 'text-muted'}`}>{f.here ? `${f.here} from this class` : 'Nobody from this class'}</span>
                 {f.coming > 0 && <span className="flex items-center gap-1 text-[13px] text-muted"><CalendarDays size={13} aria-hidden />{plural(f.coming, 'event')} coming up</span>}
               </span>
             </button>
@@ -353,15 +361,15 @@ export default function Classes() {
       </div>
       <ul className={`mt-6 gap-3 ${long ? 'flex overflow-x-auto pt-1 pb-2' : 'grid sm:grid-cols-2 lg:grid-cols-4'}`} aria-label={admin ? 'Classes' : 'Classes I handle'}>
         <li className="flex-none">
-          <button className={`${box} border-2 border-dashed border-navy/40 bg-transparent`} onClick={() => setDialog('add')}>
-            <span className="mb-2 grid size-9 place-items-center rounded-full bg-sun text-navy"><Plus size={20} aria-hidden /></span><b className="text-navy">Add new class</b><span className="text-[13px] text-muted">Upload the list from Excel</span>
+          <button className={`${box} border-2 border-dashed border-head/40 bg-transparent`} onClick={() => setDialog('add')}>
+            <span className="mb-2 grid size-9 place-items-center rounded-full bg-sun text-head"><Plus size={20} aria-hidden /></span><b className="text-head">Add new class</b><span className="text-[13px] text-muted">Upload the list from Excel</span>
           </button>
         </li>
         {own.map(c => {
           const on = c.id === open
           return (
-            <li key={c.id} className="flex-none"><Link to={`/classes/${c.id}`} aria-current={on ? 'page' : undefined} className={`${box} ${on ? 'bg-navy text-white' : 'bg-white'}`}>
-              <b className={`leading-snug ${on ? '' : 'text-navy'}`}>{c.name}</b>
+            <li key={c.id} className="flex-none"><Link to={`/classes/${c.id}`} aria-current={on ? 'page' : undefined} className={`${box} ${on ? 'bg-navy text-white' : 'bg-surface'}`}>
+              <b className={`leading-snug ${on ? '' : 'text-head'}`}>{c.name}</b>
               <span className={`mt-1 text-[13px] ${on ? 'text-[#c3cbe2]' : 'text-muted'}`}>{plural(c.students, 'student')} · {c.signed_in} signed in</span>
               {c.id !== LOOSE && <span className={`text-[13px] ${on ? 'text-[#c3cbe2]' : 'text-muted'}`}>{admin ? c.teacher_name || 'No class teacher yet' : c.change ? 'You are the class teacher' : `Class teacher: ${c.teacher_name || 'nobody yet'}`}</span>}
               {c.asked > 0 && c.change && <span className="badge requested mt-2 w-fit">{c.asked} to confirm</span>}
@@ -369,7 +377,7 @@ export default function Classes() {
           )
         })}
         {!admin && others.length > 0 && (
-          <li className="flex-none"><button className={`${box} border-2 border-line bg-transparent`} onClick={() => setDialog('pick')}><b className="text-navy">I teach another class</b><span className="mt-1 text-[13px] text-muted">Pick one that is already here. {plural(others.length, 'class').replace('classs', 'classes')} to choose from.</span></button></li>
+          <li className="flex-none"><button className={`${box} border-2 border-line bg-transparent`} onClick={() => setDialog('pick')}><b className="text-head">I teach another class</b><span className="mt-1 text-[13px] text-muted">Pick one that is already here. {plural(others.length, 'class').replace('classs', 'classes')} to choose from.</span></button></li>
         )}
       </ul>
       {!!asked.data?.length && <Requests list={asked.data} admin={admin} />}
@@ -377,7 +385,7 @@ export default function Classes() {
       {open && <OneClass key={open} id={open} admin={admin} classes={real} teachers={teachers} onSaved={saved} />}
       {dialog === 'add' && <Modal wide title="Add new class" onClose={() => setDialog(null)}>{upload}</Modal>}
       {dialog === 'pick' && <PickClass list={others} onPick={handle} onClose={() => setDialog(null)} />}
-      {logins && <Logins list={logins.created} files={logins.files} door="student" onClose={() => { const made = logins.classes; setLogins(null); if (made.length === 1 && made[0].id !== open) navigate(`/classes/${made[0].id}`) }} />}
+      {logins && <Logins list={logins.created} files={logins.files} added={logins.added} mailed={logins.mailed} door="student" onClose={() => { const made = logins.classes; setLogins(null); if (made.length === 1 && made[0].id !== open) navigate(`/classes/${made[0].id}`) }} />}
     </div></section>
   )
 }

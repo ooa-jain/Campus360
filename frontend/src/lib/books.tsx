@@ -62,6 +62,7 @@ export function makeBooks(me: User, meta: Meta, requests: Req[], courses: Course
       book('team', 'Our Team', 'President to volunteers', 'navy', 'heads', '/team', 'Open our team', 'Add your president, vice president and every other role. Department and semester come from the student record.'),
       book('post', 'Post an Event', 'Told in one go', 'sun', 'horn', '/events/new', 'Post an event', 'Say what, when and who it is for. The right students are told at once, and asked if they want to take part or volunteer.'),
       book('events', 'Our Events', 'Who is coming', 'coral', 'ticket', '/events', 'Open our events', 'Your own events and everything else on campus: who takes part, who volunteers and who came.'),
+      book('forms', 'Forms', 'Build, share, read', 'green', 'ticks', '/forms', 'Open our forms', 'Make a form, share its link with anyone, and see the answers as they arrive.'),
       book('plans', 'Plans', 'Are their classes settled?', 'sky', 'steps', '/plans', 'See the plans', 'The students who will miss classes for your events, and whether their teachers have agreed.'),
       book('forums', 'Campus Forums', 'Who runs what', 'green', 'arch', '/forums', 'Meet the forums', 'Every forum on campus and the students who run it.'),
       book('profile', 'Our Profile', me.name, 'blue', 'person', '/account', 'Open our profile', 'Your logo, your colour, what you do, and your password.'),

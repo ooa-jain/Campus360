@@ -101,18 +101,18 @@ export function ForumPage() {
           <h3>In charge</h3>
           {f.leaders.length === 0 && <p className="mt-2 text-sm text-muted">Nobody has been named yet.</p>}
           <ul className="mt-1">{f.leaders.map(l => (
-            <li key={l.name + l.role} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-0"><span><b>{l.name}</b><span className="block text-[13px] text-muted">{[l.department, l.semester && `Semester ${l.semester}`].filter(Boolean).join(' · ')}</span></span><span className="text-right text-sm font-semibold text-blue">{l.role}</span></li>
+            <li key={l.name + l.role} className="flex items-baseline justify-between gap-4 border-b border-line py-2.5 last:border-0"><span><b>{l.name}</b><span className="block text-[13px] text-muted">{[l.department, l.semester && `Semester ${l.semester}`].filter(Boolean).join(' · ')}</span></span><span className="text-right text-sm font-semibold text-link">{l.role}</span></li>
           ))}</ul>
           <p className="mt-3 text-sm text-muted">{plural(f.members, 'member')} in all</p>
         </div>
       </div></section>
       {(list.length > 0 || led.length > 0) && (
-        <section className="sec bg-white"><div className="wrap">
+        <section className="sec bg-surface"><div className="wrap">
           <Head kicker={f.name} title={next.length || led.length ? 'Coming up' : 'What it has done'} />
           {(next.length > 0 || !led.length) && <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{(next.length ? next : past).map(e => <EventCard key={e.id} e={e} />)}</div>}
           {led.length > 0 && (
             <ul className="mt-6 max-w-3xl">{led.map(e => (
-              <li key={e.id}><Link to={e.link} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b border-line py-3.5 hover:bg-paper"><b className="text-navy">{e.title}</b><span className="text-sm text-muted">{fmtRange(e.date_from, e.date_to)} · on the college calendar</span></Link></li>
+              <li key={e.id}><Link to={e.link} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 border-b border-line py-3.5 hover:bg-paper"><b className="text-head">{e.title}</b><span className="text-sm text-muted">{fmtRange(e.date_from, e.date_to)} · on the college calendar</span></Link></li>
             ))}</ul>
           )}
         </div></section>

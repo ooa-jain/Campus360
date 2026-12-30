@@ -9,7 +9,9 @@ os.environ.update(
 import pytest
 from fastapi.testclient import TestClient
 
+from app.db import db
 from app.main import app
+from app.routes_auth import code_tries
 from app.routes_events import door_tries
 from app.security import throttle
 from app.seed import seed_demo
@@ -21,6 +23,8 @@ def fresh():
         seed_demo(wipe=True)
         throttle._hits.clear()
         door_tries._hits.clear()
+        code_tries._hits.clear()
+        db.codes.delete_many({})
         yield
 
 

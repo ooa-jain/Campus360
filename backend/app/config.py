@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     demo_password: str = "sample-pass-2026"
     cookie_secure: bool = False
     session_hours: int = 12
-    # Email to teachers. Empty means that none is sent.
+    # Email to teachers, and logins and codes to students. Empty means that none is sent.
     site_url: str = "https://campus360.juooa.cloud"
     smtp_host: str = ""
     smtp_port: int = 587

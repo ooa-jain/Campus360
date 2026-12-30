@@ -13,7 +13,7 @@ from .seed_campus import seed_campus
 
 COLLECTIONS = (
     "users", "classes", "courses", "requests", "checks", "recognitions", "notifications", "counters", "files",
-    "calendar", "memberships", "class_list", "members", "events", "signups", "fest_teams",
+    "calendar", "memberships", "class_list", "members", "events", "signups", "fest_teams", "forms", "form_answers", "codes",
 )
 
 COURSES = [

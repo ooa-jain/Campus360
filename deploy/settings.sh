@@ -40,7 +40,7 @@ echo "== Database (MongoDB)"
 hide MONGO_URL "Connection string, starts with mongodb+srv://"
 ask MONGO_DB "Database name"
 echo
-echo "== Email to teachers. For Gmail: smtp.gmail.com, port 587, and an app password"
+echo "== Email to teachers, and login codes to students. For Gmail: smtp.gmail.com, port 587, and an app password"
 ask SMTP_HOST "Mail server"
 if [ -n "$(now SMTP_HOST)" ]; then
   [ -n "$(now SMTP_PORT)" ] || put SMTP_PORT 587

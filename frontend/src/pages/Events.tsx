@@ -63,13 +63,13 @@ export default function Events() {
           {(me.role === 'forum' || me.role === 'admin') && <Link className="btn" to="/events/new"><CalendarPlus size={18} aria-hidden /> Post an event</Link>}
         </div>
         <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Choose what to show">
-          {tabs.map(([key, label, test]) => <button key={key} className={`chip ${key === now ? 'on' : 'bg-white'}`} aria-pressed={key === now} onClick={() => setSearch(key ? { show: key } : {}, { replace: true })}>{label} · {events.data.filter(test).length}</button>)}
+          {tabs.map(([key, label, test]) => <button key={key} className={`chip ${key === now ? 'on' : 'bg-surface'}`} aria-pressed={key === now} onClick={() => setSearch(key ? { show: key } : {}, { replace: true })}>{label} · {events.data.filter(test).length}</button>)}
         </div>
         {shown.length
           ? <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{shown.map(e => <EventCard key={e.id} e={e} />)}</div>
           : <p className="note mt-6 max-w-xl">{none}</p>}
       </div></section>
-      <section className="sec bg-white" id="calendar"><div className="wrap">
+      <section className="sec bg-surface" id="calendar"><div className="wrap">
         <Head kicker="Month view" title="Forum events by day" />
         <div className="mt-6">
           <MonthView today={meta.today} empty="No events this month." onOpen={id => navigate(`/events/${id}`)}

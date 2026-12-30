@@ -14,7 +14,7 @@ export const tones: Record<string, { background: string; color: string }> = {
 export const tone = (color?: string | null) => tones[color ?? ''] ?? tones.navy
 
 /** The same colours, light enough for small print in the calendar. */
-export const pale: Record<string, string> = { coral: 'bg-[#ffe3dc]', sky: 'bg-[#dcefff]', green: 'bg-[#dff0e3]', sun: 'bg-[#ffeeb8]', blue: 'bg-[#d9e5f4]', navy: 'bg-[#e3e6ef]' }
+export const pale: Record<string, string> = { coral: 'bg-tint-coral', sky: 'bg-tint-sky', green: 'bg-tint-green', sun: 'bg-tint-sun', blue: 'bg-tint-sky', navy: 'bg-tint-sand' }
 
 const icons: Record<string, LucideIcon> = {
   Fest: PartyPopper, Competition: Trophy, Cultural: Music, Sports: Volleyball, Workshop: Hammer, 'Guest talk': Mic, 'Industry visit': Factory, 'Community service': HeartHandshake, Meeting: Users,

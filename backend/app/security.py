@@ -139,6 +139,7 @@ def public_user(user: dict) -> dict:
         **{k: user.get(k) for k in keys},
         "email": mail_of(user),
         "must_change_password": bool(user.get("must_change_password")),
+        "has_password": bool(user.get("password")),
         "profile_done": all(user.get(k) for k in needed),
         "guide_seen": bool(user.get("guide_seen")),
         "forums_asked": bool(user.get("forums_asked")),

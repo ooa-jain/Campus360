@@ -117,7 +117,8 @@ def post(monkeypatch):
     monkeypatch.setattr(settings, "smtp_user", "office")
     monkeypatch.setattr(settings, "smtp_password", "secret")
     monkeypatch.setattr(settings, "mail_from", "office@example.com")
-    monkeypatch.setattr(mailer._queue, "submit", lambda f, *a: f(*a))
+    for line in (mailer._queue, mailer._codes):
+        monkeypatch.setattr(line, "submit", lambda f, *a: f(*a))
     return sent
 
 
@@ -125,7 +126,7 @@ def letters(sent):
     return [m for m in sent if hasattr(m, "get_content")]
 
 
-def test_teachers_get_an_email_and_students_never(as_user, post, monkeypatch):
+def test_teachers_get_an_email_and_students_hear_in_the_bell(as_user, post, monkeypatch):
     s, f, forums = as_user("student-g"), as_user("faculty-a"), {"forums": [{"forum_id": "forum-a", "role": "Member"}]}
     body = {**FEST, "event": "City\nfest", "courses": [{"code": "BBA401"}, {"code": "BBA404"}, {"code": "BBA402"}]}
     s.post("/api/requests", json=body)

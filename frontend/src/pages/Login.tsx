@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, GraduationCap, Megaphone, Presentation } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { CodeLogin } from '../components/CodeLogin'
 import { Field, Head } from '../components/common'
 import { Roll } from '../components/Motion'
-import { api, useMe, useSwitchPerson, type Role, type User } from '../lib/api'
+import { api, useMe, useMeta, useSwitchPerson, type Role, type User } from '../lib/api'
 
 type Door = 'student' | 'faculty' | 'forum'
 // `tint` picks the arch colour that the home page also uses.
@@ -32,18 +33,22 @@ export default function Login() {
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [way, setWay] = useState<'code' | 'password'>('code')
+  const { data: meta } = useMeta()
   const [busy, setBusy] = useState(false)
 
   // Everyone starts in the book room, unless they were on their way somewhere.
   if (me.data) return <Navigate to={state?.to ?? '/room'} replace />
 
+  const come = (user: User) => {
+    localStorage.setItem('door', user.role === 'admin' ? 'faculty' : user.role)
+    switchPerson(user)
+  }
   const enter = async (path: string, body: object) => {
     setBusy(true)
     setError('')
     try {
-      const user = await api<User>(path, 'POST', body)
-      localStorage.setItem('door', user.role === 'admin' ? 'faculty' : user.role)
-      switchPerson(user)
+      come(await api<User>(path, 'POST', body))
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -64,17 +69,25 @@ export default function Login() {
             )
           })}
         </div>
-        <form className="card mt-5 grid gap-4" onSubmit={e => { e.preventDefault(); enter('/auth/login', { identifier, password, who }) }}>
+        <div className="card mt-5 grid gap-4">
           <h3>{doors[who].name} login</h3>
+          {who === 'student' && meta?.mail && (
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-paper p-1" role="group" aria-label="How to sign in">
+              {([['code', 'Code by email'], ['password', 'Password']] as const).map(([k, label]) => <button key={k} type="button" aria-pressed={way === k} className={`rounded-full px-3 py-2 text-sm font-semibold ${way === k ? 'bg-blue text-white' : ''}`} onClick={() => { setWay(k); setError('') }}>{label}</button>)}
+            </div>
+          )}
+          {who === 'student' && meta?.mail && way === 'code' ? <><CodeLogin onUser={come} /><p className="text-sm text-muted">Use the email address your class teacher has for you. No email address, or no register number? Sign in with your password.</p></> : (
+          <form className="grid gap-4" onSubmit={e => { e.preventDefault(); enter('/auth/login', { identifier, password, who }) }}>
           <Field label={doors[who].label}><input className="input" required autoComplete="username" autoCapitalize="none" spellCheck={false} value={identifier} onChange={e => setIdentifier(e.target.value)} /></Field>
           <Field label="Password"><input className="input" type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
           {error && <p className="note r" role="alert">{error}</p>}
           <button className="btn justify-self-start" disabled={busy}>Sign in</button>
           <p className="text-sm text-muted">{doors[who].help}</p>
-        </form>
+          </form>)}
+        </div>
       </div>
       <div className="lg:pt-10">
-        <p className="big mb-9 hidden text-[clamp(40px,5.2vw,64px)] text-navy lg:block"><Roll text="Play the match." /><br /><Roll text="Keep the marks." from={0.22} /></p>
+        <p className="big mb-9 hidden text-[clamp(40px,5.2vw,64px)] text-head lg:block"><Roll text="Play the match." /><br /><Roll text="Keep the marks." from={0.22} /></p>
         {sample.length > 0 && <div className="rounded-[22px] bg-sun p-7">
           <h3>Try it with one click</h3>
           <p className="mt-1 text-sm">No password. These open with sample people and events, never real records.</p>
@@ -82,8 +95,8 @@ export default function Login() {
             {samples.map(([role, label, about]) => {
               const first = sample.find(u => u.role === role)
               return first && (
-                <button key={role} className="flex items-center justify-between gap-4 rounded-2xl bg-white p-4 text-left transition-transform hover:-translate-y-0.5" disabled={busy} onClick={() => enter('/auth/demo', { user_id: first.id })}>
-                  <span><b className="block text-navy">Look around as {label}</b><span className="text-sm text-muted">{about}</span></span><ArrowRight className="shrink-0" aria-hidden />
+                <button key={role} className="flex items-center justify-between gap-4 rounded-2xl bg-surface p-4 text-left transition-transform hover:-translate-y-0.5" disabled={busy} onClick={() => enter('/auth/demo', { user_id: first.id })}>
+                  <span><b className="block text-head">Look around as {label}</b><span className="text-sm text-muted">{about}</span></span><ArrowRight className="shrink-0" aria-hidden />
                 </button>
               )
             })}
@@ -91,7 +104,7 @@ export default function Login() {
           {!sample.some(u => u.role === 'admin') && <p className="mt-4 text-sm">Academic office: use the Faculty sign-in with your own password.</p>}
           {sample.length > 3 && <details className="mt-4 text-sm">
             <summary className="cursor-pointer font-semibold">Other sample people</summary>
-            <div className="mt-3 flex flex-wrap gap-2">{sample.map(u => <button key={u.id} className="chip bg-white" disabled={busy} onClick={() => enter('/auth/demo', { user_id: u.id })}>{u.name}</button>)}</div>
+            <div className="mt-3 flex flex-wrap gap-2">{sample.map(u => <button key={u.id} className="chip bg-surface" disabled={busy} onClick={() => enter('/auth/demo', { user_id: u.id })}>{u.name}</button>)}</div>
           </details>}
         </div>}
       </div>

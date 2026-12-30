@@ -25,7 +25,7 @@ IDLE = 2 * 3600   # seconds without a click before a copy is forgotten
 MAX_VISITS, MAX_CHANGES, MAX_BYTES, MAX_UPLOAD = 40, 300, 3_000_000, 200_000
 
 # Signing in for real must always look in the real database, even from a browser that was practising.
-OUTSIDE = ("/api/auth/login",)
+OUTSIDE = ("/api/auth/login", "/api/auth/code", "/api/auth/code/enter")
 
 
 class Visit:

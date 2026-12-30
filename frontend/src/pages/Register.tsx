@@ -31,7 +31,7 @@ export default function RegisterPage() {
         ? 'Tick the four pillars every Friday. After the last Friday, a student with every tick and a completed activity can be recognised.'
         : 'Faculty tick four pillars every Friday. Every tick in the month, plus a completed activity, makes you eligible for recognition at month end.'} />
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="flex items-center rounded-full bg-white">
+        <div className="flex items-center rounded-full bg-surface">
           <button className="rounded-full p-2.5" aria-label="Previous month" onClick={() => setMonth(shiftMonth(d.month, -1))}><ChevronLeft size={19} /></button>
           <b className="min-w-34 text-center text-sm" aria-live="polite">{fmtMonth(d.month)}</b>
           <button className="rounded-full p-2.5" aria-label="Next month" disabled={d.month >= d.latest_month} onClick={() => setMonth(shiftMonth(d.month, 1))}><ChevronRight size={19} /></button>
@@ -62,7 +62,7 @@ export default function RegisterPage() {
                   <td><div className="ring" style={{ '--p': r.score } as React.CSSProperties}><span>{r.score}%</span></div></td>
                   <td>
                     <div className="flex flex-col items-center gap-1.5">
-                      {r.recognitions.map(a => <button key={a.code} className="text-[13px] font-semibold text-blue underline" onClick={() => openLetter(a.code)}>{a.label}</button>)}
+                      {r.recognitions.map(a => <button key={a.code} className="text-[13px] font-semibold text-link underline" onClick={() => openLetter(a.code)}>{a.label}</button>)}
                       {staff && r.eligible && r.recognitions.length < Object.keys(meta.recognitions).length && <button className="btn sm green" onClick={() => setAward(r)}><Award size={15} /> Recognise</button>}
                       {!r.eligible && !r.recognitions.length && <span className="text-[13px] text-muted">{r.on_track ? 'On track, opens at month end' : r.score === 100 ? 'Needs a completed activity' : 'In weekly review'}</span>}
                       {!staff && r.eligible && !r.recognitions.length && <span className="text-[13px] font-semibold">Eligible</span>}

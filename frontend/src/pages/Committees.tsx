@@ -110,7 +110,7 @@ function Members() {
                 <td>
                   {m.match ? <><span className={`badge ${m.check_name ? 'requested' : 'approved'}`}>{m.check_name ? 'Different name' : 'Matched'}</span> {m.match.name}</>
                     : m.maybe.length === 0 ? <span className="text-muted">Not in a class list yet</span>
-                    : m.maybe.map(p => <div key={p.usn} className="mb-1">Same name: {p.usn}{p.section && `, ${p.section}`} {admin && <button className="ml-1 font-semibold text-blue underline" disabled={act.isPending} onClick={() => act.mutate({ path: `/admin/memberships/${m.id}/match`, body: { usn: p.usn }, done: `${m.name} matched` })}>Same person</button>}</div>)}
+                    : m.maybe.map(p => <div key={p.usn} className="mb-1">Same name: {p.usn}{p.section && `, ${p.section}`} {admin && <button className="ml-1 font-semibold text-link underline" disabled={act.isPending} onClick={() => act.mutate({ path: `/admin/memberships/${m.id}/match`, body: { usn: p.usn }, done: `${m.name} matched` })}>Same person</button>}</div>)}
                 </td>
                 {admin && <td><div className="flex gap-2"><button className="btn sm ghost" onClick={() => setForm(m)}>Edit</button><button className="px-1 text-[13px] font-semibold underline" onClick={() => confirm(`Remove ${m.name} from ${m.group}?`) && act.mutate({ path: `/admin/memberships/${m.id}`, method: 'DELETE', done: `${m.name} removed` })}>Remove</button></div></td>}
               </tr>

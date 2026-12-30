@@ -1,15 +1,17 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { file } from '../lib/file'
+import { useDark } from '../lib/theme'
 
 // The same opening as the Office of Academics micro site: a line draws itself in the centre of the screen,
 // the logo arrives piece by piece, then flies up to its place in the header.
-const LOGO = file('/art/logo.png')
+const LOGO = file('/art/logo.png'), LIGHT = file('/art/logo-dark.png')   // the second has light letters, for the dark colours
+const useLogo = () => (useDark() ? LIGHT : LOGO)
 const NAME = 'JAIN (Deemed-to-be University)'
 const EDGES = [0, 365, 560, 794, 890, 1103].map(x => (x / 1103) * 100)   // where the logo is cut into pieces, in %
 const EASE = 'cubic-bezier(.22,1,.36,1)'
 const LINE = { from: 300, drawn: 1200, gone: 2700 }, MOVE = { from: 3200, for: 1200 }, PAGE = 4100, END = 4600   // milliseconds
 
-export const Logo = ({ height = 46 }: { height?: number }) => <img src={LOGO} alt={NAME} width="1103" height="319" style={{ height, width: 'auto' }} />
+export const Logo = ({ height = 46 }: { height?: number }) => <img src={useLogo()} alt={NAME} width="1103" height="319" style={{ height, width: 'auto' }} />
 
 // Plays once, when the site is opened on the home page. A refresh plays it again; moving between pages does not.
 let due = location.pathname === '/' && !matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -22,7 +24,7 @@ export function useOpening() {
 }
 
 export function FlyingLogo({ show, end }: { show: () => void; end: () => void }) {
-  const box = useRef<HTMLSpanElement>(null)
+  const box = useRef<HTMLSpanElement>(null), logo = useLogo()
   const calls = useRef({ show, end })
   calls.current = { show, end }
 
@@ -76,7 +78,7 @@ export function FlyingLogo({ show, end }: { show: () => void; end: () => void })
           pathLength="1" strokeDasharray="1 1" fill="none" stroke="#1e4e8a" strokeWidth="11" strokeLinecap="round" strokeLinejoin="round" opacity="0" />
       </svg>
       {EDGES.slice(1).map((edge, i) => (
-        <i key={edge} aria-hidden="true" className="absolute inset-0 opacity-0" style={{ clipPath: `inset(-20% ${100 - edge}% -20% ${EDGES[i]}%)` }}><img src={LOGO} alt="" className="h-full w-auto" /></i>
+        <i key={edge} aria-hidden="true" className="absolute inset-0 opacity-0" style={{ clipPath: `inset(-20% ${100 - edge}% -20% ${EDGES[i]}%)` }}><img src={logo} alt="" className="h-full w-auto" /></i>
       ))}
     </span>
   )

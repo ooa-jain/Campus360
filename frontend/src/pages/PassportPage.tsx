@@ -53,10 +53,10 @@ export default function PassportPage() {
         </ul>
       </div></section>
       {p.coming.length > 0 && (
-        <section className="sec bg-white"><div className="wrap">
+        <section className="sec bg-surface"><div className="wrap">
           <Head kicker="Next stamps" title="Signed up for" />
           <ul className="mt-5">{p.coming.map(s => (
-            <li key={s.id} className="border-b border-line"><Link to={`/events/${s.id}`} className="grid items-baseline gap-x-5 gap-y-0.5 py-4 hover:underline sm:grid-cols-[190px_1fr_auto]"><b className="text-blue">{fmtRange(s.date_from, s.date_to)}</b><span className="text-lg font-bold">{s.title}</span><span className="text-sm text-muted">{s.as === 'volunteer' ? `Volunteer: ${s.job}` : 'Taking part'}</span></Link></li>
+            <li key={s.id} className="border-b border-line"><Link to={`/events/${s.id}`} className="grid items-baseline gap-x-5 gap-y-0.5 py-4 hover:underline sm:grid-cols-[190px_1fr_auto]"><b className="text-link">{fmtRange(s.date_from, s.date_to)}</b><span className="text-lg font-bold">{s.title}</span><span className="text-sm text-muted">{s.as === 'volunteer' ? `Volunteer: ${s.job}` : 'Taking part'}</span></Link></li>
           ))}</ul>
         </div></section>
       )}

@@ -9,10 +9,10 @@ import { DownloadApp } from '../components/DownloadApp'
 import { file } from '../lib/file'
 
 const tracks = [
-  ['College fests', 'Organising, performing and competing.', '#ffe3dc', 'fest'],
-  ['University sports', 'Inter-university and zonal championships.', '#dcefff', 'sport'],
-  ['Experiential learning', 'Institutional field studies and immersions.', '#dff0e3', 'field'],
-  ['Earn While You Learn', 'Incubation and paid learning roles.', '#ffeeb8', 'work'],
+  ['College fests', 'Organising, performing and competing.', 'var(--color-tint-coral)', 'fest'],
+  ['University sports', 'Inter-university and zonal championships.', 'var(--color-tint-sky)', 'sport'],
+  ['Experiential learning', 'Institutional field studies and immersions.', 'var(--color-tint-green)', 'field'],
+  ['Earn While You Learn', 'Incubation and paid learning roles.', 'var(--color-tint-sun)', 'work'],
 ]
 // Whose step it is sets the panel colour.
 const tone: Record<string, string> = { Student: '#121c3b', Faculty: '#1e4e8a', Joint: '#1f4d31' }
@@ -52,7 +52,7 @@ export default function Home() {
     <>
       <header className="wrap pb-16 lg:pb-24">
         <h1 className="big pt-8 text-[clamp(40px,8.4vw,108px)]"><Roll text="Play the match." /><br /><Roll text="Keep the marks." from={0.22} /></h1>
-        <p className="mt-5 mb-6 max-w-[500px] text-[#4c4a44]">
+        <p className="mt-5 mb-6 max-w-[500px] text-muted">
           Enablement of Academic Advancement and Assurance of Learning (EAA &amp; AoL). Represent JAIN in fests, sports, field work or Earn While You Learn, with every class you miss covered before you go.
         </p>
         <div className="relative z-10 flex flex-wrap gap-3">
@@ -63,7 +63,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="sec bg-white"><div className="wrap">
+      <section className="sec bg-surface"><div className="wrap">
         <Head kicker="Who it covers" title="Four ways to be away, one way to stay on track" />
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tracks.map(([t, d, bg, pic], i) => (
@@ -106,23 +106,23 @@ export default function Home() {
             </Flood>
           </div></section>
 
-          <section className="sec bg-white"><div className="wrap">
+          <section className="sec bg-surface"><div className="wrap">
             <Head kicker="Assurance of learning" title="Four pillars, checked every week" />
             <div className="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2">
               {Object.entries(meta.data.pillars).map(([k, v], i) => (
-                <div key={k} className="flex gap-4"><span className="num mt-0.5">{i + 1}</span><div><h3>{v}</h3><p className="mt-1 text-[#55534c]">{pillarText[k]}</p></div></div>
+                <div key={k} className="flex gap-4"><span className="num mt-0.5">{i + 1}</span><div><h3>{v}</h3><p className="mt-1 text-muted">{pillarText[k]}</p></div></div>
               ))}
             </div>
           </div></section>
         </>
       )}
 
-      <div className="bg-white"><svg className="block h-[60px] w-full" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path fill="#2f6b45" d="M0 40Q300 0 600 35T1200 25V60H0Z" /></svg></div>
+      <div className="bg-surface"><svg className="block h-[60px] w-full" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path fill="#2f6b45" d="M0 40Q300 0 600 35T1200 25V60H0Z" /></svg></div>
       <section className="sec bg-green pt-8!"><div className="wrap">
         <div className="kicker text-white">Rhythm</div><h2 className="text-white">Small checks, no surprises</h2>
         <div className="mt-7 grid gap-4.5 md:grid-cols-2">
-          <div className="rounded-[22px] bg-paper p-7"><CalendarCheck className="mb-3 text-blue" /><h3>Every Friday</h3><p>Check learning loss, attendance, classroom engagement and continuous assessment deliverables.</p></div>
-          <div className="rounded-[22px] bg-paper p-7"><Trophy className="mb-3 text-blue" /><h3>Every month end</h3><p>Sign off competencies and issue appreciation letters, employer recommendations and honours.</p></div>
+          <div className="rounded-[22px] bg-paper p-7"><CalendarCheck className="mb-3 text-link" /><h3>Every Friday</h3><p>Check learning loss, attendance, classroom engagement and continuous assessment deliverables.</p></div>
+          <div className="rounded-[22px] bg-paper p-7"><Trophy className="mb-3 text-link" /><h3>Every month end</h3><p>Sign off competencies and issue appreciation letters, employer recommendations and honours.</p></div>
         </div>
       </div></section>
     </>

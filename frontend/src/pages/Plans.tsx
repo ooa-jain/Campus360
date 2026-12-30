@@ -28,7 +28,7 @@ function Trip({ list, today, open }: { list: Req[]; today: string; open: (id: st
         <div className="min-w-0">
           <h3 className="text-2xl break-words">{r.event}</h3>
           <p className="mt-1 text-sm text-muted">{fmtRange(r.date_from, r.date_to)}{r.host && ` · ${r.host}`}</p>
-          {r.event_id && <p className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-green"><CalendarCheck size={15} aria-hidden /> On the events calendar</p>}
+          {r.event_id && <p className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-good"><CalendarCheck size={15} aria-hidden /> On the events calendar</p>}
         </div>
         {live.length > 0 && !over && <span className={`rounded-full px-4 py-2 text-sm font-bold ${submitted ? 'bg-green text-white' : 'bg-sun'}`}>{submitted ? 'Ready to go' : approved ? 'Finish your activities' : 'Waiting for your teacher'}</span>}
       </div>
@@ -36,7 +36,7 @@ function Trip({ list, today, open }: { list: Req[]; today: string; open: (id: st
         <ol className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {steps.map(([title, when, done, late]) => (
             <li key={title} className={`border-t-4 pt-2 text-sm ${done ? 'border-green' : late ? 'border-coral' : 'border-line'}`}>
-              <b className="flex items-center gap-1">{done && <Check size={15} className="text-green" aria-label="Done:" />}{title}</b><span className={late ? 'font-semibold text-[#a1351b]' : 'text-muted'}>{when}{late && ', late'}</span>
+              <b className="flex items-center gap-1">{done && <Check size={15} className="text-good" aria-label="Done:" />}{title}</b><span className={late ? 'font-semibold text-late' : 'text-muted'}>{when}{late && ', late'}</span>
             </li>
           ))}
         </ol>

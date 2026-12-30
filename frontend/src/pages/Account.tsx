@@ -122,7 +122,7 @@ function ForumForm({ me }: { me: User }) {
       <fieldset>
         <legend className="mb-2 text-[13px] font-semibold">Our colour</legend>
         <div className="flex flex-wrap gap-2.5">{meta?.forum_colors.map(c => (
-          <label key={c} className="cursor-pointer"><input type="radio" name="color" className="peer sr-only" checked={f.color === c} onChange={() => setF({ ...f, color: c })} /><span className="block size-11 rounded-full border-4 border-white outline-2 outline-transparent peer-checked:outline-navy peer-focus-visible:outline-blue" style={{ background: tone(c).background }} /><span className="sr-only">{c}</span></label>
+          <label key={c} className="cursor-pointer"><input type="radio" name="color" className="peer sr-only" checked={f.color === c} onChange={() => setF({ ...f, color: c })} /><span className="block size-11 rounded-full border-4 border-white outline-2 outline-transparent peer-checked:outline-head peer-focus-visible:outline-blue" style={{ background: tone(c).background }} /><span className="sr-only">{c}</span></label>
         ))}</div>
       </fieldset>
       <button className="btn justify-self-start" disabled={act.isPending}>Save</button>
@@ -141,12 +141,13 @@ function PasswordForm({ me }: { me: User }) {
       e.preventDefault()
       act.mutate({ path: '/auth/password', body: { current: f.current, new: f.new }, done: 'Password changed. Other devices are signed out.' }, { onSuccess: () => { setF(empty); if (me.must_change_password && (me.role === 'student' || me.profile_done)) navigate(me.role === 'student' ? '/welcome' : '/room') } })
     }}>
-      <h3>Change password</h3>
-      <Field label="Current password"><input className="input" type="password" required autoComplete="current-password" value={f.current} onChange={e => setF({ ...f, current: e.target.value })} /></Field>
+      <h3>{me.has_password ? 'Change password' : 'Choose a password'}</h3>
+      {!me.has_password && <p className="text-sm text-muted">You sign in with a code by email. If you like, choose a password too, for when you cannot open your email.</p>}
+      {me.has_password && <Field label="Current password"><input className="input" type="password" required autoComplete="current-password" value={f.current} onChange={e => setF({ ...f, current: e.target.value })} /></Field>}
       <Field label="New password (10 characters or more)"><input className="input" type="password" required minLength={10} autoComplete="new-password" value={f.new} onChange={e => setF({ ...f, new: e.target.value })} /></Field>
       <Field label="New password again"><input className="input" type="password" required autoComplete="new-password" value={f.again} onChange={e => setF({ ...f, again: e.target.value })} /></Field>
       {mismatch && <p className="note r" role="alert">The two new passwords are different.</p>}
-      <button className="btn justify-self-start" disabled={mismatch || act.isPending}>Change password</button>
+      <button className="btn justify-self-start" disabled={mismatch || act.isPending}>{me.has_password ? 'Change password' : 'Save password'}</button>
     </form>
   )
 }

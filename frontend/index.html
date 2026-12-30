@@ -6,6 +6,10 @@
   <title>EAA &amp; AoL | CMS, JAIN (Deemed-to-be University)</title>
   <meta name="description" content="Plan, track and prove learning while you represent the university.">
   <meta name="theme-color" content="#121c3b">
+  <script>
+    /* Before anything is drawn, so a dark page never flashes white. */
+    try { const t = localStorage.getItem('theme'); if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark') } catch {}
+  </script>
   <meta name="apple-mobile-web-app-title" content="Campus360">
   <link rel="icon" type="image/png" sizes="96x96" href="/icons/tab.png">
   <link rel="apple-touch-icon" href="/icons/apple.png">

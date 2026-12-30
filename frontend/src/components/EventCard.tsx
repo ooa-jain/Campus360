@@ -21,7 +21,7 @@ export function Poster({ e, bare, open, className = '' }: { e: Pick<CampusEvent,
 /** The day, like a page torn from a calendar. */
 export const DayLeaf = ({ day }: { day: string }) => {
   const [d, m] = fmtShort(day).split(' ')
-  return <span className="grid min-w-13 justify-items-center rounded-xl bg-white px-2 py-1.5 text-ink shadow-sm"><b className="num-display text-xl leading-none!">{d}</b><small className="text-[11px] font-bold uppercase">{m}</small></span>
+  return <span className="grid min-w-13 justify-items-center rounded-xl bg-surface px-2 py-1.5 text-ink shadow-sm"><b className="num-display text-xl leading-none!">{d}</b><small className="text-[11px] font-bold uppercase">{m}</small></span>
 }
 
 /** One line on what the event means for the person looking at it. */
@@ -47,7 +47,7 @@ export function EventCard({ e }: { e: CampusEvent }) {
         <span className="absolute top-3.5 left-3.5"><DayLeaf day={e.date_from} /></span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <p className="flex items-center gap-2 text-xs font-bold text-blue">{e.logo && <Avatar user={{ id: e.forum_id!, name: e.organiser, photo: e.logo }} size={26} />}{e.kind} · {e.organiser}</p>
+        <p className="flex items-center gap-2 text-xs font-bold text-link">{e.logo && <Avatar user={{ id: e.forum_id!, name: e.organiser, photo: e.logo }} size={26} />}{e.kind} · {e.organiser}</p>
         {e.poster && <h3 className="break-words group-hover:underline">{e.title}</h3>}
         <p className="flex items-start gap-1.5 text-sm text-muted"><MapPin size={15} className="mt-0.5 flex-none" aria-hidden /><span>{e.venue}{e.time_from && <>, {hoursOf(e)}</>}{e.date_to !== e.date_from && <>, until {fmtShort(e.date_to)}</>}</span></p>
         {audienceText(e.audience) !== everyone && <p className="text-sm">For {audienceText(e.audience)}</p>}
