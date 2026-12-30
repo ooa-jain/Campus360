@@ -1,5 +1,5 @@
 import confetti from 'canvas-confetti'
-import { CalendarPlus, CircleCheck, HandHelping } from 'lucide-react'
+import { BookOpen, CalendarPlus, CircleCheck, HandHelping } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAct, useEvents, type EventDetail, type Meta } from '../lib/api'
@@ -73,7 +73,7 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
           <div className="note g"><b>{mine!.kind === 'volunteer' ? `You volunteer: ${mine!.job}.` : 'You are taking part.'}</b> {today ? 'It is on today.' : 'You get a reminder the day before.'}</div>
           <div className="flex flex-wrap gap-2.5">
             <a className="btn sm ghost" href={calendarFile(e)} download="event.ics"><CalendarPlus size={15} aria-hidden /> Add to my calendar</a>
-            <Link className="btn sm ghost" to={`/absence?event=${encodeURIComponent(e.id)}`}>Missing class? Plan it</Link>
+            <Link className="btn sm ghost" to={`/absence?event=${encodeURIComponent(e.id)}`}>Missing class? Tell my teachers</Link>
           </div>
           <div className="flex gap-5 text-[13px] font-semibold">
             {e.open && (e.jobs.length > 0 || e.questions.length > 0 || mine!.kind === 'volunteer') && <button className="underline" onClick={() => setChanging(true)}>Change</button>}
@@ -85,7 +85,7 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
         <>
           <h3 className="text-2xl">{changing ? 'Change your mind?' : 'Do you want to take part?'}</h3>
           {clash.length > 0 && <p className="note r">You already signed up for {clash.map(x => x.title).join(' and ')} at that time.</p>}
-          {e.questions.length > 0 && (
+          {e.questions.length > 0 && (changing || e.jobs.length > 0) && (
             <form ref={form} className="grid gap-3.5 rounded-[18px] bg-paper p-4" onSubmit={ev => ev.preventDefault()}>
               <p className="text-sm text-muted">Your name, register number and class are filled in for you.</p>
               {e.questions.map(q => {
@@ -94,7 +94,9 @@ export function SignUp({ e, meta }: { e: EventDetail; meta: Meta }) {
               })}
             </form>
           )}
-          {(mine?.kind !== 'take_part' || e.questions.length > 0) && <button className="btn green" disabled={act.isPending || (left === 0 && mine?.kind !== 'take_part')} onClick={() => say('take_part')}>{mine?.kind === 'take_part' ? 'Save my answers' : left === 0 ? 'All seats are taken' : e.questions.length ? 'Send my application' : 'Take part'}</button>}
+          {!changing && left !== 0 && <Link className="btn green" to={`/absence?event=${encodeURIComponent(e.id)}`}><BookOpen size={17} aria-hidden /> Apply in the event book</Link>}
+          {!changing && left !== 0 && !e.questions.length && <button className="btn ghost" disabled={act.isPending} onClick={() => say('take_part')}>Take part, I miss no class</button>}
+          {(changing || left === 0) && (mine?.kind !== 'take_part' || e.questions.length > 0) && <button className="btn green" disabled={act.isPending || (left === 0 && mine?.kind !== 'take_part')} onClick={() => say('take_part')}>{mine?.kind === 'take_part' ? 'Save my answers' : left === 0 ? 'All seats are taken' : e.questions.length ? 'Send my application' : 'Take part'}</button>}
           {left !== null && left > 0 && mine?.kind !== 'take_part' && <p className="-mt-2 text-center text-sm text-muted">{plural(left, 'seat')} left</p>}
           {e.jobs.length > 0 && (
             <div>

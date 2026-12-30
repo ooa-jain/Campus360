@@ -137,6 +137,24 @@ def test_bad_requests_rejected(as_user, change):
     assert as_user("student-a").post("/api/requests", json={**NEW, **change}).status_code == 422
 
 
+def test_an_own_event_carries_its_times_and_invitation(as_user):
+    import base64
+    s, picture = as_user("student-g"), {"image": base64.b64encode(b"\xff\xd8\xff" + b"0" * 50).decode()}
+    body = {**NEW, "date_to": NEW["date_from"], "time_from": "10:00", "time_to": "13:30", "courses": [{"code": "BBA402"}]}
+    assert s.post("/api/requests", json={**body, "time_to": "09:00"}).status_code == 422
+    r = s.post("/api/requests", json=body).json()[0]
+    assert (r["time_from"], r["time_to"], r["invitation"]) == ("10:00", "13:30", None)
+    where = f"/api/requests/{r['id']}/invitation"
+    assert s.get(where).status_code == 404 and as_user("student-a").put(where, json=picture).status_code == 404
+    assert s.put(where, json={"image": "bm90IGEgcGljdHVyZQ=="}).status_code == 422
+    assert s.put(where, json=picture).status_code == 200
+    f = as_user("faculty-b")
+    assert f.get(where).content.startswith(b"\xff\xd8\xff") and as_user("student-a").get(where).status_code == 404
+    assert next(x for x in f.get("/api/requests").json() if x["id"] == r["id"])["invitation"]
+    f.post(f"/api/requests/{r['id']}/plan", json={"plan": "Read"})
+    assert s.put(where, json=picture).status_code == 409
+
+
 def test_work_entries_are_checked(as_user):
     s = as_user("student-c")
     rid = next(r["id"] for r in s.get("/api/requests").json() if r["status"] == "planned")

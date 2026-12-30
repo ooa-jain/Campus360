@@ -107,6 +107,8 @@ class RequestIn(Body):
     link: Link = ""
     date_from: date
     date_to: date
+    time_from: Clock | None = None   # only for an event the student adds. The others have their own times
+    time_to: Clock | None = None
     courses: list[MissedIn] = Field(min_length=1, max_length=12)
     note: Blankable = ""
 
@@ -123,6 +125,8 @@ class RequestIn(Body):
             raise ValueError("Write the name of the event")
         if self.date_to < self.date_from:
             raise ValueError("The end date is before the start date")
+        if self.date_from == self.date_to and self.time_from and self.time_to and self.time_to <= self.time_from:
+            raise ValueError("The event ends before it starts")
         if (self.date_to - self.date_from).days > 120:
             raise ValueError("The window is longer than 120 days")
         if any(not self.date_from <= d <= self.date_to for c in self.courses for d in c.days):

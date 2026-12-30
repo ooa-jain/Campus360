@@ -1,9 +1,9 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import { CircleCheck, Clock, FileText, Hourglass, LoaderCircle, MinusCircle, Undo2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { fmtDate, fmtRange, fmtShort } from '../lib/utils'
+import { fmtDate, fmtShort } from '../lib/utils'
 import type { Req, Status } from '../lib/api'
-import { clock } from '../lib/campus'
+import { clock, whenOf } from '../lib/campus'
 import { Who } from './Who'
 
 export const Loading = () => (
@@ -82,7 +82,7 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
   return (
     <div className="grid gap-3.5 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-muted">
-        <Badge r={r} /><span>{r.id}</span><span>{r.track}</span><span>{fmtRange(r.date_from, r.date_to)}</span>
+        <Badge r={r} /><span>{r.id}</span><span>{r.track}</span><span>{whenOf(r)}</span>
         <span className={`badge ${r.event_id ? 'approved' : ''}`}>{r.event_id ? 'On the events calendar' : 'Added by the student'}</span>
         {r.short_notice && !r.late && <span className="badge">Less than a week's notice</span>}
         {r.late && <span className="badge">Sent after the start date</span>}
@@ -90,6 +90,7 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
       <div><b>{r.student_name}</b> · {r.usn}{r.section && ` · Section ${r.section}`}</div>
       <Who r={r} />
       {(r.host || r.link) && <div>{r.host && <>Held by {r.host}. </>}{r.link && <a className="text-link underline" href={r.link} target="_blank" rel="noreferrer">See the invitation</a>}</div>}
+      {r.invitation && <a href={`/api/requests/${r.id}/invitation?at=${encodeURIComponent(r.invitation)}`} target="_blank" rel="noreferrer" className="justify-self-start"><img src={`/api/requests/${r.id}/invitation?at=${encodeURIComponent(r.invitation)}`} alt="The invitation the student uploaded. Open it larger" className="max-h-52 rounded-lg border border-line" /></a>}
       <div className="table-wrap">
         <table className="data">
           <thead><tr><th>Course</th><th>Days missed</th><th>Current unit</th><th>Assessment</th><th>In-charge</th><th>Hours</th></tr></thead>

@@ -12,7 +12,8 @@ from .directory import all_forums, roles_in
 from .reference import ASK_DAYS, STATUSES, SUBMIT_DAYS
 from .routes_calendar import concerns
 from .routes_teams import who_they_are
-from .schemas import FeedbackIn, PlanIn, PlanManyIn, ReasonIn, ReportIn, RequestIn, WorkIn
+from .routes_profile import jpeg, show
+from .schemas import FeedbackIn, PictureIn, PlanIn, PlanManyIn, ReasonIn, ReportIn, RequestIn, WorkIn
 from .security import academic, staff_only, student_only
 
 router = APIRouter(prefix="/api/requests", tags=["requests"])
@@ -39,6 +40,7 @@ def submit_by(starts: str) -> str:
 def out(doc: dict) -> dict:
     # Requests sent before subjects were split have none of these.
     doc = {"trip": doc["_id"], "event_id": "", "host": "", "link": "", "short_notice": False, "submitted_on": None, "on_time": None, "times": [],
+           "time_from": None, "time_to": None, "invitation": None,
            "approve_by": (date.fromisoformat(doc["date_from"]) - timedelta(days=ASK_DAYS)).isoformat(), **doc}
     doc["id"] = doc.pop("_id")
     doc["status_label"] = STATUSES[doc["status"]]
@@ -119,11 +121,11 @@ def listed_event(event_id: str, user: dict) -> dict | None:
     e = db.calendar.find_one({"_id": event_id})
     if e:
         live = e["start"] and e["status"] not in ("Cancelled", "Postponed") and concerns(e, user)
-        return {"title": e["title"], "start": e["start"], "end": e["end"], "led_by": e.get("led_by") or ""} if live else None
+        return {"title": e["title"], "start": e["start"], "end": e["end"], "led_by": e.get("led_by") or "", "times": (None, None)} if live else None
     e = db.events.find_one({"_id": event_id, "status": "open"})
     if not e or (e["audience"]["members_only"] and not roles_in(all_forums(), [user]).get(e["forum_id"])):
         return None
-    return {"title": e["title"], "start": e["date_from"], "end": e["date_to"], "led_by": e["organiser"]}
+    return {"title": e["title"], "start": e["date_from"], "end": e["date_to"], "led_by": e["organiser"], "times": (e.get("time_from"), e.get("time_to"))}
 
 
 @router.post("", status_code=201)
@@ -133,7 +135,7 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
     found = {c["_id"]: c for c in db.courses.find({"_id": {"$in": list(missed)}})}
     if len(found) != len(missed):
         raise HTTPException(422, "One of the courses no longer exists.")
-    event, host, link = body.event, body.host, body.link
+    event, host, link, times = body.event, body.host, body.link, (body.time_from, body.time_to)
     if body.event_id:
         known = listed_event(body.event_id, user)
         if not known:
@@ -146,6 +148,7 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
         }):
             raise HTTPException(409, "You already sent a plan for this event and subject. See My Plans.")
         event, host, link = known["title"][:160], known["led_by"], ""
+        times = known["times"]
     at, trip = now_iso(), secrets.token_hex(8)
     docs = []
     for code, days in missed.items():
@@ -155,6 +158,7 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
             "student_id": user["_id"], "student_name": user["name"], "usn": user.get("usn") or "", "section": user.get("section", ""),
             "event": event, "event_id": body.event_id, "host": host, "link": link, "track": body.track,
             "date_from": body.date_from.isoformat(), "date_to": body.date_to.isoformat(),
+            "time_from": times[0], "time_to": times[1], "invitation": None,
             "late": body.date_from < today(), "short_notice": (body.date_from - today()).days < ASK_DAYS,
             "approve_by": max(body.date_from - timedelta(days=ASK_DAYS), today()).isoformat(),
             "courses": [{
@@ -182,6 +186,29 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
             f"Please approve and give the activities by {day_name(docs[0]['approve_by'])}.",
         ], f"/faculty?open={own[0]['_id']}")
     return [out(d) for d in docs]
+
+
+@router.put("/{request_id}/invitation")
+def save_invitation(request_id: str, body: PictureIn, user: dict = Depends(student_only)):
+    """A picture of the invitation, for an event that is not on the calendar. Every teacher of the same trip sees it."""
+    doc = db.requests.find_one({"_id": request_id, **scope(user)})
+    if not doc:
+        raise HTTPException(404, "Request not found.")
+    if doc["status"] != "requested":
+        raise HTTPException(409, "Your teacher has already answered, so the invitation cannot be changed.")
+    trip, at = doc.get("trip", request_id), now_iso()
+    key = f"trip:{trip}:invitation"
+    db.files.replace_one({"_id": key}, {"_id": key, "data": jpeg(body, 900_000), "at": at}, upsert=True)
+    db.requests.update_many({"$or": [{"trip": trip}, {"_id": request_id}], "student_id": user["_id"]}, {"$set": {"invitation": at}})
+    return {"invitation": at}
+
+
+@router.get("/{request_id}/invitation")
+def invitation(request_id: str, user: dict = Depends(academic)):
+    doc = db.requests.find_one({"_id": request_id, **scope(user)})
+    if not doc:
+        raise HTTPException(404, "Request not found.")
+    return show(f"trip:{doc.get('trip', request_id)}:invitation")
 
 
 @router.post("/{request_id}/withdraw")

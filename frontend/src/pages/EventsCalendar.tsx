@@ -131,7 +131,7 @@ function EventView({ event: e, student, today, onEdit, onClose }: { event: CalEv
         <dl className="grid gap-3 sm:grid-cols-2">{facts.map(([k, v]) => v && <div key={k}><dt className="text-xs font-semibold text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
         <NoteBox title="Staff notes">{e.remarks}</NoteBox>
         {e.start && !off(e) && <a className="btn sm justify-self-start" href={googleLink(e)} target="_blank" rel="noreferrer"><CalendarPlus size={15} /> Add to Google Calendar</a>}
-        {student && e.mine && e.start && e.end! >= today && !off(e) && <Link className="btn justify-self-start" to={`/absence?event=${encodeURIComponent(e.id)}`}>I am going. Plan my absence</Link>}
+        {student && e.mine && e.start && e.end! >= today && !off(e) && <Link className="btn justify-self-start" to={`/absence?event=${encodeURIComponent(e.id)}`}>I want to go. Open the event book</Link>}
         {e.change && (
           <div className="flex gap-2.5">
             <button className="btn sm" onClick={onEdit}>Edit</button>

@@ -96,7 +96,8 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 - The forum's coming events are tabs at the top of its room. The **+** opens the calendar, to choose a free day before adding an event.
 - **Approval** is optional. **Send for approval** shows the event to the faculty coordinator of the forum and to the academic office, and to no student. They approve it, correct it themselves, or ask for a change. The forum can also press **Post now** at any time without the approval. A form for the event can be shared while it waits.
 - On the day the forum opens the door screen, with a QR code and six digits that change every 30 seconds. Checking in stamps the student's passport and makes the certificate.
-- **Plans** (`/plans`): a student sees their own plans here, and plans a new absence at `/absence`. Staff see every plan **by faculty**, **by student** and **by forum**. Faculty see the plans for their own subjects and for the class they are class teacher of. A forum sees who misses classes for its events and whether their teachers have agreed, but no subjects and no teachers.
+- **The event book** (`/absence`): opens from any event a student can go to. Page 1 is a calendar: the student picks an event, or adds one that is not there with its day, times and a picture of the invitation. Page 2 is for the classes missed. Page 3 checks everything and sends it to the teachers. For an event a forum posted here, sending also takes the student's seat. Teachers see the times and the invitation with the request.
+- **Plans** (`/plans`): a student sees their own plans here, and plans a new absence in the event book at `/absence`. Staff see every plan **by faculty**, **by student** and **by forum**. Faculty see the plans for their own subjects and for the class they are class teacher of. A forum sees who misses classes for its events and whether their teachers have agreed, but no subjects and no teachers.
 
 ## Forms
 
@@ -213,7 +214,7 @@ In **My Library** every subject is a book. Click one and it opens on the screen:
 | `frontend/src/lib/books.tsx` | Which books appear, their covers and wording |
 | `frontend/src/lib/shelf.ts` | Places the books in rows and opens them |
 | `frontend/src/pages/Room.tsx`, `room.css` | The page and its look |
-| `frontend/src/pages/Plan.tsx`, `Plans.tsx`, `Library.tsx` | Plan my absence, My Plans, My Library |
+| `frontend/src/pages/Absence.tsx`, `Plans.tsx`, `Library.tsx` | Plan my absence, My Plans, My Library |
 | `frontend/src/components/OpenBook.tsx`, `book.css` | The book that opens: cover, pages, keys and swipes |
 
 The four small pictures on the home page cards were made on this computer with [ComfyUI](https://github.com/comfyanonymous/ComfyUI), installed in `~/ComfyUI`. To make them again, run `~/ComfyUI/.venv/Scripts/python art/make.py`, then `npm run build` in `frontend`. To use your own, replace the files in `frontend/public/art`.

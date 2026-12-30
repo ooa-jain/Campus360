@@ -23,6 +23,7 @@ export type Work = { id: string; date: string; hours: number; note: string; link
 export type Status = 'requested' | 'planned' | 'submitted' | 'approved' | 'declined' | 'withdrawn'
 export type Req = {
   id: string; student_id: string; student_name: string; usn: string; section: string; event: string; track: string
+  time_from: string | null; time_to: string | null; invitation: string | null   // a picture of the invitation, for an event the student added
   trip: string; event_id: string; host: string; link: string; short_notice: boolean; approve_by: string; submit_by: string
   activities: string[]; submitted_on: string | null; on_time: boolean | null
   date_from: string; date_to: string; late: boolean; courses: Missed[]; hours_required: number; hours_logged: number

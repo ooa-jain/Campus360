@@ -1,0 +1,90 @@
+/* The event book: an open notebook on a warm desk. Pages turn between the three steps. */
+.cb-desk { position: relative; isolation: isolate; margin-top: 18px; padding: 30px clamp(14px, 3.4vw, 46px) 30px; border-radius: 26px; background: radial-gradient(90% 80% at 50% 45%, #b4532b, #8d3b1d 70%, #6e2b13); color: #fff; scroll-margin-top: 90px; }
+.cb-name { font: 900 clamp(34px, 5vw, 58px)/1 var(--font-display); font-stretch: 90%; letter-spacing: -.02em; color: #fbf1e3; }
+.cb-hand { font-family: Caveat, "Segoe Print", "Bradley Hand", cursive; font-weight: 700; line-height: 1.05; }
+.cb-book { position: relative; margin-top: 56px; perspective: 2400px; }
+
+.cb-spread { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 580px; padding: 12px; border-radius: 16px; background: linear-gradient(100deg, #4b3123, #2c1d14 55%, #3e2a1d); box-shadow: 0 24px 46px #35110466, inset 0 0 0 2px #1d130d; color: #2c2118; }
+.cb-page { position: relative; min-width: 0; padding: 34px clamp(18px, 3vw, 38px) 78px; background-color: #f5e9d3; background-image: radial-gradient(120% 90% at 50% 40%, #fdf5e500 55%, #c9a36b4d); }
+.cb-page.l { border-radius: 8px 0 0 8px; box-shadow: inset -34px 0 30px -26px #3c1f0a73, -2px 1px 0 #e0cfb0, -4px 2px 0 #cdb891; }
+.cb-page.r { border-radius: 0 8px 8px 0; box-shadow: inset 34px 0 30px -26px #3c1f0a73, 2px 1px 0 #e0cfb0, 4px 2px 0 #cdb891; }
+.cb-ink { display: grid; gap: 16px; align-content: start; opacity: 0; transition: opacity .2s; }
+.cb-ink.in { opacity: 1; }
+.cb-ink > * { min-width: 0; }
+.cb-title { font: 700 clamp(30px, 3.4vw, 40px)/1.05 Caveat, "Segoe Print", "Bradley Hand", cursive !important; letter-spacing: 0 !important; color: #3a2618 !important; }
+.cb-page .input { background: #fffaf0; }
+.cb-page .opt { background: #fffaf0b3; }
+.cb-page .opt:has(:checked) { background: var(--color-tint-green); }
+
+/* A slip of paper held by a clip */
+.cb-clip { position: relative; justify-self: start; margin: -6px 0 2px -6px; padding: 14px 22px 12px 50px; rotate: -2deg; background: #fffdf6; font-size: 23px; color: #23427a; box-shadow: 0 5px 12px #3a1a0633; }
+.cb-clip::before { content: ''; position: absolute; top: -13px; left: 20px; width: 13px; height: 34px; border: 3px solid #8f8f94; border-radius: 9px; rotate: 6deg; }
+
+.cb-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+.cb-month > span { font-size: 12px; font-weight: 700; color: #7a5f46; }
+.cb-month button { position: relative; height: 46px; border-radius: 12px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cb-month button:not(:disabled):hover { background: #c9a36b40; }
+.cb-month button:disabled { color: #96805f; font-weight: 400; }
+.cb-month button[aria-current] { background: #f5bd1f99; }
+.cb-month button i { position: absolute; inset: auto 0 1px; font: 700 15px/1 var(--font-sans); letter-spacing: -1px; color: #a1351b; }
+.cb-month button.plan::after, .cb-planned::before { content: ''; border-bottom: 3px solid #2f6b45; }
+.cb-month button.plan::after { position: absolute; left: 22%; right: 22%; top: 6px; }
+.cb-planned::before { display: inline-block; width: 18px; margin-right: 6px; translate: 0 -4px; }
+/* Circled by hand, in red ink */
+.cb-month button.on::before { content: ''; position: absolute; inset: 1px 10%; border: 3px solid #b02a20; border-radius: 52% 48% 55% 45% / 55% 50% 50% 45%; rotate: -8deg; pointer-events: none; }
+.cb-round { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.cb-round:hover:not(:disabled) { background: #c9a36b40; }
+.cb-round:disabled { opacity: .3; }
+
+.cb-list { max-height: 330px; overflow-y: auto; scrollbar-width: thin; }
+.cb-list button { display: grid; width: 100%; padding: 11px 4px; border-bottom: 1.5px dashed #b89a70; text-align: left; font-size: 15px; }
+.cb-list button:hover { background: #c9a36b33; }
+.cb-list button span { font-size: 13px; }
+
+.cb-card { position: relative; padding: 24px 20px 18px; border-radius: 4px; background: #fffdf6; box-shadow: 0 8px 18px #3a1a0633; }
+/* A strip of tape */
+.cb-card::before { content: ''; position: absolute; top: -11px; left: 50%; width: 92px; height: 24px; translate: -50%; rotate: -2deg; background: #f3dd9ecc; box-shadow: 0 1px 3px #3a1a0626; }
+.cb-photo { width: auto; padding: 5px 5px 14px; background: #fff; rotate: 2deg; box-shadow: 0 5px 12px #3a1a0640; }
+
+/* The way to the event, joined with red string */
+.cb-path { position: relative; display: grid; gap: 16px; font-size: 14px; }
+.cb-path::before { content: ''; position: absolute; left: 6px; top: 10px; bottom: 26px; border-left: 2.5px solid #b02a20; }
+.cb-path li { position: relative; padding-left: 30px; }
+.cb-path li::before { content: ''; position: absolute; left: 0; top: 4px; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f07a68, #a82217 65%); box-shadow: 0 2px 3px #3a1a0666; }
+.cb-path b { display: block; }
+
+.cb-stamp { justify-self: start; padding: 4px 20px; border: 5px double #2f6b45; border-radius: 10px; rotate: -8deg; font: 900 40px/1.15 var(--font-display); text-transform: uppercase; color: #2f6b45; }
+
+.cb-tabs { position: absolute; z-index: 1; top: -40px; left: 28px; display: flex; gap: 6px; }
+.cb-tabs button { display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px 2px; border-radius: 12px 12px 0 0; background: #e2c99c; color: #3a2618; font-size: 14px; font-weight: 700; }
+.cb-tabs button[aria-current] { background: #f5bd1f; }
+.cb-tabs button:disabled:not([aria-current]) { background: #c9a987; }
+
+.cb-ribbon { position: absolute; z-index: 3; left: 50%; bottom: -10px; translate: -50%; rotate: -1.5deg; max-width: 78%; padding: 9px 34px 10px; background: linear-gradient(#f6dc8e, #dfb450); color: #3a2618; font-size: 27px; clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); pointer-events: none; }
+.cb-ribbon span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The page that turns. It is blank: the writing on both pages changes while it passes. */
+.cb-leaf { position: absolute; z-index: 2; left: 50%; right: 12px; top: 12px; bottom: 12px; transform-origin: left; transform-style: preserve-3d; animation: cb-turn .8s cubic-bezier(.5, .05, .35, 1) both; }
+.cb-leaf.back { animation-direction: reverse; }
+.cb-leaf i { position: absolute; inset: 0; backface-visibility: hidden; background: linear-gradient(90deg, #3c1f0a4d, #0000 16%), #f1e3c9; border-radius: 0 8px 8px 0; }
+.cb-leaf i + i { transform: rotateY(180deg); }
+@keyframes cb-turn { from { transform: rotateY(0); } to { transform: rotateY(-180deg); } }
+
+.cb-ghost { border: 1.5px solid #fff9; background: #0000; color: #fff; }
+.cb-ghost:disabled { visibility: hidden; }
+
+@media (max-width: 899px) {
+  .cb-desk { margin-inline: -8px; padding: 24px 12px; }
+  .cb-spread { grid-template-columns: 1fr; padding: 8px; min-height: 0; }
+  .cb-page.l { padding-bottom: 26px; border-radius: 8px 8px 0 0; box-shadow: none; }
+  .cb-page.r { border-radius: 0 0 8px 8px; box-shadow: none; border-top: 2px dashed #b89a70; }
+  .cb-tabs { left: 10px; right: 10px; gap: 4px; }
+  .cb-tabs button { flex: 1; justify-content: center; padding-inline: 4px; font-size: 13px; }
+  .cb-leaf { left: 8px; right: 8px; }
+  .cb-list { max-height: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cb-stamp { animation: cb-stamp .35s cubic-bezier(.3, 1.4, .5, 1); }
+  .cb-ribbon { transition: opacity .3s; }
+}
+@keyframes cb-stamp { from { scale: 1.9; opacity: 0; } }
