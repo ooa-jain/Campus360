@@ -24,7 +24,7 @@ export function Walkthrough({ list = true }: { list?: boolean }) {
   }
   return (
     <div className={list ? 'grid items-start gap-5 lg:grid-cols-[1fr_300px]' : ''}>
-      <video ref={player} className="aspect-video w-full rounded-[22px] bg-navy" controls playsInline preload="metadata" poster={file('/media/how-it-works.jpg')} onTimeUpdate={e => setNow(e.currentTarget.currentTime)}>
+      <video ref={player} className="aspect-video w-full rounded-[22px] bg-navy" controls muted playsInline preload="metadata" poster={file('/media/how-it-works.jpg')} onTimeUpdate={e => setNow(e.currentTarget.currentTime)}>
         <source src={file('/media/how-it-works-1080p.mp4')} type="video/mp4" />
       </video>
       {list && (
@@ -52,7 +52,7 @@ export function GuideWelcome({ me }: { me: User }) {
   const close = () => { setOpen(false); act.mutate({ path: '/profile/guide-seen', method: 'PUT' }) }
   return (
     <Modal wide title="How the portal works" onClose={close}>
-      <p className="mb-4 text-sm">A short video, about {Math.round(video.seconds / 60)} minutes. You can watch it again any time under How it works.</p>
+      <p className="mb-4 text-sm">A short video, about {Math.round(video.seconds / 60)} minutes. It has subtitles and no sound. You can watch it again any time under How it works.</p>
       <Walkthrough list={false} />
       <button className="btn mt-5" onClick={close}>Start using the portal</button>
     </Modal>

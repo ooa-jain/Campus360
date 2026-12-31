@@ -87,7 +87,7 @@ export default function Login() {
         </div>
       </div>
       <div className="lg:pt-10">
-        <p className="big mb-9 hidden text-[clamp(40px,5.2vw,64px)] text-head lg:block"><Roll text="Play the match." /><br /><Roll text="Keep the marks." from={0.22} /></p>
+        <p className="big mb-9 hidden text-[clamp(27px,2.9vw,38px)] text-head lg:block"><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></p>
         {sample.length > 0 && <div className="rounded-[22px] bg-sun p-7">
           <h3>Try it with one click</h3>
           <p className="mt-1 text-sm">No password. These open with sample people and events, never real records.</p>

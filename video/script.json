@@ -21,5 +21,5 @@
   {"id": "letter", "label": "Teacher · Every month", "text": "The letter is ready at once, to print or save as a PDF. Anyone can check its code.", "speak": "The letter is ready at once, to print or save as a P, D, F. Anyone can check its code."},
   {"id": "insights", "label": "Teachers and office", "text": "Insights shows where requests stand, and which outcomes students are building."},
   {"id": "admin", "label": "Academic office", "text": "And the academic office adds the people, the courses, and the calendar of events."},
-  {"id": "end", "label": "Campus 360", "text": "That is Campus 360. Play the match. Keep the marks.", "speak": "That is Campus three sixty. Play the match. Keep the marks."}
+  {"id": "end", "label": "Campus 360", "text": "That is Campus 360. Perform the best. Raise the bar.", "speak": "That is Campus three sixty. Perform the best. Raise the bar."}
 ]

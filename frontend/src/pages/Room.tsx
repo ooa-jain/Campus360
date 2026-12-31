@@ -91,7 +91,7 @@ function Shelves({ me, books, waiting, chosen }: { me: User; books: Book[]; wait
   useEffect(() => { if (focus >= 0) shut.current?.focus({ preventScroll: true }) }, [focus])
 
   const small = books[mini % books.length]
-  const words = me.role === 'student' ? ['Play the Match.', 'Keep', 'the Marks.'] : me.role === 'forum' ? ['Build the Team.', 'Run', 'the Show.'] : ['Every Student,', 'One', 'Open Book.']
+  const words = me.role === 'student' ? ['Perform the Best.', 'Raise', 'the Bar.'] : me.role === 'forum' ? ['Build the Team.', 'Run', 'the Show.'] : ['Every Student,', 'One', 'Open Book.']
 
   return (
     <main className={`room ${b ? 'focus' : ''}`}>

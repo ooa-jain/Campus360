@@ -51,7 +51,7 @@ export default function Home() {
   return (
     <>
       <header className="wrap pb-16 lg:pb-24">
-        <h1 className="big pt-8 text-[clamp(40px,8.4vw,108px)]"><Roll text="Play the match." /><br /><Roll text="Keep the marks." from={0.22} /></h1>
+        <h1 className="big pt-8 text-[clamp(20px,6.6vw,84px)]"><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></h1>
         <p className="mt-5 mb-6 max-w-[500px] text-muted">
           Enablement of Academic Advancement and Assurance of Learning (EAA &amp; AoL). Represent JAIN in fests, sports, field work or Earn While You Learn, with every class you miss covered before you go.
         </p>

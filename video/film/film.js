@@ -1,4 +1,4 @@
-// "Keep the marks": every frame is a pure function of time, so draw(t) can be called in any order.
+// "Raise the bar": every frame is a pure function of time, so draw(t) can be called in any order.
 // World units: y is up-negative, the ground is y = 0. Classroom on the left, court on the right.
 const W = 1920, H = 1080, TAU = Math.PI * 2
 const C = { paper: '#f4f2ec', ink: '#121212', navy: '#121c3b', blue: '#1e4e8a', green: '#2f6b45', sun: '#f5bd1f', coral: '#f58f76', sky: '#9fd0ef', orange: '#e8772e' }
@@ -543,11 +543,11 @@ function title(t) {
     if (t < t0) return
     const z = lerp(1.35, 1, seg(t, t0, t0 + 0.12, 'in')), j = Math.exp(-(t - t0) * 12) * Math.sin((t - t0) * 70) * 9
     c.save(); c.translate(W / 2, py + (t > t0 + 0.12 ? j : 0)); c.scale(z, z); c.globalAlpha = seg(t, t0, t0 + 0.06)
-    c.fillStyle = C.ink; c.font = '900 146px Archivo'; c.fontStretch = 'expanded'; c.textAlign = 'center'; c.letterSpacing = '-2px'
+    c.fillStyle = C.ink; c.font = '900 122px Archivo'; c.fontStretch = 'expanded'; c.textAlign = 'center'; c.letterSpacing = '-2px'
     c.fillText(s, 0, 0); const w = c.measureText(s).width; c.restore(); return w
   }
-  word('PLAY THE MATCH.', 490, 25.5)
-  const w = word('KEEP THE MARKS', 640, 26)
+  word('PERFORM THE BEST.', 490, 25.5)
+  const w = word('RAISE THE BAR', 640, 26)
   if (t > 26.2 && w) {
     // The full stop is the ball
     const ex = W / 2 + w / 2 + 28, p = t < 26.5 ? arc([ex + 420, 100], [ex + 120, 617], (t - 26.2) / 0.3, 0) : t < 27 ? arc([ex + 120, 617], [ex, 617], (t - 26.5) / 0.5, 170) : [ex, 617 - 34 * Math.abs(Math.sin((t - 27) * TAU)) * Math.exp(-(t - 27) * 3.4)]
@@ -631,10 +631,20 @@ function setup(scale) {
   for (let i = 0; i < 65536; i++) { const v = 236 + rnd(i * 0.731) * 19; d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 255 }
   x.putImageData(d, 0, 0); grain = octx.createPattern(g, 'repeat')
 }
+// The film has no sound, so its words are in the picture
+const CAPTIONS = [[5.15, 7.98, 'One match. Three missed classes.'], [10.1, 11.6, 'Finance!'], [11.6, 12.95, 'Marketing!'], [12.95, 15.35, 'Organisational behaviour!'], [22.5, 24.6, 'All done, two days early.']]
+function caption(t) {
+  const now = CAPTIONS.find(([a, b]) => t >= a && t < b)
+  if (!now) return
+  octx.save(); octx.scale(SCALE, SCALE); octx.font = '600 44px Figtree'; octx.textAlign = 'center'; octx.textBaseline = 'middle'
+  const w = octx.measureText(now[2]).width + 60
+  octx.fillStyle = 'rgba(18,28,59,.9)'; octx.beginPath(); octx.roundRect(W / 2 - w / 2, 949, w, 82, 16); octx.fill()
+  octx.fillStyle = '#fff'; octx.fillText(now[2], W / 2, 990); octx.restore()
+}
 function frame(t, fps, samples) {
   // Motion blur: average several instants across half the frame's duration
   octx.globalCompositeOperation = 'source-over'
   for (let i = 0; i < samples; i++) { scene(t + i / samples / fps * 0.5); octx.globalAlpha = 1 / (i + 1); octx.drawImage(sub, 0, 0) }
-  octx.globalAlpha = 1; octx.globalCompositeOperation = 'multiply'; octx.fillStyle = grain; octx.fillRect(0, 0, out.width, out.height)
+  octx.globalAlpha = 1; caption(t); octx.globalCompositeOperation = 'multiply'; octx.fillStyle = grain; octx.fillRect(0, 0, out.width, out.height)
   return out.toDataURL('image/jpeg', 0.95)
 }

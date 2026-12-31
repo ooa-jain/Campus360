@@ -163,10 +163,10 @@ It records made-up people kept in memory, never your own data. It needs ffmpeg, 
 
 Three older guides (overview, student, faculty) are not on the site. `npm run guides` makes them from the words in `guides.json` and puts them in `video/guides`, which git leaves out. Their voice comes from `speak.py`, which sends those words to Microsoft's online voice service.
 
-Two short films are drawn, scored and voiced entirely by code. Both voices are made on this computer; nothing is sent online.
+Every video on the site is silent, with its subtitles in the picture, so a downloaded copy has them too. Two short films are drawn entirely by code:
 
-- **Away Game** (`video/away-game`, 1:01): a narrated pop-up book. Uses the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library in `~/lemo-opuscar`. Change the words in `lines.json` and the timing in `story.js`, then run `sh video/away-game/make.sh` in Git Bash and copy `out/away-game.mp4` to `frontend/public/media`.
-- **Keep the marks** (`video/film`, 0:29): `node film/make.mjs` draws it and `voice.py` adds the commentator from `lines.json`. `voice.py` reads the music-only copy, `keep-the-marks-music.mp4`, so save a new render under that name first.
+- **Away Game** (`video/away-game`, 1:01): a pop-up book. Uses the [Lemo-Opuscar](https://github.com/lemomo-ai/lemo-opuscar) library in `~/lemo-opuscar`. Change the words and the timing in `story.js`, then run `sh video/away-game/make.sh` in Git Bash and copy `out/away-game.mp4` to `frontend/public/media`.
+- **Raise the bar** (`video/film`, 0:29): `node film/make.mjs` draws it. The subtitles are the list `CAPTIONS` in `film.js`. The other files there (`voice.py`, `score.mjs`, `voices`, `keep-the-marks-music.mp4`) belong to the earlier version with sound, and the site does not use them.
 
 Run `npm run build` in `frontend` after changing anything in `public/media`.
 

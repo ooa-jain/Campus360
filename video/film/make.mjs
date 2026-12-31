@@ -1,4 +1,4 @@
-// Re-makes "Keep the marks":  cd video; npm install; node film/make.mjs
+// Re-makes "Raise the bar", a silent film with its subtitles in the picture:  cd video; npm install; node film/make.mjs
 //   node film/make.mjs --draft            quick half-size version in video/film/tmp
 //   node film/make.mjs --at 1,9.5,21      stills of single moments
 import { execFileSync, spawn } from 'node:child_process'
@@ -18,7 +18,7 @@ fs.mkdirSync(tmp, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
 const page = await browser.newPage()
 page.on('pageerror', e => console.log('PAGE ERROR', e.message))
-await page.setContent('<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Figtree:wght@400;600&display=block" rel="stylesheet"><p style="font:900 40px Archivo;font-stretch:125%">KEEP THE MARKS 7</p><p style="font:600 20px Figtree">EAA</p>', { waitUntil: 'networkidle' })
+await page.setContent('<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Figtree:wght@400;600&display=block" rel="stylesheet"><p style="font:900 40px Archivo;font-stretch:125%">RAISE THE BAR 7</p><p style="font:600 20px Figtree">EAA</p>', { waitUntil: 'networkidle' })
 await page.evaluate(() => document.fonts.ready)
 await page.addScriptTag({ path: path.join(here, 'film.js') })
 await page.evaluate(s => setup(s), scale)
@@ -31,13 +31,10 @@ if (at) {
   const cols = Math.min(4, times.length)
   execFileSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', path.join(tmp, 'at-%02d.jpg'), '-frames:v', '1', '-vf', `scale=${times.length > 4 ? 560 : 900}:-1,tile=${cols}x${Math.ceil(times.length / cols)}:padding=4`, path.join(tmp, 'sheet.png')])
 } else {
-  const { score } = await import('./score.mjs')
-  const wav = path.join(tmp, 'score.wav')
-  fs.writeFileSync(wav, score(LENGTH))
-  const target = draft ? path.join(tmp, 'draft.mp4') : path.join(root, 'frontend', 'public', 'media', 'keep-the-marks.mp4')
-  const enc = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-i', wav,
+  const target = draft ? path.join(tmp, 'draft.mp4') : path.join(root, 'frontend', 'public', 'media', 'raise-the-bar.mp4')
+  const enc = spawn(ffmpeg, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(fps), '-i', '-', '-an',
     '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '25', '-tune', 'animation', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709',
-    '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', '-t', String(LENGTH), target], { stdio: ['pipe', 'inherit', 'inherit'] })
+    '-movflags', '+faststart', '-t', String(LENGTH), target], { stdio: ['pipe', 'inherit', 'inherit'] })
   const started = Date.now()
   for (let i = 0; i < LENGTH * fps; i++) if (!enc.stdin.write(await shot(i / fps))) await new Promise(r => enc.stdin.once('drain', r))
   enc.stdin.end()

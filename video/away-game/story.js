@@ -10,7 +10,7 @@ export const VO = [
   ['l6', 35.9, 'And the studying?|All done, and handed in, two days before the match.', 1.3],
   ['l7', 43.3, 'And every Friday, the teacher ticks four checks.'],
   ['l8', 48.5, 'A whole month of ticks,|and there is a letter to show for it.', 1.4],
-  ['l9', 57.0, 'Play the match. Keep the marks.'],
+  ['l9', 57.0, 'Perform the best. Raise the bar.'],
 ];
 // subtitles: long lines are split where the voice pauses; each stays up until shortly after it is spoken
 export const subs = D => { const out = []; VO.forEach(([id, t, s, cut], i) => { const end = t + D[id], nxt = VO[i + 1] ? VO[i + 1][1] : DUR, [a, b] = s.split('|');

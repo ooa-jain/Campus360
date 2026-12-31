@@ -7,13 +7,13 @@ import video from '../lib/video.json'
 const mb = (bytes: number) => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`
 
 const films = [
-  { id: 'away-game', title: 'Away Game', kicker: 'Short film · 1:01 · with narration', text: 'A pop-up storybook about Number Seven, who has a match and three classes on the same Friday, and asks a whole week before.', label: 'Away Game, a one-minute narrated film with subtitles', captions: false },
-  { id: 'keep-the-marks', title: 'Keep the marks', kicker: 'Short film · 0:29 · with commentary', text: 'A student leaves for a match, the three classes they miss come flying after them, and the work is done two days early.', label: 'Keep the marks, a 29-second animated film with a commentator', captions: true },
+  { id: 'away-game', title: 'Away Game', kicker: 'Short film · 1:01 · silent, with subtitles', text: 'A pop-up storybook about Number Seven, who has a match and three classes on the same Friday, and asks a whole week before.', label: 'Away Game, a one-minute silent film with subtitles' },
+  { id: 'raise-the-bar', title: 'Raise the bar', kicker: 'Short film · 0:29 · silent, with subtitles', text: 'A student leaves for a match, the three classes they miss come flying after them, and the work is done two days early.', label: 'Raise the bar, a 29-second silent animated film with subtitles' },
 ]
 
 const downloads = [
-  { file: 'away-game.mp4', title: 'Away Game', sub: 'MP4, 1080p, 13 MB, 1 minute. Best for orientation and class groups.', icon: Download },
-  { file: 'keep-the-marks.mp4', title: 'Keep the marks', sub: 'MP4, 1080p, 12 MB, 29 seconds. Best for events and social media.', icon: Download },
+  { file: 'away-game.mp4', title: 'Away Game', sub: 'MP4, 1080p, 12 MB, 1 minute. Best for orientation and class groups.', icon: Download },
+  { file: 'raise-the-bar.mp4', title: 'Raise the bar', sub: 'MP4, 1080p, 10 MB, 29 seconds. Best for events and social media.', icon: Download },
   { file: 'how-it-works-1080p.mp4', title: 'Walkthrough, Full HD', sub: `MP4, 1080p, ${mb(video.full)}. Best for a projector.`, icon: Download },
   { file: 'how-it-works-720p.mp4', title: 'Walkthrough, small', sub: `MP4, 720p, ${mb(video.small)}. Best for phones and messages.`, icon: Download },
   { file: 'how-it-works-transcript.txt', title: 'Walkthrough transcript', sub: 'Text file with the time of each step.', icon: FileText },
@@ -22,16 +22,15 @@ const downloads = [
 export default function HowItWorks() {
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker={`Video · ${clock(video.seconds)}`} title="How it works" sub="Follow one student from the event to the final letter. The people and events in the video are examples." />
+      <Head kicker={`Video · ${clock(video.seconds)}`} title="How it works" sub="Follow one student from the event to the final letter. The people and events in the video are examples. All the videos are silent, with subtitles." />
       <div className="mt-6"><Walkthrough /></div>
 
       <h3 className="mt-10 text-2xl">Two short films</h3>
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
         {films.map(f => (
           <article key={f.id} className="rounded-[22px] bg-navy p-5 text-white md:p-6">
-            <video className="aspect-video w-full rounded-2xl" controls playsInline preload="metadata" poster={file(`/media/${f.id}.jpg`)} aria-label={f.label}>
+            <video className="aspect-video w-full rounded-2xl" controls muted playsInline preload="metadata" poster={file(`/media/${f.id}.jpg`)} aria-label={f.label}>
               <source src={file(`/media/${f.id}.mp4`)} type="video/mp4" />
-              {f.captions && <track kind="captions" src={file(`/media/${f.id}.vtt`)} srcLang="en" label="English" />}
             </video>
             <div className="kicker mt-5 text-sun!">{f.kicker}</div>
             <h3 className="text-2xl text-white">{f.title}</h3>

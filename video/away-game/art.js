@@ -167,7 +167,7 @@ export const letter = () => cut(.15, .108, (x, W, H) => {
 });
 export const signCard = () => cut(.34, .098, (x, W, H) => {
   rr(x, 0, 0, W, H, 30); sh(x, NAVY, 10); x.lineWidth = 6; x.strokeStyle = GOLD; rr(x, 24, 24, W - 48, H - 48, 18); x.stroke();
-  txt(x, 'PLAY THE MATCH.', W / 2, H * .25, 122, CREAM); txt(x, 'KEEP THE MARKS.', W / 2, H * .52, 122, GOLD); txt(x, 'EAA & AoL portal  ·  Center for Management Studies', W / 2, H * .78, 56, CREAM, { f: 'Fredoka', w: 500, max: W - 120 });
+  txt(x, 'PERFORM THE BEST.', W / 2, H * .25, 122, CREAM); txt(x, 'RAISE THE BAR.', W / 2, H * .52, 122, GOLD); txt(x, 'EAA & AoL portal  ·  Center for Management Studies', W / 2, H * .78, 56, CREAM, { f: 'Fredoka', w: 500, max: W - 120 });
 });
 
 // ---------- Cards that change while you watch: draw(canvasContext, W, H, state) ----------

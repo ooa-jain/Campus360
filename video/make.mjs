@@ -332,7 +332,7 @@ try {
     await page.evaluate(() => {
       const d = document.createElement('div')
       d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#f4f2ec;display:grid;place-content:center;text-align:center;opacity:0;transition:opacity .5s'
-      d.innerHTML = '<div class="big" style="font-size:96px;color:#121c3b">Play the match.<br>Keep the marks.</div><p style="margin-top:22px;font-size:22px;color:#55534c">EAA &amp; AoL · Center for Management Studies</p>'
+      d.innerHTML = '<div class="big" style="font-size:84px;color:#121c3b">Perform the best.<br>Raise the bar.</div><p style="margin-top:22px;font-size:22px;color:#55534c">EAA &amp; AoL · Center for Management Studies</p>'
       document.documentElement.append(d)
       requestAnimationFrame(() => requestAnimationFrame(() => { d.style.opacity = 1 }))
     })
@@ -364,21 +364,18 @@ try {
     const to = i < n - 1 ? script[i + 1].at - t0 : 9999
     return `[v${i}][${i + 1}:v]overlay=0:960:enable='gte(t,${from.toFixed(3)})*lt(t,${to.toFixed(3)})'[v${i + 1}]`
   })
-  const voice = script.map((l, i) => `[${n + 1 + i}:a]aresample=48000,adelay=${Math.round((l.at - t0) * 1000)}:all=1[a${i}]`)
   const total = (endAt - t0).toFixed(3)
   const filter = [
     '[0:v]fps=30,scale=1920:960:flags=lanczos,pad=1920:1080:0:0:color=0x121c3b,setsar=1[v0]',
-    ...strips, ...voice,
-    `${script.map((_, i) => `[a${i}]`).join('')}amix=inputs=${n}:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=48000[a]`,
+    ...strips,
   ].join(';')
   const full = path.join(out, 'how-it-works-1080p.mp4')
   const encode = crf => ['-c:v', 'libx264', '-preset', 'slow', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
   ff(['-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'list.txt'),
     ...script.flatMap(l => ['-loop', '1', '-framerate', '30', '-i', path.join(tmp, l.id + '.png')]),
-    ...script.flatMap(l => ['-i', path.join(tmp, 'a', l.id + '.wav')]),
-    '-filter_complex', filter, '-map', `[v${n}]`, '-map', '[a]', '-t', total,
-    ...encode(21), '-c:a', 'aac', '-b:a', '128k', full])
-  ff(['-i', full, '-vf', 'scale=1280:-2', ...encode(26), '-c:a', 'aac', '-b:a', '96k', path.join(out, 'how-it-works-720p.mp4')])
+    '-filter_complex', filter, '-map', `[v${n}]`, '-t', total,
+    ...encode(21), '-an', full])
+  ff(['-i', full, '-vf', 'scale=1280:-2', ...encode(26), '-an', path.join(out, 'how-it-works-720p.mp4')])
   ff(['-ss', String(script.find(l => l.id === 'room').at - t0 + 3), '-i', full, '-frames:v', '1', '-vf', 'crop=1920:960:0:0,scale=1280:-2', '-q:v', '3', path.join(out, 'how-it-works.jpg')])
 
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
