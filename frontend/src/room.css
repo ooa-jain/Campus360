@@ -53,6 +53,7 @@ main.room { position: fixed; inset: 0; overflow: hidden; background: var(--paper
 .room .copy .top-tabs { max-width: min(94vw, 1040px); margin-bottom: 16px; }
 .room.focus .top-tabs { pointer-events: none; }
 .room .copy button { pointer-events: auto; }
+.room .phase { display: inline-block; margin-bottom: 8px; padding: 2px 11px; border-radius: 99px; background: #f5bd1f; color: #121c3b; font-size: 12px; font-weight: 600; }
 .room .copy h1 { display: flex; gap: .26em; font-weight: 500; font-size: clamp(34px, min(3.9vw, 7vh), 62px); letter-spacing: -.045em; line-height: 1.1; }
 .room .line { display: block; white-space: nowrap; clip-path: inset(-.12em -1em -.06em); }
 .room .line > span { display: block; animation: room-up 1s var(--out) .1s backwards; }

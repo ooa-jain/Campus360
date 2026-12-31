@@ -3,6 +3,7 @@ import { Bell, LogOut } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { api, useAct, useMe, useMeta, useNotes, useSwitchPerson, type Role } from '../lib/api'
+import { phase } from '../lib/phase'
 import { fmtDate } from '../lib/utils'
 import { Avatar } from './Avatar'
 import { useDock } from './Dock'
@@ -88,9 +89,10 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="bg-navy py-2 text-[13px] text-[#dfe5f5]">
-        <div className="wrap flex flex-wrap justify-between gap-x-4">
-          <span>Center for Management Studies · BBA · Academic Year 2026–27</span>
-          {meta?.demo && <span>Sample account with made-up data. Do not enter real details</span>}
+        <div className="wrap flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span>Center for Management Studies · BBA<span className="max-sm:hidden"> · Academic Year 2026–27</span></span>
+          <span className="rounded-full bg-sun px-2.5 text-xs leading-5 font-semibold text-[#121c3b]">{phase.name}: {phase.about.toLowerCase()}</span>
+          {meta?.demo && <span className="sm:ml-auto">Sample account with made-up data. Do not enter real details</span>}
         </div>
       </div>
       <nav className="z-20 bg-paper/95 py-3 backdrop-blur max-md:sticky max-md:top-0 xl:sticky xl:top-0" aria-label="Main">

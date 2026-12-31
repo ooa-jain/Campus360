@@ -8,6 +8,7 @@ import { Bellbox, useSignOut } from '../components/Layout'
 import { ClassSwitch, ForumEventTabs } from '../components/TopTabs'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { useCourses, useForumRequests, useMe, useMeta, useRequests, type User } from '../lib/api'
+import { phase } from '../lib/phase'
 import { useChosenClass } from '../lib/chosen'
 import { makeBooks, type Book } from '../lib/books'
 import { Cover } from '../components/Cover'
@@ -128,6 +129,7 @@ function Shelves({ me, books, waiting, chosen }: { me: User; books: Book[]; wait
       <div className="copy" ref={head} inert={!!b}>
         {me.role === 'faculty' && <ClassSwitch add />}
         {me.role === 'forum' && <ForumEventTabs />}
+        <small className="phase">{phase.name}: {phase.about.toLowerCase()}</small>
         <h1>
           <span className="line"><span>{words[0]}</span></span>
           <span className="line"><span>
