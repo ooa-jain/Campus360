@@ -316,3 +316,19 @@ def test_a_subject_can_belong_to_a_semester(as_user):
     # Courses saved before there were semesters are for everyone.
     db.courses.update_one({"_id": "BBA201"}, {"$unset": {"semester": ""}})
     assert "BBA201" in mine("student-a")
+
+
+def test_only_the_kinds_of_phase_one_can_be_asked_for(as_user):
+    s = as_user("student-b")
+    ask = {"event": "Campus workshop", "date_from": day(12), "date_to": day(13), "courses": [{"code": "BBA401"}]}
+    assert s.get("/api/meta").json()["tracks"] == ["College fests", "University sports", "Forum events"]
+    assert "Experiential learning" not in s.get("/api/meta").json()["event_kinds"].values()
+    assert s.post("/api/requests", json={**ask, "track": "Forum events"}).json()[0]["track"] == "Forum events"
+    for later in ("Experiential learning", "Earn While You Learn"):
+        assert s.post("/api/requests", json={**ask, "track": later}).status_code == 422
+
+
+def test_a_request_from_before_still_shows_and_counts(as_user):
+    db.requests.update_one({"student_id": "student-c"}, {"$set": {"track": "Experiential learning"}})
+    f = as_user("faculty-a")
+    assert any(x == {"label": "Experiential learning", "value": 1} for x in f.get("/api/analytics").json()["tracks"])

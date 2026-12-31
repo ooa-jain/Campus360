@@ -23,7 +23,8 @@ STEPS = [
 # A request should reach the teacher this many days before the event, and the work this many days before it.
 ASK_DAYS, SUBMIT_DAYS = 7, 2
 
-TRACKS = ["College fests", "University sports", "Experiential learning", "Earn While You Learn"]
+TRACKS = ["College fests", "University sports", "Forum events"]   # phase 1: what a student can ask for
+LATER_TRACKS = ["Experiential learning", "Earn While You Learn"]   # hidden until their phase. Move one to TRACKS to open it
 
 OUTCOMES = {
     "PO1": "Business decision making",
@@ -68,8 +69,8 @@ FORUM_COLORS = ["coral", "sky", "green", "sun", "blue", "navy"]
 # Each kind of event, and the track to choose when a student plans an absence for it.
 EVENT_KINDS = {
     "Fest": "College fests", "Competition": "College fests", "Cultural": "College fests", "Sports": "University sports",
-    "Workshop": "Experiential learning", "Guest talk": "Experiential learning", "Industry visit": "Experiential learning",
-    "Community service": "Experiential learning", "Meeting": "Experiential learning",
+    "Workshop": "Forum events", "Guest talk": "Forum events", "Industry visit": "Forum events",
+    "Community service": "Forum events", "Meeting": "Forum events",
 }
 
 CERTIFICATES = {"take_part": "Certificate of participation", "volunteer": "Certificate of volunteering"}

@@ -15,8 +15,7 @@ import '../casebook.css'
 const KINDS = [
   { id: 'sports', track: 'University sports', title: 'Sports', text: 'A match, trials or a tournament', pic: 'sport', tone: 'bg-tint-sky', find: /sport|match|tournament|cricket|football|basketball|volleyball|throwball|kabaddi|kho|badminton|chess|athlet|marathon|league/i },
   { id: 'fest', track: 'College fests', title: 'Fest', text: 'A cultural, management or inter-college fest', pic: 'fest', tone: 'bg-tint-coral', find: /fest|cultur|co-scholastic|competition|quiz|debate|dance|music/i },
-  { id: 'field', track: 'Experiential learning', title: 'Field study', text: '', pic: 'field', tone: 'bg-tint-green', find: /visit|field|experiential|immersion|workshop/i },
-  { id: 'work', track: 'Earn While You Learn', title: 'Earn While You Learn', text: '', pic: 'work', tone: 'bg-tint-sun', find: /incubat|earn|venture|startup/i },
+  { id: 'forum', track: 'Forum events', title: 'Forum event', text: 'A workshop, a talk or another campus event', pic: 'work', tone: 'bg-tint-sun', find: /forum events/i },
 ]
 /** An event a student can plan for: on the college calendar, or posted by a forum. */
 type Choice = CalEvent & { posted?: boolean }
@@ -49,7 +48,7 @@ export default function Absence() {
   )
 }
 
-const kindOf = (e: Choice) => KINDS.find(k => k.find.test(`${e.title} ${e.category}`))?.id ?? 'fest'
+const kindOf = (e: Choice) => KINDS.find(k => k.find.test(`${e.title} ${e.category}`))?.id ?? 'forum'
 
 /** A month drawn on the page. Dots are events, a green line is a plan the student already has, and the red ring is the choice. */
 function Month({ month, turn, today, open, plans, day, from, to, pick }: {

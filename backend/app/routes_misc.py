@@ -8,7 +8,7 @@ from . import mailer
 from .accounts import create_user, first_error, login_sheet, renew
 from .config import settings, today
 from .db import db, in_memory, is_sample, visit
-from .reference import EVENT_KINDS, FORUM_COLORS, FORUM_ROLES, OUTCOMES, PILLARS, RECOGNITIONS, SEMESTERS, STATUSES, STEPS, TRACKS, semester_of
+from .reference import EVENT_KINDS, FORUM_COLORS, FORUM_ROLES, LATER_TRACKS, OUTCOMES, PILLARS, RECOGNITIONS, SEMESTERS, STATUSES, STEPS, TRACKS, semester_of
 from .routes_calendar import remind
 from .routes_classes import find_class, in_class
 from .routes_events import remind_events
@@ -100,7 +100,7 @@ def analytics(class_id: str = "", user: dict = Depends(staff_only)):
         "students": n,
         "needs_action": status.get("requested", 0) + status.get("submitted", 0),
         "status": [{"label": v, "value": status.get(k, 0)} for k, v in STATUSES.items()],
-        "tracks": [{"label": t, "value": track.get(t, 0)} for t in TRACKS],
+        "tracks": [{"label": t, "value": track.get(t, 0)} for t in TRACKS + [x for x in LATER_TRACKS if track.get(x)]],   # an older request still counts
         "hours": [{"label": m, "value": round(h, 1)} for m, h in sorted(month_hours.items())][-12:],
         "outcomes": [{"label": f"{k} {v}", "value": po.get(k, 0)} for k, v in OUTCOMES.items()],
         # None marks a week with no records at all, so it is drawn as a gap and not as 0%.

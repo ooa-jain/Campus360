@@ -116,7 +116,7 @@ class RequestIn(Body):
     @classmethod
     def known_track(cls, v: str) -> str:
         if v not in TRACKS:
-            raise ValueError("Unknown track")
+            raise ValueError("This kind of event is not open yet. Choose sports, a fest or a forum event")
         return v
 
     @model_validator(mode="after")

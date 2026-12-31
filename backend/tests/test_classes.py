@@ -275,7 +275,7 @@ def test_plans_by_forum(as_user):
     seen = as_user("admin-a").get("/api/plans").json()
     forum = {f["id"]: f["name"] for f in seen["forums"]}
     by = {(p["student_name"][-1], p["event"]): [forum[i] for i in p["forum_ids"]] for p in seen["plans"]}
-    assert by["G", "Mock Stock Exchange"] == ["Finance Forum"] and by["D", "Cultural fest prelims"] == ["Sample Cultural Team"] and by["F", "Community audit immersion"] == []
+    assert by["G", "Mock Stock Exchange"] == ["Finance Forum"] and by["D", "Cultural fest prelims"] == ["Sample Cultural Team"] and by["F", "Community audit drive"] == []
     assert "Mock Stock Exchange" in [e["title"] for f in seen["forums"] if f["id"] == "forum-a" for e in f["events"]]
 
     # The forum learns who is free, and nothing about subjects, teachers or register numbers.

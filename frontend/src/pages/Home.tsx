@@ -11,8 +11,7 @@ import { file } from '../lib/file'
 const tracks = [
   ['College fests', 'Organising, performing and competing.', 'var(--color-tint-coral)', 'fest'],
   ['University sports', 'Inter-university and zonal championships.', 'var(--color-tint-sky)', 'sport'],
-  ['Experiential learning', 'Institutional field studies and immersions.', 'var(--color-tint-green)', 'field'],
-  ['Earn While You Learn', 'Incubation and paid learning roles.', 'var(--color-tint-sun)', 'work'],
+  ['Forum events', 'Events run by the campus forums.', 'var(--color-tint-sun)', 'work'],
 ]
 // Whose step it is sets the panel colour.
 const tone: Record<string, string> = { Student: '#121c3b', Faculty: '#1e4e8a', Joint: '#1f4d31' }
@@ -53,7 +52,7 @@ export default function Home() {
       <header className="wrap pb-16 lg:pb-24">
         <h1 className="big pt-8 text-[clamp(20px,6.6vw,84px)]"><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></h1>
         <p className="mt-5 mb-6 max-w-[500px] text-muted">
-          Enablement of Academic Advancement and Assurance of Learning (EAA &amp; AoL). Represent JAIN in fests, sports, field work or Earn While You Learn, with every class you miss covered before you go.
+          Enablement of Academic Advancement and Assurance of Learning (EAA &amp; AoL). Represent JAIN in fests, sports and forum events, with every class you miss covered before you go.
         </p>
         <div className="relative z-10 flex flex-wrap gap-3">
           <Link className="btn" to="/room">Open student portal <ArrowRight size={17} /></Link>
@@ -64,8 +63,8 @@ export default function Home() {
       </header>
 
       <section className="sec bg-surface"><div className="wrap">
-        <Head kicker="Who it covers" title="Four ways to be away, one way to stay on track" />
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Head kicker="Who it covers" title="Three ways to be away, one way to stay on track" />
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
           {tracks.map(([t, d, bg, pic], i) => (
             <Reveal key={t} delay={i * 0.07} className="h-full">
               <div className="track" style={{ background: bg }}><div className="mb-5 flex items-start justify-between"><b>0{i + 1}</b><img src={file(`/art/${pic}.webp`)} alt="" width="512" height="512" loading="lazy" /></div><h3>{t}</h3>{d}</div>

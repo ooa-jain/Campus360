@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Failed, Field, Head, Loading, Modal, NoteBox } from '../components/common'
 import { EventTabs } from '../components/EventTabs'
-import { GlassCalendar } from '../components/GlassCalendar'
+import { CalendarCard } from '../components/CalendarCard'
 import { UploadButton, UploadErrors } from '../components/Upload'
 import { useAct, useMe, useMeta } from '../lib/api'
 import { addDays, eventStatuses, googleLink, off, roleLine, useAllEvents, useFeed, useMyRoles, useUpload, type CalEvent } from '../lib/calendar'
@@ -210,11 +210,11 @@ export default function EventsCalendar() {
       {student && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-navy p-6 text-white">
           <div><h3 className="text-2xl text-white">Going for something?</h3><p className="text-[#c3cbe2]">Tell your teachers a week before, and miss nothing.</p></div>
-          <div className="flex flex-wrap gap-2.5"><Link className="btn sun" to="/absence?for=sports">Sports</Link><Link className="btn sun" to="/absence?for=fest">Fest</Link><Link className="btn ghost border-white! text-white!" to="/absence">Something else</Link></div>
+          <div className="flex flex-wrap gap-2.5"><Link className="btn sun" to="/absence?for=sports">Sports</Link><Link className="btn sun" to="/absence?for=fest">Fest</Link><Link className="btn sun" to="/absence?for=forum">Forum event</Link></div>
         </div>
       )}
       <div className="mt-6 grid items-start gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
-        <GlassCalendar events={all} today={meta.today} onOpen={setOpen} onSubscribe={() => setSubscribe(true)}
+        <CalendarCard events={all} today={meta.today} onOpen={setOpen} onSubscribe={() => setSubscribe(true)}
           onAdd={student ? undefined : day => (me?.role === 'forum' ? navigate(`/events/new?day=${day}`) : setForm({ day }))} />
         <Now events={all} today={meta.today} onOpen={setOpen} />
       </div>

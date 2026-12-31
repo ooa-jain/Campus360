@@ -130,7 +130,7 @@ export default function Faculty() {
         <Stats items={[['To approve', count('requested')], ['To check', count('submitted')], ['Students working', count('planned')], ['Completed', count('approved')]]} />
         <div className="mt-6 flex flex-wrap gap-3">
           <label className="relative min-w-60 flex-1"><span className="sr-only">Search requests</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-surface! pl-10!" placeholder="Search name, register number, event or course code" value={q} onChange={e => setQ(e.target.value)} /></label>
-          <select aria-label="Filter by track" className="input w-auto! bg-surface!" value={track} onChange={e => setTrack(e.target.value)}><option value="">All tracks</option>{meta.data.tracks.map(t => <option key={t}>{t}</option>)}</select>
+          <select aria-label="Filter by track" className="input w-auto! bg-surface!" value={track} onChange={e => setTrack(e.target.value)}><option value="">All tracks</option>{[...new Set([...meta.data.tracks, ...all.map(r => r.track)])].map(t => <option key={t}>{t}</option>)}</select>
         </div>
         <div className="mt-5 grid items-start gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {COLUMNS.map(s => {

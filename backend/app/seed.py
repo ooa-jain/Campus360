@@ -35,10 +35,10 @@ REQUESTS = [
         ("BBA403", "planned", ["Read chapter 5 on conflict", "Write a team dynamics reflection"], [1.5], ""),
     ], [], ""),
     ("a", "Cultural fest prelims", "College fests", 12, 13, "S7", [("BBA402", "requested", [], [], "")], [], ""),
-    ("b", "Rural enterprise field study", "Experiential learning", 7, 10, "", [("BBA404", "requested", [], [], "")], [], ""),
-    ("c", "Startup incubation fellowship", "Earn While You Learn", 5, 8, "", [
+    ("b", "Rural marketing workshop", "Forum events", 7, 10, "", [("BBA404", "requested", [], [], "")], [], ""),
+    ("c", "Startup pitch workshop", "Forum events", 5, 8, "", [
         ("BBA404", "planned", ["Regression forecast on one dataset", "Write a short summary"], [4], "")], [], ""),
-    ("c", "Campus venture showcase", "Earn While You Learn", -35, -33, "", [
+    ("c", "Campus venture showcase", "Forum events", -35, -33, "", [
         ("BBA402", "approved", ["Prepare a positioning statement for two ventures"], [3], "Clear thinking. Keep the customer evidence in the next one."),
     ], ["PO1", "PO5"], "Compared two venture pitches and rebuilt one positioning statement."),
     ("d", "National case competition", "College fests", -28, -26, "", [
@@ -48,7 +48,7 @@ REQUESTS = [
     ("d", "Cultural fest prelims", "College fests", 12, 13, "S7", [("BBA401", "requested", [], [], "")], [], ""),
     ("e", "University football trials", "University sports", 1, 2, "", [
         ("BBA403", "planned", ["Keep a conflict diary during practice", "Relate it to two course models"], [], "")], [], ""),
-    ("f", "Community audit immersion", "Experiential learning", -20, -16, "", [
+    ("f", "Community audit drive", "Forum events", -20, -16, "", [
         ("BBA401", "approved", ["Build a cash flow sheet for one community shop"], [4], "Very good field evidence."),
         ("BBA404", "approved", ["Test one regression on the shop's sales", "Explain the result to the owner"], [4, 4], "Clear and honest."),
     ], ["PO1", "PO4", "PO5"], "Helped a small shop track credit sales for the first time."),

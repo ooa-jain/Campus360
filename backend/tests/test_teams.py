@@ -1,5 +1,6 @@
 """Festing teams, one plan for many students, class times, questions on an event's form, and email to teachers."""
 import smtplib
+from datetime import date
 
 import pytest
 
@@ -49,17 +50,18 @@ def test_forums_and_role_at_the_event_are_shown(as_user):
 
 def test_one_plan_for_everyone_at_the_same_event(as_user):
     f = as_user("faculty-a")
+    held = next(d for d in (day(10), day(11)) if date.fromisoformat(d).weekday() < 6)   # a day of the event with classes, never a Sunday
     ids = [as_user(f"student-{s}").post("/api/requests", json=FEST).json()[0]["id"] for s in "bde"]
     other = as_user("student-g").post("/api/requests", json={**FEST, "courses": [{"code": "BBA402"}]}).json()[0]["id"]
-    body = {"ids": [*ids, other], "plan": "Read unit 4\nSolve set 2", "due": day(8), "times": [{"day": day(10), "time_from": "09:00", "time_to": "10:00"}, {"day": day(30), "time_from": "09:00", "time_to": "10:00"}]}
-    assert f.post("/api/requests/plan-many", json={**body, "times": [{"day": day(10), "time_from": "10:00", "time_to": "09:00"}]}).status_code == 422
+    body = {"ids": [*ids, other], "plan": "Read unit 4\nSolve set 2", "due": day(8), "times": [{"day": held, "time_from": "09:00", "time_to": "10:00"}, {"day": day(30), "time_from": "09:00", "time_to": "10:00"}]}
+    assert f.post("/api/requests/plan-many", json={**body, "times": [{"day": held, "time_from": "10:00", "time_to": "09:00"}]}).status_code == 422
     r = f.post("/api/requests/plan-many", json=body).json()
     assert r["sent"] == 3 and [x["id"] for x in r["failed"]] == [other]   # another teacher's subject is never touched
     for s, rid in zip("bde", ids):
         c = as_user(f"student-{s}")
         mine = c.get(f"/api/requests/{rid}").json()
         assert (mine["status"], mine["activities"], mine["plan_due"]) == ("planned", ["Read unit 4", "Solve set 2"], day(8))
-        assert mine["times"] == ([] if s == "e" else [{"day": day(10), "time_from": "09:00", "time_to": "10:00"}])   # Student E is in another section, with other times
+        assert mine["times"] == ([] if s == "e" else [{"day": held, "time_from": "09:00", "time_to": "10:00"}])   # Student E is in another section, with other times
         assert any("is approved for City fest" in n for n in news(c))
     assert f.post("/api/requests/plan-many", json=body).status_code == 409   # nothing left to answer
     assert as_user("student-b").post("/api/requests/plan-many", json=body).status_code == 403
