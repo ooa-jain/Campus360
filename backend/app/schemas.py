@@ -236,6 +236,10 @@ class MailTestIn(Body):
     to: Email
 
 
+class EventMailIn(Body):
+    on: bool
+
+
 class CourseIn(Body):
     code: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9-]{2,20}$")]
     name: Short

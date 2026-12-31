@@ -5,6 +5,7 @@ import { Approval } from '../components/Approval'
 import { Avatar } from '../components/Avatar'
 import { Failed, Head, Loading, Stats } from '../components/common'
 import { Poster } from '../components/EventCard'
+import { EventNotice } from '../components/EventNotice'
 import { Big } from '../components/Motion'
 import { Organise, PeopleList } from '../components/Organise'
 import { SignUp } from '../components/SignUp'
@@ -66,7 +67,7 @@ export default function EventPage() {
           )}
         </div>
         <div className="order-1 min-w-0 lg:sticky lg:top-24 lg:order-2">
-          {student ? <SignUp e={e} meta={meta} /> : e.status === 'waiting' ? <Approval e={e} forum={me.role === 'forum'} /> : e.manage ? <Organise e={e} today={meta.today} /> : (
+          {student ? <SignUp e={e} meta={meta} /> : e.status === 'waiting' ? <Approval e={e} forum={me.role === 'forum'} /> : e.manage ? <><Organise e={e} today={meta.today} />{me.role === 'admin' && <EventNotice e={e} />}</> : (
             <div className="rounded-[22px] bg-sun p-7">
               {e.my_class === null
                 ? <><span className="num-display text-7xl leading-none!">{e.take_part + e.volunteers}</span><h3>students signed up</h3></>

@@ -50,9 +50,17 @@ bash deploy/settings.sh
 
 It asks for the MongoDB connection string and the mail account, checks that both work, and restarts the site. What you type stays in `backend/.env` on the server and never goes to GitHub. Gmail needs an app password.
 
-Teachers get an email when a student asks to miss a class or to be confirmed in a forum. Students get only two kinds of email: their own login when a teacher adds the class, and the 6-digit code they sign in with. Everything else they see in the bell. **Admin, Email** says whether it is on and sends a test.
+Teachers get an email when a student asks to miss a class or to be confirmed in a forum. Students get two kinds of email: their own login when a teacher adds the class, and the 6-digit code they sign in with. Everything else they see in the bell, unless event emails are switched on (see below). **Admin, Email** says whether it is on and sends a test.
 
 The mail account has a daily limit. Gmail allows about 500 emails a day and Google Workspace about 2,000, and the logins and the codes count towards it. When the limit is reached, students can still sign in with their password.
+
+### Event emails to students
+
+These are off until `NOTICES_PER_DAY` is more than 0. The same script asks for it, and for the sender that people see. An ordinary mail account cannot carry them. Use a mail service such as Amazon SES (`email-smtp.ap-south-1.amazonaws.com`, port 587), and keep the number below its daily limit, so that logins and codes still go out.
+
+When they are on, the academic office opens an event and presses **Email this event**. Each event goes out once, and a student gets at most two in seven days. The emails wait in the database, so a restart loses none. Every email has a link to stop them, and students can also switch them off under **My account**. Logins and codes always come. **Admin, Event emails** shows what was sent, what waits and what failed, and gives the address for the bounce and complaint reports of Amazon SES (an HTTPS subscription in Amazon SNS). The portal stops writing to those students.
+
+Practice visits and the demo never send email.
 
 ## First sign-in
 
@@ -190,6 +198,7 @@ Set `TEST_MONGO_URL` to run the tests on a real MongoDB instead of the in-memory
 | `backend/app/accounts.py` | Usernames, first passwords and the Excel to hand them out |
 | `backend/app/routes_forums.py`, `routes_events.py`, `directory.py` | Forums and their teams, events, sign-up, door, passport |
 | `backend/app/routes_teams.py`, `mailer.py` | Festing teams, and email |
+| `backend/app/notices.py`, `routes_notices.py` | Event emails to students |
 | `backend/app/routes_forms.py` | Forms with a link, and their answers |
 | `backend/app/routes_plans.py` | Plans by faculty, by student and by forum |
 | `backend/app/reference.py` | The 11 steps, tracks, outcomes and pillars. Edit wording here |

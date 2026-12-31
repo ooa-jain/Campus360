@@ -1,6 +1,6 @@
 """Email: teachers hear when a student asks for something, and students get their login and their sign-in codes.
 
-All other news for students stays in the bell.
+All other news for students stays in the bell. Event notices, when they are switched on, are in notices.py.
 
 It is off until SMTP_HOST and MAIL_FROM are in backend/.env. An email that cannot be sent never stops the request itself.
 """
@@ -9,6 +9,7 @@ import smtplib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from email import policy
 from email.message import EmailMessage
 
 from .config import settings
@@ -18,6 +19,7 @@ from .security import mail_of
 log = logging.getLogger("uvicorn.error")
 _queue = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mail")   # one after the other, behind the page
 _codes = ThreadPoolExecutor(max_workers=2, thread_name_prefix="codes")   # a student waiting for a code must not wait behind a whole class
+LINES = policy.default.clone(max_line_length=400)   # shorter lines would break the unsubscribe address, and Gmail could not read it
 END = ["", "Campus360, Center for Management Studies"]
 
 
@@ -26,7 +28,7 @@ def is_on() -> bool:
 
 
 def compose(to: str, subject: str, text: str) -> EmailMessage:
-    message = EmailMessage()
+    message = EmailMessage(policy=LINES)
     message["From"], message["To"] = f"Campus360 <{settings.mail_from}>", to
     message["Subject"] = " ".join(subject.split())[:180]   # a line break in an event's name must not become a new heading
     message.set_content(text)

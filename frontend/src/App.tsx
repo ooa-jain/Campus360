@@ -25,6 +25,7 @@ import OpenForm from './pages/OpenForm'
 import PassportPage from './pages/PassportPage'
 import Plans from './pages/Plans'
 import RegisterPage from './pages/Register'
+import StopMail from './pages/StopMail'
 import Team from './pages/Team'
 import SharedEvent from './pages/SharedEvent'
 import Verify from './pages/Verify'
@@ -80,6 +81,7 @@ export default function App() {
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/login/:who?" element={<Login />} />
           <Route path="/verify/:code?" element={<Verify />} />
+          <Route path="/stop/:id/:code" element={<StopMail />} />
           <Route path="/room" element={<Guard><Room /></Guard>} />
           <Route path="/welcome" element={<Guard roles={['student']}><Welcome /></Guard>} />
           <Route path="/f/:code" element={<OpenForm />} />

@@ -143,5 +143,6 @@ def public_user(user: dict) -> dict:
         "profile_done": all(user.get(k) for k in needed),
         "guide_seen": bool(user.get("guide_seen")),
         "forums_asked": bool(user.get("forums_asked")),
+        "event_emails": not user.get("mail_stop"),
         "demo": visit.get() is not None,
     }

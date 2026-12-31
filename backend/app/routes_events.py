@@ -418,6 +418,7 @@ def cancel(event_id: str, body: ReasonIn, user: dict = Depends(organiser_only)):
     if found["status"] != "open" or over(found):
         raise HTTPException(409, "This event is already over or cancelled.")
     db.events.update_one({"_id": event_id}, {"$set": {"status": "cancelled", "cancelled_why": body.reason, "updated_at": now_iso()}})
+    db.mails.update_many({"event_id": event_id, "state": "waiting"}, {"$set": {"state": "stopped"}})   # nobody is invited by email any more
     to = signed_up(event_id) + ([found["forum_id"]] if found["forum_id"] and found["forum_id"] != user["_id"] else [])
     notify(to, f"{found['title']} on {when(found)} is cancelled. {body.reason[:200]}", f"/events/{event_id}")
     return {"told": len(to)}

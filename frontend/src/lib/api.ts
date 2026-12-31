@@ -6,7 +6,7 @@ export type User = {
   id: string; role: Role; name: string; email: string; usn: string | null; section: string | null
   semester: string | null; department: string | null; active: boolean; must_change_password: boolean; has_password: boolean; demo: boolean
   class_name: string | null; year: string | null; academic_year: string | null; personal_email: string | null; official_email: string | null
-  employee_id: string | null; photo: string | null; id_card: string | null; profile_done: boolean; guide_seen: boolean
+  employee_id: string | null; photo: string | null; id_card: string | null; profile_done: boolean; guide_seen: boolean; event_emails: boolean
   username: string | null; degree: string | null; specialization: string | null; class_teacher_name: string | null; forums_asked: boolean
   // Forum logins only
   tagline?: string | null; about?: string | null; contact?: string | null; link?: string | null; color?: string | null; coordinator_name?: string | null

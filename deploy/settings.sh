@@ -45,9 +45,18 @@ ask SMTP_HOST "Mail server"
 if [ -n "$(now SMTP_HOST)" ]; then
   [ -n "$(now SMTP_PORT)" ] || put SMTP_PORT 587
   ask SMTP_PORT "Port"
-  ask SMTP_USER "Email address that sends"
-  hide SMTP_PASSWORD "Its app password"
-  put MAIL_FROM "$(now SMTP_USER)"
+  OLD_USER=$(now SMTP_USER)
+  ask SMTP_USER "Login of the mail account. An email address, or the SMTP username of a service such as Amazon SES"
+  hide SMTP_PASSWORD "Its app password or SMTP password"
+  # With an ordinary mail account the sender is the login. A mail service gives a key as the login, so the sender is asked for.
+  case "$(now SMTP_USER)" in *@*) if [ -z "$(now MAIL_FROM)" ] || [ "$(now MAIL_FROM)" = "$OLD_USER" ]; then put MAIL_FROM "$(now SMTP_USER)"; fi ;; esac
+  ask MAIL_FROM "Sender that people see, such as events@mail.example.com"
+  case "$(now MAIL_FROM)" in *@*.*) ;; *) echo "!! The sender must be an email address. Nothing was changed."; exit 1 ;; esac
+  echo
+  echo "== Event emails to students. Type 0 to keep them off. Leave room for logins and codes: with a limit of 25000 a day, type 20000"
+  [ -n "$(now NOTICES_PER_DAY)" ] || put NOTICES_PER_DAY 0
+  ask NOTICES_PER_DAY "How many in 24 hours"
+  case "$(now NOTICES_PER_DAY)" in ''|*[!0-9]*) echo "!! That is not a number. Nothing was changed."; exit 1 ;; esac
 fi
 
 echo "> Checking"

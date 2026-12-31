@@ -64,6 +64,13 @@ def ensure_indexes() -> None:
     db.forms.create_index("forum_id")
     db.form_answers.create_index([("form_id", ASCENDING), ("at", ASCENDING)])
     db.signups.create_index("code", unique=True, sparse=True)
+    db.mails.create_index([("state", ASCENDING), ("at", ASCENDING)])
+    db.mails.create_index([("event_id", ASCENDING), ("state", ASCENDING)])
+    db.mails.create_index([("student_id", ASCENDING), ("state", ASCENDING), ("sent_at", DESCENDING)])
+    db.mails.create_index("at")
+    db.mails.create_index("sent_at", sparse=True)
+    db.mails.create_index("day", sparse=True)
+    db.mails.create_index("gone", expireAfterSeconds=0)
 
 
 def next_request_id() -> str:

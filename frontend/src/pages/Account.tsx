@@ -152,6 +152,16 @@ function PasswordForm({ me }: { me: User }) {
   )
 }
 
+function EventEmails({ me }: { me: User }) {
+  const act = useAct()
+  return (
+    <label className="card flex cursor-pointer items-start gap-3">
+      <input type="checkbox" className="mt-1 size-5 flex-none accent-(--color-link)" checked={me.event_emails} disabled={act.isPending} onChange={e => act.mutate({ path: '/event-emails', method: 'PUT', body: { on: e.target.checked }, done: e.target.checked ? 'Event emails are on' : 'Event emails are off' })} />
+      <span><b>Emails about events</b><span className="block text-sm text-muted">At most two a week. Your login and sign-in codes always come.</span></span>
+    </label>
+  )
+}
+
 /** The student's own numbers and letters. */
 function Record() {
   const register = useRegister(), requests = useRequests(), letters = useLetters()
@@ -210,6 +220,7 @@ export default function Account() {
                   <p className="text-sm text-muted">Upload a clear picture, or just enter your USN. Only you and the academic office can see the card.</p>
                 </div>
               )}
+              {student && <EventEmails me={me} />}
             </div>
             <div className="grid gap-5">
               {student ? <StudentForm me={me} /> : forum ? <ForumForm me={me} /> : <StaffForm me={me} />}

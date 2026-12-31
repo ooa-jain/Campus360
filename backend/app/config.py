@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     mail_from: str = ""
+    # Event notices to students, sent by the academic office. 0 means that they are switched off.
+    notices_per_day: int = Field(default=0, ge=0)
 
 
 settings = Settings()

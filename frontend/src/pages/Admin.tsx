@@ -5,6 +5,7 @@ import { Avatar, pictureOf } from '../components/Avatar'
 import { Failed, Field, Head, Loading, Modal } from '../components/common'
 import { ForumLogins } from '../components/ForumLogins'
 import { MailCard } from '../components/MailCard'
+import { NoticeReport } from '../components/NoticeReport'
 import { Logins, type LoginFile } from '../components/Logins'
 import { api, useAct, useCourses, useMe, useMeta, type Course, type Login, type User } from '../lib/api'
 import { plural } from '../lib/utils'
@@ -169,6 +170,7 @@ export default function Admin() {
       <ForumLogins />
       <Courses />
       <MailCard />
+      <NoticeReport />
       {meta?.demo && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-sun p-6">
           <div><h3>Reset sample data</h3><p className="text-sm">Puts the sample people and requests back as they were.{!me?.demo && ' It refuses to run once real accounts exist.'}</p></div>
