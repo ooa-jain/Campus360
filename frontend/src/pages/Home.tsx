@@ -49,8 +49,8 @@ export default function Home() {
 
   return (
     <>
-      <header className="wrap pb-16 lg:pb-24">
-        <h1 className="big pt-8 text-[clamp(20px,6.6vw,84px)]"><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></h1>
+      <header className="wrap flex min-h-[calc(100svh-106px)] md:min-h-[calc(100svh-169px)] xl:min-h-[calc(100svh-109px)] flex-col justify-center py-8">
+        <h1 className="big text-[clamp(20px,min(6.6vw,14svh),84px)]"><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></h1>
         <p className="mt-5 mb-6 max-w-[500px] text-muted">
           Enablement of Academic Advancement and Assurance of Learning (EAA &amp; AoL). Represent JAIN in fests, sports and forum events, with every class you miss covered before you go.
         </p>
