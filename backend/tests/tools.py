@@ -12,6 +12,7 @@ from app.main import app
 
 SAMPLE = "sample-pass-2026"
 MINE = "a-new-password-1"
+PROOF = {"image": base64.b64encode(b"\xff\xd8\xff" + b"0" * 50).decode()}   # a made-up picture
 
 # The way teachers write a list: a title on top, more than one email column, and lines that are not students.
 LIST = [

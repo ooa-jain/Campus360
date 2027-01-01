@@ -111,6 +111,7 @@ class RequestIn(Body):
     time_to: Clock | None = None
     courses: list[MissedIn] = Field(min_length=1, max_length=12)
     note: Blankable = ""
+    proof: PictureIn | None = None   # that they are enrolled. Needed when the student adds their own event
 
     @field_validator("track")
     @classmethod

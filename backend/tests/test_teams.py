@@ -8,10 +8,10 @@ from app import mailer
 from app.config import settings
 from app.db import db
 
-from .tools import day, news, table
+from .tools import PROOF, day, news, table
 from .test_calendar import book
 
-FEST = {"event": "City fest", "host": "City College", "track": "College fests", "date_from": day(10), "date_to": day(11), "courses": [{"code": "BBA401"}]}
+FEST = {"event": "City fest", "host": "City College", "track": "College fests", "date_from": day(10), "date_to": day(11), "courses": [{"code": "BBA401"}], "proof": PROOF}
 
 
 def test_a_teacher_sees_who_is_on_a_festing_team(as_user):

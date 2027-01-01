@@ -87,7 +87,7 @@ function Month({ month, turn, today, open, plans, day, from, to, pick }: {
 function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }: {
   meta: Meta; courses: Course[]; open: Choice[]; campus: CampusEvent[]; plans: Req[]; start: Choice | null; startKind: string; startOwn: boolean
 }) {
-  const act = useAct<Req[]>(), join = useAct(), picture = useAct()
+  const act = useAct<Req[]>(), join = useAct()
   const first = (e: CalEvent) => (e.start! < meta.today ? meta.today : e.start!)
   const [page, setPage] = useState(0)
   const [turning, setTurning] = useState<'' | 'next' | 'back'>('')
@@ -148,7 +148,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
   const missing = [
     [!picked && 'Choose an event', own && !f.event.trim() && 'Write the name of the event', own && !days.length && 'Choose the day in the calendar',
       own && f.date_from === f.date_to && !!f.time_from && !!f.time_to && f.time_to <= f.time_from && 'The event ends before it starts',
-      own && !!f.link && !/^https?:\/\/\S+$/.test(f.link) && 'The link must start with https://', full && 'All seats are taken. Choose another event'],
+      own && !proof && 'Add proof that you are enrolled', own && !!f.link && !/^https?:\/\/\S+$/.test(f.link) && 'The link must start with https://', full && 'All seats are taken. Choose another event'],
     [!kind && 'Choose what kind of event it is', !none && !codes.length && (joins ? 'Tick the classes you will miss, or say that you miss none' : 'Tick the classes you will miss'),
       codes.some(c => !missed[c].length) && 'Choose at least one day for each class', joins && post!.questions.some(x => x.required && !answers[x.id]?.trim()) && 'Answer the questions of the organiser'],
     [],
@@ -167,16 +167,15 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
     if (joins && !await join.mutateAsync({ path: `/events/${post!.id}/signup`, method: 'PUT', body: { kind: 'take_part', job: '', answers } }).then(() => true, () => false)) return
     if (codes.length) {
       const made = await act.mutateAsync({ path: '/requests', body: {
-        track: kind!.track, event_id: event?.id ?? '', event: event ? '' : f.event, host: event ? '' : f.host, link: event ? '' : f.link, note: f.note,
+        track: kind!.track, event_id: event?.id ?? '', event: event ? '' : f.event, host: event ? '' : f.host, link: event ? '' : f.link, note: f.note, proof: own ? { image: proof } : null,
         time_from: event ? null : f.time_from || null, time_to: event ? null : f.time_to || null,
         date_from: f.date_from, date_to: f.date_to, courses: codes.map(code => ({ code, days: missed[code] })),
       } }).catch(() => null)   // the reason is already on screen
       if (!made) return
-      if (own && proof) await picture.mutateAsync({ path: `/requests/${made[0].id}/invitation`, method: 'PUT', body: { image: proof } }).catch(() => null)
     }
     setSent({ classes: codes.length, joined: joins })
   }
-  const busy = act.isPending || join.isPending || picture.isPending
+  const busy = act.isPending || join.isPending
 
   const bind = (k: keyof typeof f) => ({ className: 'input', value: f[k], onChange: (e: { target: { value: string } }) => setF(p => ({ ...p, [k]: e.target.value })) })
   const word = q.trim().toLowerCase()
@@ -213,7 +212,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
       </>}
     </> : own ? <>
       <h2 className="cb-title">My event is not here</h2>
-      <p className="text-sm">Add it yourself. Your teachers check it. <button type="button" className="font-semibold underline" onClick={() => { setOwn(false); drop() }}>Back to the list</button></p>
+      <p className="text-sm">Add sports or an event at another college yourself, with proof. Your teachers check it. <button type="button" className="font-semibold underline" onClick={() => { setOwn(false); drop() }}>Back to the list</button></p>
       <Field label="Name of the event"><input {...bind('event')} maxLength={160} placeholder="e.g. Inter-college management fest" /></Field>
       <div className="two">
         <Field label="First day"><input className="input" type="date" min={meta.today} value={f.date_from} onChange={e => { dates(e.target.value, f.date_to < e.target.value ? e.target.value : f.date_to); if (e.target.value >= meta.today) setMonth(e.target.value.slice(0, 7)) }} /></Field>
@@ -223,10 +222,10 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
       </div>
       <Field label="Which college or organiser is holding it? (optional)"><input {...bind('host')} maxLength={160} /></Field>
       <div className="flex flex-wrap items-center gap-3">
-        <label className="btn sm ghost cursor-pointer focus-within:outline-2 focus-within:outline-offset-2"><ImagePlus size={16} aria-hidden />{proof ? 'Change the picture' : 'Upload the invitation'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={upload} /></label>
-        {proof ? <img src={`data:image/jpeg;base64,${proof}`} alt="Your invitation" className="cb-photo h-24" /> : <span className="text-[13px]">A photo or screenshot (optional)</span>}
+        <label className="btn sm ghost cursor-pointer focus-within:outline-2 focus-within:outline-offset-2"><ImagePlus size={16} aria-hidden />{proof ? 'Change the proof' : 'Upload your proof'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={upload} /></label>
+        {proof ? <img src={`data:image/jpeg;base64,${proof}`} alt="Your proof" className="cb-photo h-24" /> : <span className="text-[13px]">A picture of your event enrollment, such as the registration, ticket or invitation with your name</span>}
       </div>
-      <Field label="Or a link to it (optional)"><input {...bind('link')} type="url" maxLength={500} placeholder="https://" /></Field>
+      <Field label="Link to the event (optional)"><input {...bind('link')} type="url" maxLength={500} placeholder="https://" /></Field>
     </> : <>
       <h2 className="cb-title">{word ? 'Search' : day ? `On ${fmtDay(day)}` : 'Coming up'}</h2>
       <label className="relative block"><span className="sr-only">Search the coming events</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input pl-10!" placeholder="Search the coming events" value={q} onChange={e => setQ(e.target.value)} /></label>
@@ -282,7 +281,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
         <h3 className="text-xl break-words">{name}</h3>
         <p className="text-sm">{fmtRange(f.date_from, f.date_to)}{time && ` · ${time}`}{own && f.host && ` · ${f.host}`}</p>
         {codes.length > 0 ? <ul className="mt-3">{courses.filter(c => codes.includes(c.code)).map(c => <li key={c.code} className="border-t border-line py-2 text-sm"><b>{c.name}</b><br />{c.faculty_name} · {missed[c.code].map(fmtShort).join(', ')}</li>)}</ul> : <p className="mt-3 text-sm">You miss no class.</p>}
-        {proof && own && <img src={`data:image/jpeg;base64,${proof}`} alt="Your invitation" className="cb-photo mt-2 h-28" />}
+        {proof && own && <img src={`data:image/jpeg;base64,${proof}`} alt="Your proof" className="cb-photo mt-2 h-28" />}
       </div>
       {!sent && <button type="button" className="justify-self-start text-sm font-semibold underline" onClick={() => go(0)}>Change something</button>}
     </>

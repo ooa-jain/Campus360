@@ -9,6 +9,8 @@ from app.db import db
 from app.main import app
 from app.routes_register import fridays, last_friday
 
+from .tools import PROOF
+
 PILLARS = ("loss", "attendance", "performance", "assessment")
 
 
@@ -18,7 +20,7 @@ def day(shift: int = 0) -> str:
 
 NEW = {
     "event": "Debate at another college", "host": "City College", "track": "College fests", "date_from": day(10), "date_to": day(11),
-    "courses": [{"code": "BBA402", "days": [day(10)]}, {"code": "BBA403"}], "note": "",
+    "courses": [{"code": "BBA402", "days": [day(10)]}, {"code": "BBA403"}], "note": "", "proof": PROOF,
 }
 
 
@@ -137,22 +139,22 @@ def test_bad_requests_rejected(as_user, change):
     assert as_user("student-a").post("/api/requests", json={**NEW, **change}).status_code == 422
 
 
-def test_an_own_event_carries_its_times_and_invitation(as_user):
-    import base64
-    s, picture = as_user("student-g"), {"image": base64.b64encode(b"\xff\xd8\xff" + b"0" * 50).decode()}
-    body = {**NEW, "date_to": NEW["date_from"], "time_from": "10:00", "time_to": "13:30", "courses": [{"code": "BBA402"}]}
+def test_an_own_event_needs_proof_of_enrollment(as_user):
+    s, f = as_user("student-g"), as_user("faculty-b")
+    body = {**NEW, "date_to": NEW["date_from"], "time_from": "10:00", "time_to": "13:30"}
+    before = len(s.get("/api/requests").json())
     assert s.post("/api/requests", json={**body, "time_to": "09:00"}).status_code == 422
-    r = s.post("/api/requests", json=body).json()[0]
-    assert (r["time_from"], r["time_to"], r["invitation"]) == ("10:00", "13:30", None)
-    where = f"/api/requests/{r['id']}/invitation"
-    assert s.get(where).status_code == 404 and as_user("student-a").put(where, json=picture).status_code == 404
-    assert s.put(where, json={"image": "bm90IGEgcGljdHVyZQ=="}).status_code == 422
-    assert s.put(where, json=picture).status_code == 200
-    f = as_user("faculty-b")
-    assert f.get(where).content.startswith(b"\xff\xd8\xff") and as_user("student-a").get(where).status_code == 404
-    assert next(x for x in f.get("/api/requests").json() if x["id"] == r["id"])["invitation"]
-    f.post(f"/api/requests/{r['id']}/plan", json={"plan": "Read"})
-    assert s.put(where, json=picture).status_code == 409
+    for bad in (None, {"image": ""}, {"image": "abc"}, {"image": "bm90IGEgcGljdHVyZQ=="}):   # nothing, empty, unreadable, not a picture
+        assert s.post("/api/requests", json={**body, "proof": bad}).status_code == 422
+    assert "enrolled" in s.post("/api/requests", json={k: v for k, v in body.items() if k != "proof"}).json()["detail"]
+    assert len(s.get("/api/requests").json()) == before   # nothing was sent
+
+    made = s.post("/api/requests", json=body).json()
+    assert len(made) == 2 and (made[0]["time_from"], made[0]["time_to"]) == ("10:00", "13:30")
+    for r in made:   # every teacher of the trip sees the same proof
+        assert r["invitation"] and s.get(f"/api/requests/{r['id']}/invitation").content.startswith(b"\xff\xd8\xff")
+    where = f"/api/requests/{made[0]['id']}/invitation"
+    assert f.get(where).status_code == 200 and as_user("student-a").get(where).status_code == 404
 
 
 def test_work_entries_are_checked(as_user):
@@ -320,7 +322,7 @@ def test_a_subject_can_belong_to_a_semester(as_user):
 
 def test_only_the_kinds_of_phase_one_can_be_asked_for(as_user):
     s = as_user("student-b")
-    ask = {"event": "Campus workshop", "date_from": day(12), "date_to": day(13), "courses": [{"code": "BBA401"}]}
+    ask = {"event": "Campus workshop", "proof": PROOF, "date_from": day(12), "date_to": day(13), "courses": [{"code": "BBA401"}]}
     assert s.get("/api/meta").json()["tracks"] == ["College fests", "University sports", "Forum events"]
     assert "Experiential learning" not in s.get("/api/meta").json()["event_kinds"].values()
     assert s.post("/api/requests", json={**ask, "track": "Forum events"}).json()[0]["track"] == "Forum events"

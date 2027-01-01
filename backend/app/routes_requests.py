@@ -13,7 +13,7 @@ from .reference import ASK_DAYS, STATUSES, SUBMIT_DAYS
 from .routes_calendar import concerns
 from .routes_teams import who_they_are
 from .routes_profile import jpeg, show
-from .schemas import FeedbackIn, PictureIn, PlanIn, PlanManyIn, ReasonIn, ReportIn, RequestIn, WorkIn
+from .schemas import FeedbackIn, PlanIn, PlanManyIn, ReasonIn, ReportIn, RequestIn, WorkIn
 from .security import academic, staff_only, student_only
 
 router = APIRouter(prefix="/api/requests", tags=["requests"])
@@ -138,6 +138,9 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
     if len(found) != len(missed):
         raise HTTPException(422, "One of the courses no longer exists.")
     event, host, link, times = body.event, body.host, body.link, (body.time_from, body.time_to)
+    if not body.event_id and not body.proof:
+        raise HTTPException(422, "Add a picture that shows you are enrolled in this event.")
+    picture = None if body.event_id else jpeg(body.proof, 900_000)
     if body.event_id:
         known = listed_event(body.event_id, user)
         if not known:
@@ -152,6 +155,9 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
         event, host, link = known["title"][:160], known["led_by"], ""
         times = known["times"]
     at, trip = now_iso(), secrets.token_hex(8)
+    if picture:   # one proof for the whole trip, so every teacher sees it
+        key = f"trip:{trip}:invitation"
+        db.files.replace_one({"_id": key}, {"_id": key, "data": picture, "at": at}, upsert=True)
     docs = []
     for code, days in missed.items():
         c = found[code]
@@ -160,7 +166,7 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
             "student_id": user["_id"], "student_name": user["name"], "usn": user.get("usn") or "", "section": user.get("section", ""),
             "event": event, "event_id": body.event_id, "host": host, "link": link, "track": body.track,
             "date_from": body.date_from.isoformat(), "date_to": body.date_to.isoformat(),
-            "time_from": times[0], "time_to": times[1], "invitation": None,
+            "time_from": times[0], "time_to": times[1], "invitation": at if picture else None,
             "late": body.date_from < today(), "short_notice": (body.date_from - today()).days < ASK_DAYS,
             "approve_by": max(body.date_from - timedelta(days=ASK_DAYS), today()).isoformat(),
             "courses": [{
@@ -188,21 +194,6 @@ def create_request(body: RequestIn, user: dict = Depends(student_only)):
             f"Please approve and give the activities by {day_name(docs[0]['approve_by'])}.",
         ], f"/faculty?open={own[0]['_id']}")
     return [out(d) for d in docs]
-
-
-@router.put("/{request_id}/invitation")
-def save_invitation(request_id: str, body: PictureIn, user: dict = Depends(student_only)):
-    """A picture of the invitation, for an event that is not on the calendar. Every teacher of the same trip sees it."""
-    doc = db.requests.find_one({"_id": request_id, **scope(user)})
-    if not doc:
-        raise HTTPException(404, "Request not found.")
-    if doc["status"] != "requested":
-        raise HTTPException(409, "Your teacher has already answered, so the invitation cannot be changed.")
-    trip, at = doc.get("trip", request_id), now_iso()
-    key = f"trip:{trip}:invitation"
-    db.files.replace_one({"_id": key}, {"_id": key, "data": jpeg(body, 900_000), "at": at}, upsert=True)
-    db.requests.update_many({"$or": [{"trip": trip}, {"_id": request_id}], "student_id": user["_id"]}, {"$set": {"invitation": at}})
-    return {"invitation": at}
 
 
 @router.get("/{request_id}/invitation")

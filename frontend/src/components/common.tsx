@@ -89,8 +89,9 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
       </div>
       <div><b>{r.student_name}</b> · {r.usn}{r.section && ` · Section ${r.section}`}</div>
       <Who r={r} />
-      {(r.host || r.link) && <div>{r.host && <>Held by {r.host}. </>}{r.link && <a className="text-link underline" href={r.link} target="_blank" rel="noreferrer">See the invitation</a>}</div>}
-      {r.invitation && <a href={`/api/requests/${r.id}/invitation?at=${encodeURIComponent(r.invitation)}`} target="_blank" rel="noreferrer" className="justify-self-start"><img src={`/api/requests/${r.id}/invitation?at=${encodeURIComponent(r.invitation)}`} alt="The invitation the student uploaded. Open it larger" className="max-h-52 rounded-lg border border-line" /></a>}
+      {(r.host || r.link) && <div>{r.host && <>Held by {r.host}. </>}{r.link && <a className="text-link underline" href={r.link} target="_blank" rel="noreferrer">See the event</a>}</div>}
+      {r.invitation && <b className="text-sm">Proof of event enrollment</b>}
+      {r.invitation && <a href={`/api/requests/${r.id}/invitation?at=${encodeURIComponent(r.invitation)}`} target="_blank" rel="noreferrer" className="justify-self-start"><img src={`/api/requests/${r.id}/invitation?at=${encodeURIComponent(r.invitation)}`} alt="Proof of event enrollment from the student. Open it larger" className="max-h-52 rounded-lg border border-line" /></a>}
       <div className="table-wrap">
         <table className="data">
           <thead><tr><th>Course</th><th>Days missed</th><th>Current unit</th><th>Assessment</th><th>In-charge</th><th>Hours</th></tr></thead>
