@@ -2,7 +2,7 @@
 
 All other news for students stays in the bell. Event notices, when they are switched on, are in notices.py.
 
-It is off until SMTP_HOST and MAIL_FROM are in backend/.env. An email that cannot be sent never stops the request itself.
+It is off until SMTP_HOST and MAIL_FROM, or MAIL_SCRIPT_URL and MAIL_SCRIPT_KEY, are in backend/.env. An email that cannot be sent never stops the request itself.
 """
 import logging
 import smtplib
@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from email import policy
 from email.message import EmailMessage
 
+from . import mail_script
 from .config import settings
 from .db import db, is_sample
 from .security import mail_of
@@ -23,8 +24,12 @@ LINES = policy.default.clone(max_line_length=400)   # shorter lines would break 
 END = ["", "Campus360, Center for Management Studies"]
 
 
+def by_script() -> bool:
+    return bool(settings.mail_script_url and settings.mail_script_key)
+
+
 def is_on() -> bool:
-    return bool(settings.smtp_host and settings.mail_from)
+    return by_script() or bool(settings.smtp_host and settings.mail_from)
 
 
 def compose(to: str, subject: str, text: str) -> EmailMessage:
@@ -37,6 +42,9 @@ def compose(to: str, subject: str, text: str) -> EmailMessage:
 
 @contextmanager
 def mail_server():
+    if by_script():   # Google writes the sender itself: the account that owns the script
+        yield mail_script.ScriptServer(settings.mail_script_url, settings.mail_script_key)
+        return
     if settings.smtp_port == 465:
         server = smtplib.SMTP_SSL(settings.smtp_host, 465, timeout=20)
     else:
@@ -120,7 +128,7 @@ def _logins(people: list[dict]) -> None:
                     try:
                         server.send_message(compose(p["email"], "Your Campus360 login", _login_text(p)))
                         state = "sent"
-                    except smtplib.SMTPServerDisconnected:
+                    except (smtplib.SMTPServerDisconnected, smtplib.SMTPAuthenticationError):   # the same for everybody
                         raise
                     except (smtplib.SMTPException, ValueError):   # only this address is the problem
                         state = "failed"

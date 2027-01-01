@@ -40,9 +40,22 @@ echo "== Database (MongoDB)"
 hide MONGO_URL "Connection string, starts with mongodb+srv://"
 ask MONGO_DB "Database name"
 echo
-echo "== Email to teachers, and login codes to students. For Gmail: smtp.gmail.com, port 587, and an app password"
-ask SMTP_HOST "Mail server"
-if [ -n "$(now SMTP_HOST)" ]; then
+echo "== Email to teachers, and login codes to students"
+echo "   1 = a mail account or mail service   2 = a Google Apps Script (see deploy/mail.gs)"
+WAY=1; [ -z "$(now MAIL_SCRIPT_URL)" ] || WAY=2
+read -r -p "Which one [$WAY]: " PICK || true
+case "${PICK:-$WAY}" in 1|2) WAY=${PICK:-$WAY} ;; *) echo "!! Type 1 or 2. Nothing was changed."; exit 1 ;; esac
+if [ "$WAY" = 2 ]; then
+  ask MAIL_SCRIPT_URL "Web app URL, ends in /exec"
+  case "$(now MAIL_SCRIPT_URL)" in https://script.google.com/*/exec) ;; *) echo "!! The URL must start with https://script.google.com/ and end in /exec. Nothing was changed."; exit 1 ;; esac
+  hide MAIL_SCRIPT_KEY "The key that the script showed"
+  [ -n "$(now MAIL_SCRIPT_KEY)" ] || { echo "!! The key is missing. Nothing was changed."; exit 1; }
+else
+  put MAIL_SCRIPT_URL ""
+  echo "For Gmail: smtp.gmail.com, port 587, and an app password"
+  ask SMTP_HOST "Mail server"
+fi
+if [ "$WAY" = 1 ] && [ -n "$(now SMTP_HOST)" ]; then
   [ -n "$(now SMTP_PORT)" ] || put SMTP_PORT 587
   ask SMTP_PORT "Port"
   OLD_USER=$(now SMTP_USER)
@@ -70,7 +83,16 @@ try:
     print("  database: connected")
 except Exception as e:
     sys.exit(f"!! The database did not answer ({type(e).__name__}). Check the connection string, and that Atlas, Network Access, allows this server. Nothing was changed.")
-if v.get("SMTP_HOST"):
+if v.get("MAIL_SCRIPT_URL"):
+    from app.mail_script import ask
+    try:
+        left = ask(v["MAIL_SCRIPT_URL"], v["MAIL_SCRIPT_KEY"], check=True)["left"]
+        print(f"  email: the script answers. It can still email {left} people today")
+    except smtplib.SMTPAuthenticationError:
+        sys.exit("!! The mail script refused the key. Run setup in the script again and copy the key from the log. Nothing was changed.")
+    except Exception as e:
+        sys.exit(f"!! The mail script did not answer ({type(e).__name__}). In the script, Deploy must say Execute as: Me, and Who has access: Anyone. Nothing was changed.")
+elif v.get("SMTP_HOST"):
     try:
         port = int(v.get("SMTP_PORT") or 587)
         with (smtplib.SMTP_SSL if port == 465 else smtplib.SMTP)(v["SMTP_HOST"], port, timeout=20) as s:

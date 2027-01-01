@@ -31,7 +31,8 @@ trouble = {"text": "", "at": ""}   # why nothing goes out just now. The portal r
 
 
 def is_on() -> bool:
-    return settings.notices_per_day > 0 and mailer.is_on() and not is_sample()
+    # A Google account is too small for them, and a script cannot add the Unsubscribe button.
+    return settings.notices_per_day > 0 and mailer.is_on() and not mailer.by_script() and not is_sample()
 
 
 def ago(**span) -> str:

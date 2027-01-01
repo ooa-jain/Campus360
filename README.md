@@ -54,6 +54,15 @@ Teachers get an email when a student asks to miss a class or to be confirmed in 
 
 The mail account has a daily limit. Gmail allows about 500 emails a day and Google Workspace about 2,000, and the logins and the codes count towards it. When the limit is reached, students can still sign in with their password.
 
+### Email through a Google Apps Script
+
+Instead of a mail account, a small script in Google can send the emails. Open `deploy/mail.gs`: the steps are at the top of it. Then run `bash deploy/settings.sh` and choose 2. It asks for the Web app URL and the key that the script made, and checks both.
+
+- The emails come from the Google account that owns the script. Use an office account.
+- An ordinary Gmail account can email 100 people a day this way, and Google Workspace 1,500. Google can change this.
+- The URL alone cannot send anything. The key stays in the script's properties and in `backend/.env`, never in GitHub.
+- Event emails to students do not go this way.
+
 ### Event emails to students
 
 These are off until `NOTICES_PER_DAY` is more than 0. The same script asks for it, and for the sender that people see. An ordinary mail account cannot carry them. Use a mail service such as Amazon SES (`email-smtp.ap-south-1.amazonaws.com`, port 587), and keep the number below its daily limit, so that logins and codes still go out.
@@ -197,7 +206,7 @@ Set `TEST_MONGO_URL` to run the tests on a real MongoDB instead of the in-memory
 | `backend/app/routes_classes.py`, `classlist.py`, `sheets.py` | Classes, understanding a class list, reading and writing Excel files |
 | `backend/app/accounts.py` | Usernames, first passwords and the Excel to hand them out |
 | `backend/app/routes_forums.py`, `routes_events.py`, `directory.py` | Forums and their teams, events, sign-up, door, passport |
-| `backend/app/routes_teams.py`, `mailer.py` | Festing teams, and email |
+| `backend/app/routes_teams.py`, `mailer.py`, `mail_script.py` | Festing teams, and email |
 | `backend/app/notices.py`, `routes_notices.py` | Event emails to students |
 | `backend/app/routes_forms.py` | Forms with a link, and their answers |
 | `backend/app/routes_plans.py` | Plans by faculty, by student and by forum |

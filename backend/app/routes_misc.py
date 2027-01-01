@@ -173,7 +173,7 @@ def delete_course(code: str, user: dict = Depends(admin_only)):
 
 @router.get("/admin/mail", tags=["admin"])
 def mail_status(user: dict = Depends(admin_only)):
-    return {"on": mailer.is_on() and not is_sample(), "sender": settings.mail_from if not is_sample() else ""}
+    return {"on": mailer.is_on() and not is_sample(), "sender": "" if is_sample() else "the Google account of the mail script" if mailer.by_script() else settings.mail_from}
 
 
 @router.post("/admin/mail/test", tags=["admin"])
@@ -184,8 +184,10 @@ def mail_test(body: MailTestIn, user: dict = Depends(admin_only)):
     try:
         mailer.deliver(body.to, "Campus360 can send email", "This is a test. Teachers will get an email like this when a student sends a request.")
     except smtplib.SMTPAuthenticationError:
-        raise HTTPException(409, "The mail server refused the username or password. Gmail needs an app password.") from None
+        raise HTTPException(409, "The mail script refused the key. Run bash deploy/settings.sh on the server." if mailer.by_script() else "The mail server refused the username or password. Gmail needs an app password.") from None
     except (OSError, smtplib.SMTPException) as e:
+        if mailer.by_script():
+            raise HTTPException(409, f"The mail script did not send it: {e if isinstance(e, smtplib.SMTPServerDisconnected) else type(e).__name__}. Check that Who has access is set to Anyone.") from None
         raise HTTPException(409, f"The email could not be sent ({type(e).__name__}). Check the mail server and the port.") from None
     return {"ok": True}
 
