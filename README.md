@@ -36,7 +36,7 @@ The real site holds no made-up data and does not mention a demo. To show it to s
 
 Each sign-in gets a practice copy of its own with made-up people, kept in the server's memory and forgotten after two idle hours (`backend/app/practice.py`). It can never read or change real records, and two people do not see each other's changes.
 
-Admin always signs in with a password, under **Faculty**. To create that login, or change its password, run this on the server in the git copy of the project:
+Admin has a sign-in page of their own, `/login/admin`, and always signs in with a password. To create that login, or change its password, run this on the server in the git copy of the project:
 
 ```bash
 bash deploy/admin.sh
@@ -81,7 +81,7 @@ Create the first admin. It asks for the name and email, prints a temporary passw
 cd backend; .\.venv\Scripts\python -m app.create_admin
 ```
 
-Then sign in under **Faculty** and enrol the department.
+Then sign in at `/login/admin` and enrol the department. Admins have this page of their own. The Faculty sign-in does not take them.
 
 ## Enrol a department
 

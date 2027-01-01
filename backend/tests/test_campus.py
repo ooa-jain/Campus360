@@ -19,7 +19,7 @@ from .tools import LIST, SAMPLE, b64, day, excel, first_time, news, sign_in, tab
 
 def test_each_section_takes_its_own_accounts():
     for who, section, role in (("student.a", "student", "student"), ("student.a@example.com", "student", "student"), ("sample-001", "student", "student"),
-                               ("faculty.a@example.com", "faculty", "faculty"), ("admin@example.com", "faculty", "admin"), ("Finance.Forum", "forum", "forum")):
+                               ("faculty.a@example.com", "faculty", "faculty"), ("admin@example.com", "admin", "admin"), ("Finance.Forum", "forum", "forum")):
         assert sign_in(who, SAMPLE, section)[1]["role"] == role
     _, wrong = sign_in("student.a", SAMPLE, "faculty")
     assert wrong["status"] == 403 and "Student" in wrong["detail"]

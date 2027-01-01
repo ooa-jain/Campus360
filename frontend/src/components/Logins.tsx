@@ -12,7 +12,7 @@ export type LoginFile = { name: string; file: string; count: number }
 const fileName = (f: LoginFile, n: number) => `campus360-logins-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'class'}${n ? `-${n + 1}` : ''}.xlsx`
 
 /** Sign-in details of new accounts. They are only ever shown here, once. */
-export function Logins({ list, files = [], added, mailed = null, door, onClose }: { list: Login[]; files?: LoginFile[]; added?: number; mailed?: number | null; door: 'student' | 'faculty' | 'forum'; onClose: () => void }) {
+export function Logins({ list, files = [], added, mailed = null, door, onClose }: { list: Login[]; files?: LoginFile[]; added?: number; mailed?: number | null; door: 'student' | 'faculty' | 'forum' | 'admin'; onClose: () => void }) {
   const [saved, setSaved] = useState<number[]>([])
   const page = `${location.origin}/login/${door}`
   const message = (l: Login) => `Hello ${l.name}, your Campus360 account is ready. Open ${page} and sign in with ${l.username ? `username ${l.username}` : l.email} and password ${l.temporary_password}. You will choose your own password the first time.`

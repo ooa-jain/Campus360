@@ -38,7 +38,7 @@ class Body(BaseModel):
 class LoginIn(Body):
     identifier: Short
     password: AnyPassword
-    who: Literal["student", "faculty", "forum"] | None = None   # which of the three sections was used
+    who: Literal["student", "faculty", "forum", "admin"] | None = None   # which section of the sign-in page was used
 
 
 class CodeAskIn(Body):

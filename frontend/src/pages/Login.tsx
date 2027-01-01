@@ -1,18 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, GraduationCap, Megaphone, Presentation } from 'lucide-react'
+import { ArrowRight, GraduationCap, Megaphone, ShieldCheck, Presentation } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CodeLogin } from '../components/CodeLogin'
 import { Field, Head } from '../components/common'
 import { Roll } from '../components/Motion'
 import { api, useMe, useMeta, useSwitchPerson, type Role, type User } from '../lib/api'
 
-type Door = 'student' | 'faculty' | 'forum'
+type Door = 'student' | 'faculty' | 'forum' | 'admin'
+const THREE: Door[] = ['student', 'faculty', 'forum']   // the admin has a page of their own, /login/admin
 // `tint` picks the arch colour that the home page also uses.
 const doors: Record<Door, { name: string; tint: string; icon: typeof Megaphone; label: string; help: string }> = {
   student: { name: 'Student', tint: 'Student', icon: GraduationCap, label: 'Username, email or register number', help: 'Your class teacher gives you your username and first password. Forgot it? Ask your class teacher for a new one.' },
-  faculty: { name: 'Faculty', tint: 'Faculty', icon: Presentation, label: 'Email', help: 'For faculty and the academic office. No account, or forgot your password? Ask the academic office.' },
+  faculty: { name: 'Faculty', tint: 'Faculty', icon: Presentation, label: 'Email', help: 'No account, or forgot your password? Ask the academic office.' },
   forum: { name: 'Forum', tint: 'Joint', icon: Megaphone, label: 'Forum username', help: 'One login for each campus forum, kept by its team. The academic office creates it.' },
+  admin: { name: 'Admin', tint: 'Faculty', icon: ShieldCheck, label: 'Username or email', help: 'Only for the academic office. Forgot your password? It is set again on the server.' },
 }
 const samples: [Role, string, string][] = [
   ['student', 'a student', 'Events, plan an absence, my library and forums'], ['faculty', 'a teacher', 'Add a class, see its forums, approve and check work'],
@@ -38,10 +40,10 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
 
   // Everyone starts in the book room, unless they were on their way somewhere.
-  if (me.data) return <Navigate to={state?.to ?? '/room'} replace />
+  if (me.data) return <Navigate to={state?.to ?? (me.data.role === 'admin' ? '/admin' : '/room')} replace />
 
   const come = (user: User) => {
-    localStorage.setItem('door', user.role === 'admin' ? 'faculty' : user.role)
+    localStorage.setItem('door', user.role)
     switchPerson(user)
   }
   const enter = async (path: string, body: object) => {
@@ -56,11 +58,11 @@ export default function Login() {
   }
 
   return (
-    <section className="pt-12 pb-20"><div className="wrap grid items-start gap-10 lg:grid-cols-2">
+    <section className="pt-12 pb-20"><div className={`wrap grid items-start gap-10 ${who === 'admin' ? 'max-w-xl!' : 'lg:grid-cols-2'}`}>
       <div>
-        <Head kicker="Sign in" title="Who is coming in?" />
-        <div role="group" aria-label="Choose how you sign in" className="mt-7 grid grid-cols-3 gap-2.5 sm:gap-3.5">
-          {(Object.keys(doors) as Door[]).map(d => {
+        <Head kicker={who === 'admin' ? 'Academic office' : 'Sign in'} title={who === 'admin' ? 'Admin sign-in' : 'Who is coming in?'} />
+        {who !== 'admin' && <div role="group" aria-label="Choose how you sign in" className="mt-7 grid grid-cols-3 gap-2.5 sm:gap-3.5">
+          {THREE.map(d => {
             const Icon = doors[d].icon
             return (
               <button key={d} type="button" aria-pressed={d === who} data-w={doors[d].tint} className={`stop px-2! ${d === who ? 'on' : ''}`} onClick={() => { setError(''); navigate(`/login/${d}`, { replace: true, state }) }}>
@@ -68,7 +70,7 @@ export default function Login() {
               </button>
             )
           })}
-        </div>
+        </div>}
         <div className="card mt-5 grid gap-4">
           <h3>{doors[who].name} login</h3>
           {who === 'student' && meta?.mail && (
@@ -85,8 +87,9 @@ export default function Login() {
           <p className="text-sm text-muted">{doors[who].help}</p>
           </form>)}
         </div>
+        <p className="mt-4 text-sm">{who === 'admin' ? <Link className="font-semibold underline" to="/login/student" replace state={state} onClick={() => setError('')}>Student, faculty or forum sign-in</Link> : <Link className="font-semibold underline" to="/login/admin" replace state={state} onClick={() => setError('')}>Admin sign-in</Link>}</p>
       </div>
-      <div className="lg:pt-10">
+      {who !== 'admin' && <div className="lg:pt-10">
         <p className="big mb-9 hidden text-[clamp(27px,2.9vw,38px)] text-head lg:block"><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></p>
         {sample.length > 0 && <div className="rounded-[22px] bg-sun p-7">
           <h3>Try it with one click</h3>
@@ -101,13 +104,12 @@ export default function Login() {
               )
             })}
           </div>
-          {!sample.some(u => u.role === 'admin') && <p className="mt-4 text-sm">Academic office: use the Faculty sign-in with your own password.</p>}
           {sample.length > 3 && <details className="mt-4 text-sm">
             <summary className="cursor-pointer font-semibold">Other sample people</summary>
             <div className="mt-3 flex flex-wrap gap-2">{sample.map(u => <button key={u.id} className="chip bg-surface" disabled={busy} onClick={() => enter('/auth/demo', { user_id: u.id })}>{u.name}</button>)}</div>
           </details>}
         </div>}
-      </div>
+      </div>}
     </div></section>
   )
 }

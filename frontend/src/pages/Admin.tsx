@@ -41,7 +41,7 @@ function People() {
   const [f, setF] = useState(emptyUser)
   const [paste, setPaste] = useState('')
   const [errors, setErrors] = useState<AddResult['errors']>([])
-  const [shown, setShown] = useState<{ list: Login[]; files?: LoginFile[]; door: 'student' | 'faculty' } | null>(null)
+  const [shown, setShown] = useState<{ list: Login[]; files?: LoginFile[]; door: 'student' | 'faculty' | 'admin' } | null>(null)
   const [q, setQ] = useState('')
   const [looking, setLooking] = useState<User | null>(null)
   if (users.isError) return <Failed error={users.error} retry={users.refetch} />
@@ -59,7 +59,7 @@ function People() {
         // Keep only the lines that failed, so trying again does not add the same people twice.
         if (mode === 'many') setPaste(r.errors.map(e => lines[e.row - 1]).join('\n'))
         setErrors(r.errors.map((e, i) => ({ ...e, row: i + 1 })))
-        if (r.created.length) setShown({ list: r.created, files: r.file ? [{ name: 'people', file: r.file, count: r.created.length }] : [], door: mode === 'many' || f.role === 'student' ? 'student' : 'faculty' })
+        if (r.created.length) setShown({ list: r.created, files: r.file ? [{ name: 'people', file: r.file, count: r.created.length }] : [], door: mode === 'many' || f.role === 'student' ? 'student' : f.role === 'admin' ? 'admin' : 'faculty' })
         if (!r.errors.length) { setMode(''); setF(emptyUser); setPaste('') }
       },
     })

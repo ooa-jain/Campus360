@@ -156,3 +156,15 @@ def test_a_teacher_changes_a_username(live):
     assert TestClient(app).post("/api/auth/login", json={"identifier": "asha.t", "password": a["temporary_password"]}).status_code == 200
     assert teacher.put(f"/api/students/{c['id']}", json={"name": "Chetan Test", "usn": "24TEST0003", "username": "chetan.t"}).status_code == 200
     assert TestClient(app).post("/api/auth/login", json={"identifier": "chetan.t", "password": c["temporary_password"]}).status_code == 200
+
+
+def test_the_admin_has_a_page_of_their_own():
+    from app.set_admin import set_admin
+    set_admin("office", "a-long-made-up-one")
+    enter = lambda who, login="office", word="a-long-made-up-one": TestClient(app).post("/api/auth/login", json={"identifier": login, "password": word, "who": who})
+    assert enter("admin").json()["role"] == "admin"
+    for door in ("faculty", "student", "forum"):
+        assert enter(door).status_code == 403 and "/login/admin" in enter(door).json()["detail"]
+    assert enter("admin", word="not-this-one").status_code == 401
+    with pytest.raises(ValueError):
+        set_admin("office", "admin123")

@@ -8,6 +8,7 @@ import getpass
 import secrets
 import sys
 
+from .config import settings
 from .db import db, ensure_indexes, in_memory
 from .security import hash_password
 
@@ -40,6 +41,6 @@ if __name__ == "__main__":
     if first != getpass.getpass("The same password again: "):
         sys.exit("The two passwords are different. Nothing was changed.")
     try:
-        print(f"Admin login {set_admin(name, first)}. Sign in as: {name.lower()}")
+        print(f"Admin login {set_admin(name, first)}. Open {settings.site_url.rstrip('/')}/login/admin and sign in as: {name.lower()}")
     except ValueError as e:
         sys.exit(f"{e} Nothing was changed.")

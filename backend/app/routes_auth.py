@@ -15,8 +15,8 @@ from .security import COOKIE, LoginThrottle, hash_password, public_user, session
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-# The three sections of the sign-in page, and which accounts belong in each.
-SECTIONS = {"student": ("student",), "faculty": ("faculty", "admin"), "forum": ("forum",)}
+# The three sections of the sign-in page, and the admin page, which is separate. Which accounts belong in each.
+SECTIONS = {"student": ("student",), "faculty": ("faculty",), "forum": ("forum",), "admin": ("admin",)}
 
 
 @router.post("/login")
@@ -39,6 +39,8 @@ def login(body: LoginIn, request: Request, response: Response):
         raise HTTPException(401, "That sign-in did not match. Check your username and password.")
     if body.who and user["role"] not in SECTIONS[body.who]:
         right = next(name for name, roles in SECTIONS.items() if user["role"] in roles)
+        if "admin" in (right, body.who):
+            raise HTTPException(403, f"This account signs in on the {right.capitalize()} page. Open /login/{right} and try again.")
         raise HTTPException(403, f"This account signs in under {right.capitalize()}. Choose {right.capitalize()} above and try again.")
     throttle.clear(key)
     note_sign_in(user)
