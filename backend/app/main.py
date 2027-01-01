@@ -10,7 +10,7 @@ from pymongo.errors import ServerSelectionTimeoutError
 from . import (
     routes_auth, routes_calendar, routes_classes, routes_department, routes_events, routes_forms, routes_forums, routes_misc, routes_notices, routes_plans, routes_profile, routes_proofs, routes_register, routes_requests, routes_teams,
 )
-from . import notices
+from . import mailer, notices
 from .config import settings
 from .db import db, ensure_indexes, in_memory
 from .seed import seed_demo
@@ -27,7 +27,9 @@ async def lifespan(_: FastAPI):
     if settings.demo_mode:
         seed_demo()
     notices.start()
+    mailer.start()
     yield
+    mailer.finish()
     notices.finish()
 
 

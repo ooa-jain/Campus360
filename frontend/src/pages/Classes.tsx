@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUpRight, CalendarDays, CircleCheck, KeyRound, Pencil, Plus, Search, Settings2, Trash2, UserPlus } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, CalendarDays, CircleCheck, KeyRound, Mail, Pencil, Plus, Search, Settings2, Trash2, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -129,7 +129,7 @@ function Students({ c, admin, classes, onLogins, onAdd }: { c: ClassDetail; admi
   const [q, setQ] = useState('')
   const [busy, setBusy] = useState(false)
   const loose = c.id === LOOSE, change = c.change || (admin && loose)
-  const all = c.students, newcomers = all.filter(s => !s.signed_in && s.active)
+  const all = c.students, newcomers = all.filter(s => !s.signed_in && s.active), failed = newcomers.filter(s => s.login_mail === 'failed')
   const list = all.filter(s => `${s.name} ${s.email} ${s.usn ?? ''} ${s.username ?? ''} ${s.section ?? ''} ${s.specialization ?? ''} ${s.forums.map(f => f.name).join(' ')}`.toLowerCase().includes(q.trim().toLowerCase()))
   // Only what differs between the students is worth a line under each name.
   const varies = (['specialization', 'semester', 'section'] as const).filter(k => new Set(all.map(s => s[k])).size > 1)
@@ -153,6 +153,7 @@ function Students({ c, admin, classes, onLogins, onAdd }: { c: ClassDetail; admi
     <div className="card">
       <div className="flex flex-wrap items-center gap-2.5">
         <h3 className="mr-auto">Students · {all.length}</h3>
+        {change && !!meta?.mail && failed.length > 0 && <button className="btn sm ghost" disabled={busy} onClick={() => fresh(failed, `${plural(failed.length, 'email')} could not be sent. Make new passwords for these students and email them again? If the daily limit was reached, do this tomorrow.`)}><Mail size={15} aria-hidden /> Email {failed.length} again</button>}
         {change && newcomers.length > 0 && <button className="btn sm ghost" disabled={busy} onClick={() => fresh(newcomers, `Make new passwords for the ${plural(newcomers.length, 'student')} who have not signed in yet? The ones you sent before stop working.${post}`)}><KeyRound size={15} aria-hidden /> New logins for {newcomers.length} not signed in</button>}
         {c.change && <button className="btn sm" onClick={onAdd}><UserPlus size={15} aria-hidden /> Add students</button>}
       </div>

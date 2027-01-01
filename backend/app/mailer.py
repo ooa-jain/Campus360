@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from email import policy
 from email.message import EmailMessage
+from threading import Event
 
 from . import mail_script
 from .config import settings
@@ -20,9 +21,23 @@ from .security import mail_of
 
 log = logging.getLogger("uvicorn.error")
 _queue = ThreadPoolExecutor(max_workers=1, thread_name_prefix="mail")   # one after the other, behind the page
-_codes = ThreadPoolExecutor(max_workers=2, thread_name_prefix="codes")   # a student waiting for a code must not wait behind a whole class
+# A student waiting for a code must not wait behind a whole class. Google takes about 2 seconds for each, and a code lives for 10 minutes.
+_codes = ThreadPoolExecutor(max_workers=10, thread_name_prefix="codes")
+_stopping = Event()
+PAUSES = (5, 30)   # seconds before the next tries, when the mail server does not answer
 LINES = policy.default.clone(max_line_length=400)   # shorter lines would break the unsubscribe address, and Gmail could not read it
 END = ["", "Campus360, Center for Management Studies"]
+
+
+def start() -> None:
+    """Logins that were still in line when the site stopped are lost, because their passwords are kept nowhere. The teacher sees it and sends new ones."""
+    _stopping.clear()
+    db.users.update_many({"login_mail": "waiting"}, {"$set": {"login_mail": "failed"}})
+
+
+def finish() -> None:
+    """An update of the site does not wait for a long line of emails."""
+    _stopping.set()
 
 
 def by_script() -> bool:
@@ -130,12 +145,12 @@ def _login_text(p: dict, who: str = "student") -> str:
 
 def _logins(people: list[dict], who: str = "student") -> None:
     """A whole class goes out over one connection. A new one is made when the mail server hangs up."""
-    left = list(people)
-    while left:
+    left, tries = list(people), 0
+    while left and not _stopping.is_set():
         before = len(left)
         try:
             with mail_server() as server:
-                while left:
+                while left and not _stopping.is_set():
                     p = left[0]
                     try:
                         server.send_message(compose(p["email"], "Your Campus360 login", _login_text(p, who)))
@@ -148,10 +163,13 @@ def _logins(people: list[dict], who: str = "student") -> None:
                     _note(p, state)
         except Exception as e:
             log.warning("Logins could not be sent: %s", type(e).__name__)
-            if left and len(left) == before:   # not even one went out this time
+            tries = tries + 1 if len(left) == before else 1
+            final = isinstance(e, (mail_script.LimitReached, smtplib.SMTPAuthenticationError))   # waiting does not help
+            if final or tries > len(PAUSES):
                 for p in left:
                     _note(p, "failed")
                 return
+            _stopping.wait(PAUSES[tries - 1])
 
 
 def _note(p: dict, state: str) -> None:

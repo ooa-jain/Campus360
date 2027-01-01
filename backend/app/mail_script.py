@@ -18,6 +18,10 @@ def google(url: str) -> bool:
     return at.scheme == "https" and (host == "script.google.com" or host.endswith(".googleusercontent.com"))
 
 
+class LimitReached(smtplib.SMTPServerDisconnected):
+    """No more today, for anybody."""
+
+
 class _Follow(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not google(newurl):
@@ -38,7 +42,7 @@ def ask(url: str, key: str, **what) -> dict:
     if why == "key":
         raise smtplib.SMTPAuthenticationError(535, b"The key is wrong")
     if why == "limit":
-        raise smtplib.SMTPServerDisconnected("The daily limit of the Google account is reached")   # no use in trying the next person
+        raise LimitReached("The daily limit of the Google account is reached")   # no use in trying the next person
     if why == "address":
         raise smtplib.SMTPRecipientsRefused({str(what.get("to")): (550, b"Not an address")})
     if why:

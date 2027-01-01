@@ -101,3 +101,24 @@ def test_event_emails_do_not_go_this_way(google, monkeypatch):
     monkeypatch.setattr(settings, "demo_mode", False)
     monkeypatch.setattr(settings, "notices_per_day", 1000)
     assert mailer.is_on() and not notices.is_on()
+
+
+def test_a_short_silence_of_google_loses_nobody(as_user, google, monkeypatch):
+    monkeypatch.setattr(mailer, "PAUSES", (0, 0))
+    real, calls = mail_script.ask, []
+
+    def ask(*a, **what):
+        calls.append(1)
+        if len(calls) in (2, 3):
+            raise TimeoutError
+        return real(*a, **what)
+
+    monkeypatch.setattr(mail_script, "ask", ask)
+    assert add_class(as_user, monkeypatch) == ["sent", "sent", None]
+
+
+def test_logins_still_in_line_when_the_site_stops_are_shown_as_failed():
+    from app.db import db
+    db.users.update_one({"_id": "student-a"}, {"$set": {"login_mail": "waiting"}})
+    mailer.start()
+    assert db.users.find_one({"_id": "student-a"})["login_mail"] == "failed"
