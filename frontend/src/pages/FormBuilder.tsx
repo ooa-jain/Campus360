@@ -75,7 +75,7 @@ function FormSettings({ f, set }: { f: FormBody; set: (v: Partial<FormBody>) => 
 const copy = (url: string) => navigator.clipboard.writeText(url).then(() => toast.success('Link copied'), () => toast.error('Select the link and copy it.'))
 
 function ShareForm({ f, busy, onStatus }: { f: CampusForm; busy: boolean; onStatus: (s: FormBody['status']) => void }) {
-  const { data: meta } = useMeta(), url = linkOf(f)
+  const url = linkOf(f)
   if (f.status === 'draft') return (
     <div className="card mt-6 max-w-2xl"><h3 className="text-2xl!">Ready to share?</h3><p className="mt-2">The link starts to work as soon as you share the form. You can still change the form later.</p><button className="btn sun mt-5" disabled={busy || !f.fields.length} onClick={() => onStatus('open')}>Share the form</button></div>
   )
@@ -90,7 +90,6 @@ function ShareForm({ f, busy, onStatus }: { f: CampusForm; busy: boolean; onStat
           <a className="btn sm green" href={`https://wa.me/?text=${encodeURIComponent(`${f.title}\n${url}`)}`} target="_blank" rel="noreferrer"><MessageCircle size={15} aria-hidden /> Share on WhatsApp</a>
           <a className="btn sm ghost" href={url} target="_blank" rel="noreferrer"><ExternalLink size={15} aria-hidden /> Open it</a>
         </div>
-        {meta?.demo && <p className="note">This is a practice account. The link works only in this browser, and only until you sign out.</p>}
         {f.shut && <p className="note r">{f.shut} Whoever opens the link reads this too.</p>}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-sm">
           <span>{f.status === 'open' ? 'Got enough answers? Close it, and open it again whenever you like.' : 'Nobody can answer while it is closed.'}</span>

@@ -136,7 +136,7 @@ function Shelves({ me, books, waiting, chosen }: { me: User; books: Book[]; wait
             {words[1]} <i className="mini" aria-hidden><span key={mini} style={{ background: small.look.cover, color: small.look.ink }}>{small.art}</span></i> {words[2]}
           </span></span>
         </h1>
-        <p>{chosen ? <>Every book now shows <b>{chosen}</b> only.</> : <>Hello, {me.name}. Open a book to start.</>}{!me.profile_done && !me.demo && <> <Link className="underline" to="/account">Finish your profile</Link></>}</p>
+        <p>{chosen ? <>Every book now shows <b>{chosen}</b> only.</> : <>Hello, {me.name}. Open a book to start.</>}{!me.profile_done && <> <Link className="underline" to="/account">Finish your profile</Link></>}</p>
         <CalendarStrip />
       </div>
 

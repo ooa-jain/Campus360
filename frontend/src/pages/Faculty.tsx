@@ -6,7 +6,8 @@ import { Badge, Failed, Field, Head, Loading, Modal, RequestDetail, Stats } from
 import { Arrive } from '../components/Motion'
 import { TeamMark } from '../components/Who'
 import { ClassSwitch } from '../components/TopTabs'
-import { useAct, useMe, useMeta, useRequests, type Req } from '../lib/api'
+import { Proofs } from '../components/Proofs'
+import { useAct, useDepartment, useMe, useMeta, useRequests, type Req } from '../lib/api'
 import { useChosenClass } from '../lib/chosen'
 import { fmtDay, fmtRange, fmtShort, plural } from '../lib/utils'
 
@@ -17,26 +18,28 @@ const Deadline = ({ date, label, today }: { date: string; label: string; today: 
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 /** The same event and the same subject, so one plan fits both. An event students typed in themselves is matched by its name and its days. */
 const together = (a: Req, b: Req) => a.courses[0].code === b.courses[0].code
-  && (a.event_id || b.event_id ? a.event_id === b.event_id : plain(a.event) === plain(b.event) && a.date_from <= b.date_to && b.date_from <= a.date_to)
+  && !a.waiting_for.length === !b.waiting_for.length && (a.event_id || b.event_id ? a.event_id === b.event_id : plain(a.event) === plain(b.event) && a.date_from <= b.date_to && b.date_from <= a.date_to)
 const weekday = (d: string) => new Date(d + 'T00:00Z').getUTCDay()
 const doubtful = (r: Req) => r.track === 'College fests' && ['off', 'other'].includes(r.who?.team.state ?? '')
 
 /** Approving: when the class is, what the student does instead, and who else gets the same plan. */
 function Approve({ r, all, onOpen, decline }: { r: Req; all: Req[]; onOpen: (id: string) => void; decline: () => void }) {
   const act = useAct<{ sent: number; failed: unknown[] }>()
-  const others = all.filter(x => x.id !== r.id && x.status === 'requested' && together(x, r))
+  const others = all.filter(x => x.id !== r.id && x.status === 'requested' && !x.waiting_for.length && together(x, r))
   const before = all.find(x => x.id !== r.id && x.plan && together(x, r))
+  const template = useDepartment().data?.plan_template
   const [text, setText] = useState('')
+  const [lessons, setLessons] = useState('')
   const [due, setDue] = useState(r.submit_by)
   // Someone who is not on a festing team is left out until the teacher ticks them.
   const [on, setOn] = useState<string[]>(() => others.filter(x => !doubtful(x)).map(x => x.id))
   // The time of this class on that weekday, from an earlier plan for the same subject and section.
   const usual = (day: string) => all.filter(x => x.section === r.section && x.courses[0].code === r.courses[0].code).flatMap(x => x.times).find(t => weekday(t.day) === weekday(day))
-  const [times, setTimes] = useState<Record<string, [string, string]>>(() => Object.fromEntries(r.courses[0].days.map(d => { const t = usual(d); return [d, [t?.time_from ?? '', t?.time_to ?? '']] })))
+  const [times, setTimes] = useState<Record<string, [string, string]>>(() => Object.fromEntries(r.courses[0].days.map(d => { const t = r.class_times.find(x => x.day === d) ?? usual(d); return [d, [t?.time_from ?? '', t?.time_to ?? '']] })))
   const ids = [r.id, ...others.filter(x => on.includes(x.id)).map(x => x.id)]
   const send = () => act.mutate({
     path: '/requests/plan-many', done: ids.length > 1 ? `Sent to ${ids.length} students` : 'Approved. The student has the activities.',
-    body: { ids, plan: text, due, times: Object.entries(times).filter(([, [a, b]]) => a && b).map(([day, [time_from, time_to]]) => ({ day, time_from, time_to })) },
+    body: { ids, plan: text, due, lessons, times: Object.entries(times).filter(([, [a, b]]) => a && b).map(([day, [time_from, time_to]]) => ({ day, time_from, time_to })) },
   })
   return (
     <form className="mb-5 grid gap-5 rounded-2xl bg-paper p-5" onSubmit={e => { e.preventDefault(); send() }}>
@@ -51,7 +54,9 @@ function Approve({ r, all, onOpen, decline }: { r: Req; all: Req[]; onOpen: (id:
       <div className="grid gap-3">
         <h3 className="text-base">2. What will they do for {r.courses.map(c => c.name).join(', ')}?</h3>
         {before && !text && <button type="button" className="btn sm ghost justify-self-start" onClick={() => setText(before.plan)}><Copy size={15} aria-hidden /> Use the plan I sent {before.student_name} for this event</button>}
+        {template && !text && <button type="button" className="btn sm ghost justify-self-start" onClick={() => setText(template)}><Copy size={15} aria-hidden /> Start from the assessment plan format</button>}
         <Field label="Activities, one on each line"><textarea className="input bg-surface!" rows={4} required maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={'Read chapter 4\nSolve the CA-2 problem set\nWrite a one-page summary'} /></Field>
+        <Field label="Lessons you will teach on those days (optional, you can write this after the class too)"><textarea className="input bg-surface!" rows={2} maxLength={4000} value={lessons} onChange={e => setLessons(e.target.value)} placeholder="Unit 3: cost of capital" /></Field>
         <div className="max-w-60"><Field label="They submit by (2 days before)"><input className="input bg-surface!" type="date" required value={due} onChange={e => setDue(e.target.value)} /></Field></div>
       </div>
       {others.length > 0 && (
@@ -74,6 +79,19 @@ function Approve({ r, all, onOpen, decline }: { r: Req; all: Req[]; onOpen: (id:
   )
 }
 
+/** What was taught while the student was away. Written before the event or after the class. */
+function Lessons({ r }: { r: Req }) {
+  const act = useAct()
+  const [text, setText] = useState(r.lessons)
+  if (!['planned', 'submitted', 'approved'].includes(r.status)) return null
+  return (
+    <form className="mb-5 grid gap-3 rounded-2xl bg-paper p-5" onSubmit={e => { e.preventDefault(); act.mutate({ path: `/requests/${r.id}/lessons`, method: 'PUT', body: { lessons: text }, done: 'Saved. The student has been told.' }) }}>
+      <Field label="Lessons covered on the missed days"><textarea className="input bg-surface!" rows={2} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder="Unit 3: cost of capital, problems 1 to 4" /></Field>
+      <button className="btn sm justify-self-start" disabled={!text.trim() || text === r.lessons || act.isPending}>Save the lessons</button>
+    </form>
+  )
+}
+
 /** The decision form for the stage this request is at. */
 function Decide({ r, all, onOpen }: { r: Req; all: Req[]; onOpen: (id: string) => void }) {
   const act = useAct()
@@ -83,6 +101,7 @@ function Decide({ r, all, onOpen }: { r: Req; all: Req[]; onOpen: (id: string) =
     act.mutate({ path: `/requests/${r.id}/${path}`, body, done }, { onSuccess: () => { setText(''); setDeclining(false) } })
   const empty = !text.trim() || act.isPending
 
+  if (r.status === 'requested' && r.waiting_for.length) return null   // RequestDetail says who still has to verify the proof
   if (r.status === 'requested') return !declining ? <Approve r={r} all={all} onOpen={onOpen} decline={() => setDeclining(true)} /> : (
     <div className="mb-5 grid gap-3 rounded-2xl bg-paper p-5">
       <Field label={`Why are you declining ${r.student_name}?`}><textarea className="input bg-surface!" rows={3} maxLength={4000} value={text} onChange={e => setText(e.target.value)} /></Field>
@@ -128,6 +147,7 @@ export default function Faculty() {
         <ClassSwitch />
         <Head kicker={chosen.one?.name ?? 'Faculty'} title={me.role === 'admin' ? 'All requests' : 'The faculty desk'} sub="Approve a week before the event and give the activities. The student submits 2 days before. Then check the work." />
         <Stats items={[['To approve', count('requested')], ['To check', count('submitted')], ['Students working', count('planned')], ['Completed', count('approved')]]} />
+        <Proofs />
         <div className="mt-6 flex flex-wrap gap-3">
           <label className="relative min-w-60 flex-1"><span className="sr-only">Search requests</span><Search size={17} className="absolute top-3.5 left-3.5 text-muted" aria-hidden /><input className="input bg-surface! pl-10!" placeholder="Search name, register number, event or course code" value={q} onChange={e => setQ(e.target.value)} /></label>
           <select aria-label="Filter by track" className="input w-auto! bg-surface!" value={track} onChange={e => setTrack(e.target.value)}><option value="">All tracks</option>{[...new Set([...meta.data.tracks, ...all.map(r => r.track)])].map(t => <option key={t}>{t}</option>)}</select>
@@ -149,8 +169,10 @@ export default function Faculty() {
                     {s === 'requested' && group.length === 1 && <span className="mt-1.5 block"><TeamMark r={r} /></span>}
                     {group.filter(doubtful).length > 0 && group.length > 1 && <span className="badge submitted mt-1.5 whitespace-normal!">{group.filter(doubtful).length} not on a festing team</span>}
                     <span className="mt-1 block text-muted">{fmtRange(r.date_from, r.date_to)}<br />{r.courses.map(c => c.name).join(', ')} · {r.hours_logged} of {r.hours_required} h</span>
+                    {s === 'requested' && r.waiting_for.length > 0 && <span className="badge mt-1.5 whitespace-normal!">{r.status_label}</span>}
+                    {r.oe_change && <span className="badge mt-1.5 whitespace-normal!">Changed elective: {r.oe_change.from_name} → {r.oe_change.to_name}</span>}
                     {(s === 'requested' || s === 'planned') && <Deadline date={s === 'requested' ? r.approve_by : r.submit_by} label={s === 'requested' ? 'Approve by' : 'Submits by'} today={meta.data.today} />}
-                    <span className="mt-2 block font-semibold text-link">{s === 'requested' ? 'Approve and give activities →' : s === 'submitted' ? 'Check the work →' : 'View details →'}</span>
+                    <span className="mt-2 block font-semibold text-link">{s === 'requested' && !r.waiting_for.length ? 'Approve and give activities →' : s === 'submitted' ? 'Check the work →' : 'View details →'}</span>
                   </button>
                   )
                 })}
@@ -170,7 +192,7 @@ export default function Faculty() {
         <Head kicker="Planning ahead" title="Who is away, and when" />
         <div className="mt-6"><Calendar requests={list} today={meta.data.today} showNames onOpen={r => setOpenId(r.id)} /></div>
       </div></section>
-      {open && <Modal title={open.event} onClose={() => setOpenId('')} wide><Decide key={open.id + open.status} r={open} all={all.includes(open) ? all : requests.data} onOpen={setOpenId} /><RequestDetail r={open} outcomes={meta.data.outcomes} /></Modal>}
+      {open && <Modal title={open.event} onClose={() => setOpenId('')} wide><Decide key={open.id + open.status} r={open} all={all.includes(open) ? all : requests.data} onOpen={setOpenId} /><Lessons key={open.id} r={open} /><RequestDetail r={open} outcomes={meta.data.outcomes} /></Modal>}
     </>
   )
 }

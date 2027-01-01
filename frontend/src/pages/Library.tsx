@@ -72,9 +72,11 @@ function Activities({ r, code, meta }: { r: Req; code: string; meta: Meta }) {
       <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 text-[22px] break-words">{r.event}</h3><Badge r={r} /></div>
       <p className="mt-1 text-[13px] text-muted">{fmtRange(r.date_from, r.date_to)}. I miss this class on:</p>
       <Days list={r.courses.filter(c => c.code === code).flatMap(c => c.days)} />
-      {r.status === 'requested' && <p className="note mt-4"><b>Waiting for {r.courses[0].faculty_name}.</b> The activities appear on this page as soon as the plan is approved.</p>}
+      {r.status === 'requested' && r.waiting_for.length > 0 && <p className="note mt-4"><b>Your proof is being verified</b> by the {r.waiting_for.join(' and ').toLowerCase()}. Your teacher plans after that.</p>}
+      {r.status === 'requested' && !r.waiting_for.length && <p className="note mt-4"><b>Waiting for {r.courses[0].faculty_name}.</b> The activities appear on this page as soon as the plan is approved.</p>}
       {r.status === 'planned' && <p className={`mt-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${late ? 'bg-tint-coral text-late' : 'bg-tint-sun'}`}>{late ? `Not submitted. It was due on ${fmtDate(r.submit_by)}. Finish it now.` : `Submit by ${fmtDate(r.submit_by)}, before you go.`}</p>}
       <div className="mt-3 grid gap-2"><NoteBox tone="r" title="Sent back">{r.returned}</NoteBox><NoteBox tone="g" title="Teacher's feedback">{r.feedback}</NoteBox></div>
+      {r.lessons && <div className="mt-3"><NoteBox title="Lessons covered on the days I miss">{`\n${r.lessons}`}</NoteBox></div>}
       {r.activities.length > 0 && <h4 className="mt-4 text-[13px] font-bold">Activities from {r.plan_by}</h4>}
       <ul>
         {r.activities.map((text, i) => (

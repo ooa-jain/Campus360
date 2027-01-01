@@ -5,12 +5,12 @@ import secrets
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from . import sheets
-from .config import now_iso
+from .config import now_iso, settings
 from .db import db
 from .routes_requests import notify
 from .schemas import UserIn
@@ -106,13 +106,14 @@ def study(student: dict) -> str:
     return " ".join(filter(None, (student.get("degree") or student.get("department"), student.get("specialization"))))
 
 
-def sign_in_page(request: Request, who: str) -> str:
-    return f"{str(request.base_url).rstrip('/')}/login/{who}"
+def door(who: str) -> str:
+    """Where this kind of user signs in. Students share the address of the site itself."""
+    return settings.site_url.rstrip("/") + ("" if who == "student" else f"/login/{who}")
 
 
-def login_sheet(people: list[dict], request: Request, who: str = "student") -> str:
+def login_sheet(people: list[dict], who: str = "student") -> str:
     """The Excel file with everyone's sign-in details, as base64. It is made once and not kept."""
-    page = sign_in_page(request, who)
+    page = door(who)
     columns = [("Name", 26), ("Username", 24), ("Password", 18), ("Email ID", 32), ("Register number", 18), ("Class", 14), ("Section", 9), ("Semester", 10), ("Degree", 14), ("Specialization", 20), ("Sign-in page", 40), ("Message to send", 90)]
     rows = [[
         p["name"], p["username"], p["temporary_password"], p["email"], p["usn"], *(p.get(k, "") for k in ("class_name", "section", "semester", "degree", "specialization")), page,

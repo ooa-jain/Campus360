@@ -3,6 +3,7 @@ import base64
 
 import pytest
 
+from app.config import settings
 from app.db import db
 from app.directory import all_forums
 
@@ -54,7 +55,7 @@ def test_a_teacher_adds_a_class_and_hands_out_the_logins(as_user):
 
     sheet = table(base64.b64decode(done["file"]))
     first, last = (dict(zip(sheet[0], sheet[i])) for i in (1, 4))
-    assert sheet[0][:4] == ["Name", "Username", "Password", "Email ID"] and "/login/student" in first["Message to send"]
+    assert sheet[0][:4] == ["Name", "Username", "Password", "Email ID"] and f"Open {settings.site_url} and sign in" in first["Message to send"]
     me = first_time(first["Username"], first["Password"])
     assert me.get("/api/auth/me").json()["class_teacher_name"] == "Course in-charge A"
     # A student without an email address signs in with the register number, with or without JUUG in front.

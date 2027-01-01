@@ -243,9 +243,8 @@ def test_admin_adds_people_who_must_change_password(as_user):
     assert c.post("/api/auth/password", json={"current": temp, "new": "a-longer-phrase"}).status_code == 200
     assert c.get("/api/requests").json() == []
 
-    # Real accounts always need their password, and their presence blocks a demo wipe.
+    # Real accounts always need their password.
     assert a.post("/api/auth/demo", json={"user_id": signed["id"]}).status_code == 404
-    assert a.post("/api/admin/reset-demo").status_code == 409
     a.patch(f"/api/admin/users/{signed['id']}", json={"active": False})
     assert c.get("/api/auth/me").status_code == 401
     assert a.patch("/api/admin/users/admin-a", json={"active": False}).status_code == 409

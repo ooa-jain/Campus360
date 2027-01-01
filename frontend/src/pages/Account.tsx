@@ -14,7 +14,7 @@ import { MyRoles } from './EventsCalendar'
 const years = ['1st year', '2nd year', '3rd year', '4th year']
 const semesters = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']
 /** A button that opens the camera or the gallery, shrinks the picture and saves it. */
-export function Upload({ kind, label, longest, what = 'Photo' }: { kind: 'photo' | 'id_card'; label: string; longest: number; what?: string }) {
+export function Upload({ kind, label, longest, what = 'Photo' }: { kind: 'photo' | 'id_card' | 'signature'; label: string; longest: number; what?: string }) {
   const act = useAct()
   const [busy, setBusy] = useState(false)
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -23,7 +23,7 @@ export function Upload({ kind, label, longest, what = 'Photo' }: { kind: 'photo'
     if (!chosen) return
     setBusy(true)
     try {
-      await act.mutateAsync({ path: `/profile/${kind}`, method: 'PUT', body: { image: await shrink(chosen, longest) }, done: kind === 'photo' ? `${what} saved` : 'ID card saved' })
+      await act.mutateAsync({ path: `/profile/${kind}`, method: 'PUT', body: { image: await shrink(chosen, longest) }, done: kind === 'id_card' ? 'ID card saved' : `${what} saved` })
     } catch (error) {
       // Answers from the server are already shown by useAct.
       if (!(error instanceof ApiError)) toast.error((error as Error).message)
@@ -39,7 +39,7 @@ export function Upload({ kind, label, longest, what = 'Photo' }: { kind: 'photo'
   )
 }
 
-function Remove({ kind, what }: { kind: 'photo' | 'id_card'; what: string }) {
+function Remove({ kind, what }: { kind: 'photo' | 'id_card' | 'signature'; what: string }) {
   const act = useAct()
   return <button type="button" className="btn sm ghost" disabled={act.isPending} onClick={() => confirm(`Remove your ${what}?`) && act.mutate({ path: `/profile/${kind}`, method: 'DELETE', done: `Your ${what} was removed` })}><Trash2 size={15} aria-hidden />Remove</button>
 }
@@ -71,7 +71,9 @@ function StudentForm({ me }: { me: User }) {
         <Field label="Email ID"><input {...bind('personal_email')} type="email" maxLength={160} autoComplete="email" /></Field>
         <Field label="Register number (USN)"><input {...bind('usn')} minLength={3} maxLength={40} autoCapitalize="characters" /></Field>
         <Field label="Degree"><input {...bind('degree')} required={false} maxLength={60} placeholder="BBA" /></Field>
-        <Field label="Specialization"><input {...bind('specialization')} required={false} maxLength={60} placeholder="Finance" /></Field>
+        {meta?.specializations.length
+          ? <Field label="Specialization"><select className="input" value={f.specialization} onChange={e => set('specialization')(e.target.value)}><option value="">Not chosen yet</option>{[...new Set([...(f.specialization ? [f.specialization] : []), ...meta.specializations])].map(s => <option key={s}>{s}</option>)}</select></Field>
+          : <Field label="Specialization"><input {...bind('specialization')} required={false} maxLength={60} placeholder="Finance" /></Field>}
         <Field label="Class"><input {...bind('class_name')} maxLength={60} placeholder="BBA" /></Field>
         <Field label="Section"><input {...bind('section')} maxLength={60} placeholder="A" /></Field>
         <Choose label="Year" value={f.year} options={years} onChange={set('year')} />
@@ -220,11 +222,19 @@ export default function Account() {
                   <p className="text-sm text-muted">Upload a clear picture, or just enter your USN. Only you and the academic office can see the card.</p>
                 </div>
               )}
+              {(me.role === 'admin' || me.duties.length > 0) && (
+                <div className="card grid gap-3">
+                  <h3>My signature</h3>
+                  {me.signature && <img src={`/api/people/${me.id}/signature?at=${encodeURIComponent(me.signature)}`} alt="Your signature" className="max-h-28 w-fit rounded-xl border border-line bg-white p-2" />}
+                  <div className="flex flex-wrap gap-2"><Upload kind="signature" label={me.signature ? 'Change my signature' : 'Upload my signature'} longest={700} what="Signature" />{me.signature && <Remove kind="signature" what="signature" />}</div>
+                  <p className="text-sm text-muted">Sign on white paper and take a picture. It is added when you verify the proof of an outside event. Students never see it.</p>
+                </div>
+              )}
               {student && <EventEmails me={me} />}
             </div>
             <div className="grid gap-5">
               {student ? <StudentForm me={me} /> : forum ? <ForumForm me={me} /> : <StaffForm me={me} />}
-              {me.demo ? <p className="note">This is a sample account, so it has no password. Please don't upload a real ID card here.</p> : <PasswordForm me={me} />}
+              <PasswordForm me={me} />
             </div>
           </div>
         </>

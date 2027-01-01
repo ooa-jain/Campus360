@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { FileSpreadsheet, History, Upload as UploadIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { api, useAct, useMe, useMeta, type Login, type User } from '../lib/api'
+import { api, useAct, useMeta, type Login, type User } from '../lib/api'
 import { readFile } from '../lib/campus'
 import { plural } from '../lib/utils'
 import { Field } from './common'
@@ -19,7 +19,7 @@ export type Saved = { classes: { id: string; name: string }[]; created: Login[];
 
 const labels: Record<Detail, string> = { degree: 'Degree', specialization: 'Specialization', class_name: 'Class', section: 'Section', semester: 'Semester' }
 const hints: Record<Detail, string> = { degree: 'BBA', specialization: 'Finance', class_name: 'BBA 2nd year', section: 'A', semester: '' }
-const AT_ONCE = 150, SAMPLE_AT_ONCE = 20   // making passwords safe takes time, so a long list goes in parts. Sample accounts may send fewer.
+const step = 150   // making passwords safe takes time, so a long list goes in parts
 
 /** What everyone in the list has in common, such as the semester. */
 const shared = (rows: Person[], k: Detail) => { const all = new Set(rows.map(r => r[k]).filter(Boolean)); return all.size === 1 ? [...all][0] : '' }
@@ -38,7 +38,6 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
   into?: { id: string; name: string }; teachers?: User[]; earlier?: number; onSaved: (s: Saved) => void; onHandle?: (id: string) => void
 }) {
   const { data: meta } = useMeta()
-  const step = useMe().data?.demo ? SAMPLE_AT_ONCE : AT_ONCE
   const qc = useQueryClient()
   const read = useAct<Read>()
   const [list, setList] = useState<Read | null>(null)
@@ -164,13 +163,14 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
       {list.missing.length > 0 && good.length > 0 && (
         <fieldset className="rounded-[18px] bg-paper p-5">
           <legend className="sr-only">Details for everyone</legend>
+          <datalist id="specializations">{meta?.specializations.map(s => <option key={s} value={s} />)}</datalist>
           <p className="mb-3 text-sm"><b>For everyone in this list.</b> Your list does not have these. Events are matched by semester and specialization, so they are worth filling in.</p>
           <div className="two">
             {list.missing.map(k => (
               <Field key={k} label={labels[k]}>
                 {k === 'semester'
                   ? <select className="input" value={fill[k] ?? ''} onChange={e => setFill({ ...fill, [k]: e.target.value })}><option value="">Leave empty</option>{meta?.semesters.map(s => <option key={s}>{s}</option>)}</select>
-                  : <input className="input" maxLength={60} placeholder={hints[k]} value={fill[k] ?? ''} onChange={e => setFill({ ...fill, [k]: e.target.value })} />}
+                  : <input className="input" maxLength={60} list={k === 'specialization' ? 'specializations' : undefined} placeholder={hints[k]} value={fill[k] ?? ''} onChange={e => setFill({ ...fill, [k]: e.target.value })} />}
               </Field>
             ))}
           </div>
@@ -188,7 +188,7 @@ export function UploadClass({ into, teachers, earlier = 0, onSaved, onHandle }: 
       </table></div>
       {count('new') > 0 && (meta?.mail
         ? <label className="opt"><input type="checkbox" checked={send} onChange={e => setSend(e.target.checked)} /><span><b>Email each student their own login</b><br />{plural(good.filter(r => r.state === 'new' && r.email).length, 'new student')} {good.filter(r => r.state === 'new' && r.email).length === 1 ? 'has' : 'have'} an email address in this list. Check the names and addresses above first.</span></label>
-        : <p className="note">{meta?.demo ? 'This practice account sends no emails.' : 'Email is not set up on this site yet, so you hand out the logins yourself.'} You get them in an Excel file next.</p>)}
+        : <p className="note">Email is not set up on this site yet, so you hand out the logins yourself. You get them in an Excel file next.</p>)}
       <div className="flex flex-wrap items-center gap-2.5">
         <button className="btn" disabled={!good.length || !!busy}>{busy || (into ? `Add ${plural(good.length, 'student')}` : parts.length > 1 ? `Create ${parts.length} classes` : 'Create the class')}</button>
         <button type="button" className="btn ghost" disabled={!!busy} onClick={() => setList(null)}>Choose another list</button>

@@ -66,15 +66,13 @@ function Subscribe({ onClose }: { onClose: () => void }) {
   const feed = useFeed()
   const url = feed.data && location.origin + feed.data.path
   const local = ['localhost', '127.0.0.1'].includes(location.hostname)
-  const { data: meta } = useMeta()
   return (
     <Modal title="Add all events to Google Calendar" onClose={onClose}>
       <div className="grid gap-4 text-sm">
         <p>Google Calendar opens and asks you to add the calendar. Choose <b>Add</b>. New events and changed dates then arrive by themselves, though Google can take up to a day to show them.</p>
         {feed.isError && <p className="note r" role="alert">{feed.error.message}</p>}
-        {meta?.demo && <p className="note">Sample accounts cannot be connected to Google Calendar. Sign in with your own account to add the real events.</p>}
-        {local && !meta?.demo && <p className="note">This works only on the online site. Google cannot reach a site running on your own computer.</p>}
-        {url && !meta?.demo && (
+        {local && <p className="note">This works only on the online site. Google cannot reach a site running on your own computer.</p>}
+        {url && (
           <>
             <a className="btn justify-self-start" target="_blank" rel="noreferrer" href={'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(url.replace(/^https?:/, 'webcal:'))}><CalendarPlus size={17} /> Open Google Calendar</a>
             <Field label="For Outlook or an iPhone, subscribe with this link"><input className="input" readOnly value={url} onFocus={e => e.target.select()} /></Field>

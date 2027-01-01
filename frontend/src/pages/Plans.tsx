@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Badge, Failed, Head, Loading, Modal, RequestDetail } from '../components/common'
 import { PlanBoard, PlanTabs, isView } from '../components/PlanBoard'
+import { Timetable } from '../components/Timetable'
 import { useAct, useMe, useMeta, useRequests, type Req } from '../lib/api'
 import { whenOf } from '../lib/campus'
 import { fmtShort } from '../lib/utils'
@@ -31,7 +32,7 @@ function Trip({ list, today, open }: { list: Req[]; today: string; open: (id: st
           <p className="mt-1 text-sm text-muted">{whenOf(r)}{r.host && ` · ${r.host}`}</p>
           {r.event_id && <p className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-good"><CalendarCheck size={15} aria-hidden /> On the events calendar</p>}
         </div>
-        {live.length > 0 && !over && <span className={`rounded-full px-4 py-2 text-sm font-bold ${submitted ? 'bg-green text-white' : 'bg-sun'}`}>{submitted ? 'Ready to go' : approved ? 'Finish your activities' : 'Waiting for your teacher'}</span>}
+        {live.length > 0 && !over && <span className={`rounded-full px-4 py-2 text-sm font-bold ${submitted ? 'bg-green text-white' : 'bg-sun'}`}>{submitted ? 'Ready to go' : approved ? 'Finish your activities' : live.some(x => x.waiting_for.length && x.status === 'requested') ? 'Proof is being verified' : 'Waiting for your teacher'}</span>}
       </div>
       {live.length > 0 && (
         <ol className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -95,6 +96,7 @@ function MyPlans() {
         {coming.map(t => <Trip key={t[0].trip} list={t} today={today} open={setOpenId} />)}
         {!coming.length && <p className="note max-w-xl">Nothing planned yet. Going for a match or a fest? Choose <b>Plan my absence</b>.</p>}
       </div>
+      <details className="card mt-6"><summary className="cursor-pointer font-semibold">My class timetable</summary><Timetable /></details>
       {past.length > 0 && (
         <details className="mt-6"><summary className="cursor-pointer font-semibold">Finished and cancelled ({past.length})</summary>
           <div className="mt-4 grid gap-5">{past.map(t => <Trip key={t[0].trip} list={t} today={today} open={setOpenId} />)}</div>

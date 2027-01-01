@@ -2,7 +2,6 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import practice
 from app.config import settings
 from app.main import app
 from app.routes_forms import crowd
@@ -97,12 +96,3 @@ def test_a_form_that_registers_for_an_event(as_user):
     assert TestClient(app).get(f"/api/public/forms/{form['code']}").json()["event"]["venue"]
     forum.post(f"/api/events/{own}/cancel", json={"reason": "Rain all day"})
     assert send(form["code"], **GOOD).json()["detail"] == "This event is cancelled."
-
-
-def test_a_practice_form_is_not_on_the_real_site(monkeypatch):
-    monkeypatch.setattr(settings, "demo_mode", False)
-    c = TestClient(app)
-    assert c.post("/api/auth/login", json={"identifier": "demo.forum", "password": settings.demo_password}).status_code == 200
-    form = made(c)
-    assert c.get(f"/api/public/forms/{form['code']}").status_code == 200 and TestClient(app).get(f"/api/public/forms/{form['code']}").status_code == 404
-    practice._visits.clear()

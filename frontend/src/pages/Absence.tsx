@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Failed, Field, Loading } from '../components/common'
 import { DayLeaf } from '../components/EventCard'
 import { PlanTabs } from '../components/PlanBoard'
-import { useAct, useCourses, useEvents, useMeta, useRequests, type CampusEvent, type Course, type Meta, type Req } from '../lib/api'
+import { useAct, useCourses, useEvents, useMe, useMeta, useRequests, type CampusEvent, type Course, type Meta, type Req } from '../lib/api'
 import { addDays, isTwin, off, useCalendar, type CalEvent } from '../lib/calendar'
 import { clashes, hoursOf, isGoing } from '../lib/campus'
 import { shrink } from '../lib/picture'
@@ -99,6 +99,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
   const [day, setDay] = useState('')
   const [month, setMonth] = useState((start ? first(start) : meta.today).slice(0, 7))
   const [missed, setMissed] = useState<Record<string, string[]>>({})
+  const [before, setBefore] = useState('')    // the open elective they had until now
   const [none, setNone] = useState(false)     // takes part without missing a class
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [proof, setProof] = useState('')
@@ -115,11 +116,13 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
   const full = joins && left === 0
   const kind = KINDS.find(k => k.id === kindId)
   const picked = !!event || own
+  const { data: me } = useMe(), electives = courses.filter(c => c.elective)
   const days = eventDays(f.date_from, f.date_to), codes = none ? [] : Object.keys(missed)
   const near = courses.filter(c => every || c.mine !== false || c.code in missed)
   const hours = courses.filter(c => codes.includes(c.code)).reduce((a, c) => a + c.hours, 0)
   const short = !!f.date_from && f.date_from < addDays(meta.today, ASK_DAYS)
   const name = event?.title ?? f.event.trim()
+  const elective = electives.find(c => codes.includes(c.code)), known = electives.find(c => c.code === me?.oe)
   const clash = post ? clashes(post, campus) : []
   const already = event ? plans.filter(r => r.event_id === event.id).map(r => r.courses[0].code) : []
   const time = post ? hoursOf(post) : hoursOf({ time_from: f.time_from || null, time_to: f.time_to || null })
@@ -150,7 +153,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
       own && f.date_from === f.date_to && !!f.time_from && !!f.time_to && f.time_to <= f.time_from && 'The event ends before it starts',
       own && !proof && 'Add proof that you are enrolled', own && !!f.link && !/^https?:\/\/\S+$/.test(f.link) && 'The link must start with https://', full && 'All seats are taken. Choose another event'],
     [!kind && 'Choose what kind of event it is', !none && !codes.length && (joins ? 'Tick the classes you will miss, or say that you miss none' : 'Tick the classes you will miss'),
-      codes.some(c => !missed[c].length) && 'Choose at least one day for each class', joins && post!.questions.some(x => x.required && !answers[x.id]?.trim()) && 'Answer the questions of the organiser'],
+      electives.filter(c => codes.includes(c.code)).length > 1 && 'Tick only the open elective you take now', codes.some(c => !missed[c].length) && 'Choose at least one day for each class', joins && post!.questions.some(x => x.required && !answers[x.id]?.trim()) && 'Answer the questions of the organiser'],
     [],
   ].map(list => list.filter(Boolean) as string[])
   const reach = missing[0].length ? 0 : missing[1].length ? 1 : 2
@@ -169,7 +172,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
       const made = await act.mutateAsync({ path: '/requests', body: {
         track: kind!.track, event_id: event?.id ?? '', event: event ? '' : f.event, host: event ? '' : f.host, link: event ? '' : f.link, note: f.note, proof: own ? { image: proof } : null,
         time_from: event ? null : f.time_from || null, time_to: event ? null : f.time_to || null,
-        date_from: f.date_from, date_to: f.date_to, courses: codes.map(code => ({ code, days: missed[code] })),
+        date_from: f.date_from, date_to: f.date_to, courses: codes.map(code => ({ code, days: missed[code] })), oe_from: elective ? before : '',
       } }).catch(() => null)   // the reason is already on screen
       if (!made) return
     }
@@ -212,7 +215,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
       </>}
     </> : own ? <>
       <h2 className="cb-title">My event is not here</h2>
-      <p className="text-sm">Add sports or an event at another college yourself, with proof. Your teachers check it. <button type="button" className="font-semibold underline" onClick={() => { setOwn(false); drop() }}>Back to the list</button></p>
+      <p className="text-sm">Add sports or an event at another college yourself, with proof. The department checks the proof first, then your teachers plan. <button type="button" className="font-semibold underline" onClick={() => { setOwn(false); drop() }}>Back to the list</button></p>
       <Field label="Name of the event"><input {...bind('event')} maxLength={160} placeholder="e.g. Inter-college management fest" /></Field>
       <div className="two">
         <Field label="First day"><input className="input" type="date" min={meta.today} value={f.date_from} onChange={e => { dates(e.target.value, f.date_to < e.target.value ? e.target.value : f.date_to); if (e.target.value >= meta.today) setMonth(e.target.value.slice(0, 7)) }} /></Field>
@@ -250,7 +253,7 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
             <div key={c.code} className="opt flex-wrap">
               <label className="flex w-full cursor-pointer items-start gap-3">
                 <input type="checkbox" checked={on} disabled={asked} onChange={e => setMissed(e.target.checked ? { ...missed, [c.code]: days } : Object.fromEntries(Object.entries(missed).filter(([k]) => k !== c.code)))} />
-                <span><b>{c.name}</b><br /><small>{asked ? 'You already asked this teacher' : `${c.code} · ${c.faculty_name}`}</small></span><em>{c.hours} h</em>
+                <span><b>{c.name}</b><br /><small>{asked ? 'You already asked this teacher' : `${c.code} · ${c.faculty_name}${c.elective ? ' · Open elective' : ''}`}</small></span><em>{c.hours} h</em>
               </label>
               {on && days.length > 1 && days.length <= 14 && (
                 <div className="flex w-full flex-wrap gap-1.5 pl-7.5" role="group" aria-label={`Days you miss ${c.name}`}>
@@ -260,12 +263,15 @@ function Book({ meta, courses, open, campus, plans, start, startKind, startOwn }
             </div>
           )
         })}
-        {near.length < courses.length && <button type="button" className="justify-self-start text-sm font-semibold underline" onClick={() => setEvery(true)}>Show {courses.length - near.length} more from other semesters</button>}
+        {near.length < courses.length && <button type="button" className="justify-self-start text-sm font-semibold underline" onClick={() => setEvery(true)}>Show {courses.length - near.length} more subjects</button>}
       </>}
     </>
     rightPage = <>
       <h2 className="cb-title">A few details</h2>
       <div><p className="mb-2 text-sm font-semibold">What kind of event is it?</p><div className="flex flex-wrap gap-2">{KINDS.map(k => <button key={k.id} type="button" aria-pressed={k.id === kindId} className={`chip ${k.id === kindId ? 'on' : ''}`} onClick={() => setKind(k.id)}>{k.title}</button>)}</div></div>
+      {elective && (known
+        ? known.code !== elective.code && <p className="note">You had <b>{known.name}</b> before. Both teachers are told that you changed to <b>{elective.name}</b>.</p>
+        : electives.length > 1 && <Field label="Did you change your open elective? Which one did you have before?"><select className="input" value={before} onChange={e => setBefore(e.target.value)}><option value="">I did not change it</option>{electives.filter(c => c.code !== elective.code).map(c => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>)}
       {own && kindId === 'fest' && <p className="note">Only students on a festing team go to fests at other colleges. Your teacher sees whether you are on the list.</p>}
       {joins && post!.questions.map(x => {
         const box = { className: 'input', maxLength: 2000, value: answers[x.id] ?? '', onChange: (e: { target: { value: string } }) => setAnswers({ ...answers, [x.id]: e.target.value }) }

@@ -30,7 +30,7 @@ main() {
   echo "Version: $(git -C "$root" log -1 --format='%h %s')"
 }
 
-# An earlier version set up a second site, campus360-demo. The sample logins are on the real site now.
+# An earlier version set up a second site, campus360-demo.
 remove_old_demo() {
   local unit=/etc/systemd/system/campus360-demo.service
   [ -f "$unit" ] || [ -d /var/www/campus360-demo ] || return 0

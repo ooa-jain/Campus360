@@ -3,6 +3,7 @@ import { KeyRound, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Avatar, pictureOf } from '../components/Avatar'
 import { Failed, Field, Head, Loading, Modal } from '../components/common'
+import { DepartmentCard } from '../components/Department'
 import { ForumLogins } from '../components/ForumLogins'
 import { MailCard } from '../components/MailCard'
 import { NoticeReport } from '../components/NoticeReport'
@@ -12,7 +13,7 @@ import { plural } from '../lib/utils'
 
 type AddResult = { created: Login[]; errors: { row: number; error: string }[]; file: string }
 const emptyUser = { role: 'student', name: '', email: '', usn: '', section: '', semester: '', department: '' }
-const emptyCourse = { code: '', name: '', semester: '', concept: '', assessment: '', hours: 4, faculty_id: '' }
+const emptyCourse = { code: '', name: '', semester: '', concept: '', assessment: '', hours: 4, faculty_id: '', elective: false }
 
 const roleNames: Record<string, string> = { student: 'Student', faculty: 'Faculty', admin: 'Admin' }
 
@@ -123,7 +124,7 @@ function Courses() {
   const [f, setF] = useState<typeof emptyCourse | null>(null)
   const [editing, setEditing] = useState(false)
   const faculty = users.data?.filter(u => u.role === 'faculty' && u.active) ?? []
-  const edit = ({ faculty_name: _, mine: __, semester = '', ...c }: Course) => { setEditing(true); setF({ ...c, semester }) }
+  const edit = ({ faculty_name: _, mine: __, semester = '', elective = false, ...c }: Course) => { setEditing(true); setF({ ...c, semester, elective }) }
   const bind = (k: 'code' | 'name' | 'concept' | 'assessment') => ({ className: 'input', required: true, maxLength: 160, value: f![k], onChange: (e: { target: { value: string } }) => setF({ ...f!, [k]: e.target.value }) })
   return (
     <div className="card mt-6">
@@ -134,7 +135,7 @@ function Courses() {
       <div className="table-wrap mt-3"><table className="data min-w-[680px]">
         <thead><tr><th>Course</th><th>Semester</th><th>Concept</th><th>Assessment</th><th>In-charge</th><th>Hours</th><th></th></tr></thead>
         <tbody>{courses.data?.map(c => (
-          <tr key={c.code}><td><b>{c.code}</b> {c.name}</td><td>{c.semester || 'All'}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td>
+          <tr key={c.code}><td><b>{c.code}</b> {c.name}</td><td>{c.semester || 'All'}{c.elective && <span className="block text-[13px]">Open elective</span>}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td>
             <td><div className="flex gap-2"><button className="btn sm ghost" onClick={() => edit(c)}>Edit</button><button className="px-1 text-[13px] font-semibold underline" onClick={() => confirm(`Remove ${c.code}? Past requests keep their details.`) && act.mutate({ path: `/admin/courses/${c.code}`, method: 'DELETE', done: `${c.code} removed` })}>Remove</button></div></td></tr>
         ))}</tbody>
       </table></div>
@@ -151,6 +152,7 @@ function Courses() {
               <Field label="Notional hours"><input className="input" type="number" min={1} max={60} required value={f.hours} onChange={e => setF({ ...f, hours: Number(e.target.value) })} /></Field>
               <Field label="Course in-charge"><select className="input" required value={f.faculty_id} onChange={e => setF({ ...f, faculty_id: e.target.value })}><option value="" disabled>Choose</option>{faculty.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></Field>
             </div>
+            <label className="opt"><input type="checkbox" checked={f.elective} onChange={e => setF({ ...f, elective: e.target.checked })} /><span><b>This is an open elective</b><br />A student takes one at a time. If they change it, both teachers are told.</span></label>
             <button className="btn justify-self-start" disabled={act.isPending}>Save course</button>
           </form>
         </Modal>
@@ -160,23 +162,15 @@ function Courses() {
 }
 
 export default function Admin() {
-  const { data: me } = useMe()
-  const { data: meta } = useMeta()
-  const act = useAct()
   return (
     <section className="pt-9 pb-16"><div className="wrap">
-      <Head kicker="Academic office" title="People, forums and courses" sub="Add people, create the login of each forum, name each course in-charge and keep the current unit up to date." />
+      <Head kicker="Academic office" title="People, forums and courses" sub="Add people, create the login of each forum, and set up the department: who teaches what, the timetable and who verifies." />
+      <DepartmentCard />
       <People />
       <ForumLogins />
       <Courses />
       <MailCard />
       <NoticeReport />
-      {meta?.demo && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] bg-sun p-6">
-          <div><h3>Reset sample data</h3><p className="text-sm">Puts the sample people and requests back as they were.{!me?.demo && ' It refuses to run once real accounts exist.'}</p></div>
-          <button className="btn navy" disabled={act.isPending} onClick={() => confirm('Delete everything and reload the sample data?') && act.mutate({ path: '/admin/reset-demo', done: 'Sample data restored' })}>Reset</button>
-        </div>
-      )}
     </div></section>
   )
 }

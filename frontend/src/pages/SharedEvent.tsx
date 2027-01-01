@@ -34,7 +34,7 @@ export default function SharedEvent({ children }: { children: ReactNode }) {
         <div className="card mt-6 grid gap-3">
           <h3>{e.open ? 'Apply now' : 'Applications are closed'}</h3>
           {e.open && <p className="text-sm">Sign in once with your student login. The form opens with your name, register number and class filled in{e.questions.length ? `, and asks you: ${e.questions.join(' · ')}` : ''}.</p>}
-          <Link className="btn green justify-self-start" to="/login/student" state={{ to: pathname }}>{e.open ? 'Sign in and apply' : 'Sign in'}</Link>
+          <Link className="btn green justify-self-start" to="/" state={{ to: pathname }}>{e.open ? 'Sign in and apply' : 'Sign in'}</Link>
           {e.open && e.register_by && <p className="text-sm text-muted">Closes on {fmtDate(e.register_by)}.</p>}
         </div>
         <p className="mt-6 break-words whitespace-pre-line">{e.about}</p>

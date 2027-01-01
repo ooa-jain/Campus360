@@ -98,7 +98,16 @@ export function RequestDetail({ r, outcomes }: { r: Req; outcomes: Record<string
           <tbody>{r.courses.map(c => <tr key={c.code}><td><b>{c.code}</b><br />{c.name}</td><td>{c.days.map(d => { const at = r.times.find(t => t.day === d); return <span key={d} className="block whitespace-nowrap">{fmtShort(d)}{at && `, ${clock(at.time_from)} to ${clock(at.time_to)}`}</span> })}</td><td>{c.concept}</td><td>{c.assessment}</td><td>{c.faculty_name}</td><td>{c.hours}</td></tr>)}</tbody>
         </table>
       </div>
+      {r.waiting_for.length > 0 && r.status === 'requested' && <p className="note"><b>The proof is being verified.</b> Waiting for the {r.waiting_for.join(' and ').toLowerCase()}. Teachers plan after that.</p>}
+      {r.checks.length > 0 && (
+        <div className="flex flex-wrap gap-3">{r.checks.map(c => (
+          <div key={c.duty} className="rounded-2xl border border-line p-3"><b>{c.title}</b><span className="block text-muted">Verified by {c.by}, {fmtDate(c.at)}</span>
+            {r.who !== undefined && <img src={`/api/requests/${r.id}/signature/${c.duty}`} alt={`Signature of ${c.by}`} className="mt-2 max-h-16 rounded bg-white" />}</div>
+        ))}</div>
+      )}
+      {r.oe_change && <p className="note"><b>Open elective changed:</b> from {r.oe_change.from_name} to {r.oe_change.to_name}.</p>}
       <HoursBar r={r} />
+      <NoteBox tone="g" title="Lessons covered on the missed days">{r.lessons && `\n${r.lessons}`}</NoteBox>
       <NoteBox title="Note from the student">{r.sdl}</NoteBox>
       <NoteBox title={`Activities from ${r.plan_by}`}>{r.plan && `\n${r.activities.map((a, i) => `${i + 1}. ${a}`).join('\n')}\nSubmit by ${fmtDate(r.submit_by)}`}</NoteBox>
       <NoteBox tone="r" title={r.status === 'declined' ? 'Declined' : 'Sent back'}>{r.returned}</NoteBox>

@@ -4,7 +4,8 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Failed, Head, Loading, Stats } from '../components/common'
 import { Flood, Reveal, Roll } from '../components/Motion'
-import { api, useMeta } from '../lib/api'
+import { SignIn } from '../components/SignIn'
+import { api, useMe, useMeta } from '../lib/api'
 import { DownloadApp } from '../components/DownloadApp'
 import { file } from '../lib/file'
 
@@ -23,7 +24,7 @@ const pillarText: Record<string, string> = {
 }
 
 export default function Home() {
-  const meta = useMeta()
+  const meta = useMeta(), me = useMe()
   const stats = useQuery({
     queryKey: ['stats'],
     queryFn: () => api<{ requests: number; approved: number; hours: number; recognitions: number }>('/public/stats'),
@@ -49,17 +50,20 @@ export default function Home() {
 
   return (
     <>
-      <header className="wrap flex min-h-[calc(100svh-106px)] md:min-h-[calc(100svh-169px)] xl:min-h-[calc(100svh-109px)] flex-col justify-center py-8">
-        <h1 className="big text-[clamp(20px,min(6.6vw,14svh),84px)]"><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></h1>
+      <header className={`wrap grid items-center gap-8 py-8 md:min-h-[calc(100svh-169px)] xl:min-h-[calc(100svh-109px)] ${me.data ? 'min-h-[calc(100svh-106px)]' : 'lg:grid-cols-[1.25fr_1fr] lg:gap-12'}`}>
+        <div className="min-w-0">
+        <h1 className={`big ${me.data ? 'text-[clamp(20px,min(6.6vw,14svh),84px)]' : 'text-[min(6vw,50px)] lg:text-[clamp(30px,3.25vw,46px)]'}`}><Roll text="Perform the best." /><br /><Roll text="Raise the bar." from={0.22} /></h1>
         <p className="mt-5 mb-6 max-w-[500px] text-muted">
           Enablement of Academic Advancement and Assurance of Learning (EAA &amp; AoL). Represent JAIN in fests, sports and forum events, with every class you miss covered before you go.
         </p>
         <div className="relative z-10 flex flex-wrap gap-3">
-          <Link className="btn" to="/room">Open student portal <ArrowRight size={17} /></Link>
+          {me.data && <Link className="btn" to="/room">Open my room <ArrowRight size={17} /></Link>}
           <Link className="btn sun" to="/how-it-works"><CirclePlay size={18} /> Watch how it works</Link>
-          <Link className="btn ghost" to="/faculty">Faculty desk</Link>
           <DownloadApp className="btn navy" />
         </div>
+        </div>
+        {/* The address of the site is the one link students need, so they sign in right here. */}
+        {me.isSuccess && !me.data && <div id="sign-in" className="max-lg:order-first"><SignIn who="student" /></div>}
       </header>
 
       <section className="sec bg-surface"><div className="wrap">
@@ -75,7 +79,7 @@ export default function Home() {
 
       {!!stats.data?.requests && (
         <section className="pt-16"><div className="wrap">
-          <Head kicker={meta.data?.demo ? 'Live from the database · sample data' : 'Live from the database'} title="Where things stand today" />
+          <Head kicker="Live from the database" title="Where things stand today" />
           <Stats items={[['Active requests', stats.data.requests], ['Approved', stats.data.approved], ['Learning hours logged', stats.data.hours], ['Letters issued', stats.data.recognitions]]} />
         </div></section>
       )}

@@ -2,13 +2,14 @@ import smtplib
 from dataclasses import replace
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import ValidationError
 
 from . import mail_settings, mailer
 from .accounts import create_user, first_error, login_sheet, renew
 from .config import settings, today
-from .db import db, in_memory, is_sample, visit
+from .db import db, in_memory, is_sample
+from .department import is_for, setup, teachers_of
 from .mail_settings import Way
 from .reference import EVENT_KINDS, FORUM_COLORS, FORUM_ROLES, LATER_TRACKS, OUTCOMES, PILLARS, RECOGNITIONS, SEMESTERS, STATUSES, STEPS, TRACKS, semester_of
 from .routes_calendar import remind
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/api")
 
 
 def course_out(c: dict) -> dict:
-    return {"code": c["_id"], **{k: c[k] for k in COURSE_KEYS}, "semester": c.get("semester", "")}
+    return {"code": c["_id"], **{k: c[k] for k in COURSE_KEYS}, "semester": c.get("semester", ""), "elective": c.get("elective", False)}
 
 
 @router.get("/meta", tags=["public"])
@@ -31,7 +32,7 @@ def meta():
     return {
         "steps": STEPS, "tracks": TRACKS, "outcomes": OUTCOMES, "pillars": PILLARS, "statuses": STATUSES,
         "recognitions": RECOGNITIONS, "demo": is_sample(), "in_memory": in_memory, "today": today().isoformat(),
-        "event_kinds": EVENT_KINDS, "forum_roles": FORUM_ROLES, "forum_colors": FORUM_COLORS, "semesters": SEMESTERS,
+        "event_kinds": EVENT_KINDS, "forum_roles": FORUM_ROLES, "forum_colors": FORUM_COLORS, "semesters": SEMESTERS, "specializations": setup()["specializations"],
         "mail": mailer.is_on() and not is_sample(),   # can students get codes and logins by email
     }
 
@@ -50,8 +51,18 @@ def public_stats():
 @router.get("/courses", tags=["courses"])
 def courses(user: dict = Depends(academic)):
     """`mine` marks the subjects of a student's own semester, and those without one. The page shows these first."""
-    now = semester_of(user.get("semester") or "") if user["role"] == "student" else ""
-    return [{**course_out(c), "mine": not now or c.get("semester", "") in ("", now)} for c in db.courses.find().sort("_id", 1)]
+    found = list(db.courses.find().sort("_id", 1))
+    if user["role"] != "student":
+        return [{**course_out(c), "mine": True} for c in found]
+    now, rows = semester_of(user.get("semester") or ""), list(db.teaching.find())
+    people = {u["_id"]: u["name"] for u in db.users.find({"role": "faculty", "active": True}, {"name": 1})}
+    taught = {r["code"] for r in rows if is_for(r, user) and r["section"]}   # the faculty mapping of their own section, if there is one
+    made = []
+    for c in found:
+        who = teachers_of(c, user, rows, people)
+        mine = c["_id"] in taught or c.get("elective", False) if taught else True
+        made.append({**course_out(c), "faculty_id": who[0]["id"], "faculty_name": " and ".join(t["name"] for t in who), "mine": mine and (not now or c.get("semester", "") in ("", now))})
+    return made
 
 
 @router.get("/notifications", tags=["notifications"])
@@ -123,10 +134,8 @@ def users(user: dict = Depends(admin_only)):
 
 
 @router.post("/admin/users", status_code=201, tags=["admin"])
-def add_users(body: UsersIn, request: Request, user: dict = Depends(admin_only)):
+def add_users(body: UsersIn, user: dict = Depends(admin_only)):
     """Add one or many people. Temporary passwords are returned once and never stored in plain text."""
-    if visit.get() and len(body.users) > 20:
-        raise HTTPException(422, "The demo adds up to 20 people at a time.")
     created, errors = [], []
     for i, row in enumerate(body.users, 1):
         try:
@@ -136,7 +145,7 @@ def add_users(body: UsersIn, request: Request, user: dict = Depends(admin_only))
         except (ValidationError, TypeError) as e:
             errors.append({"row": i, "error": first_error(e)})
     students = [c for c in created if c["username"]]   # only students get a username
-    return {"created": created, "errors": errors, "file": login_sheet(students, request) if students else ""}
+    return {"created": created, "errors": errors, "file": login_sheet(students) if students else ""}
 
 
 @router.patch("/admin/users/{user_id}", tags=["admin"])
@@ -197,7 +206,7 @@ def mail_trouble(e: Exception, script: bool) -> HTTPException:
 def save_mail(body: MailSettingsIn, user: dict = Depends(admin_only)):
     """Tries the new settings first. When they do not work, the present ones stay."""
     if is_sample():
-        raise HTTPException(409, "A practice visit cannot change the email settings.")
+        raise HTTPException(409, "Sample data cannot change the email settings.")
     left = None
     if body.way == "server":
         mail_settings.forget()
@@ -228,16 +237,4 @@ def mail_test(body: MailTestIn, user: dict = Depends(admin_only)):
         mailer.deliver(body.to, "Campus360 can send email", "This is a test. Teachers will get an email like this when a student sends a request.")
     except (OSError, smtplib.SMTPException) as e:
         raise mail_trouble(e, mailer.by_script()) from None
-    return {"ok": True}
-
-
-@router.post("/admin/reset-demo", tags=["admin"])
-def reset_demo(user: dict = Depends(admin_only)):
-    from .seed import seed_demo
-
-    if not is_sample():
-        raise HTTPException(404, "Not available.")
-    if not visit.get() and db.users.find_one({"demo": {"$ne": True}}):
-        raise HTTPException(409, "Real accounts exist in this database, so it will not be wiped.")
-    seed_demo(wipe=True)
     return {"ok": True}

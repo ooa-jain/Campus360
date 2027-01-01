@@ -53,7 +53,7 @@ def test_each_student_gets_only_their_own_login(live):
     logins = {p["email"]: p for p in made["created"]}
     assert made["mailed"] == 2 and set(got) == {"asha@example.com", "bina@example.com"}
     for to, text in got.items():
-        assert logins[to]["temporary_password"] in text and logins[to]["username"] in text and "/login/student" in text
+        assert logins[to]["temporary_password"] in text and logins[to]["username"] in text and f"Open {settings.site_url}\n" in text
         assert not any(p["temporary_password"] in text for other, p in logins.items() if other != to)
     assert "24TEST0001" in got["asha@example.com"] and "6-digit" not in got["bina@example.com"]   # without a register number there are no codes
     room = teacher.get(f"/api/classes/{made['class']['id']}").json()["students"]

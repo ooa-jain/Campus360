@@ -6,7 +6,7 @@ import { api, useAct } from '../lib/api'
 import { Field } from './common'
 
 type Way = 'off' | 'script' | 'smtp'
-type Settings = { on: boolean; way: Way; url: string; host: string; port: number; user: string; sender: string; has_secret: boolean; where: string; sample: boolean; left?: number | null }
+type Settings = { on: boolean; way: Way; url: string; host: string; port: number; user: string; sender: string; has_secret: boolean; where: string; left?: number | null }
 
 const WAYS: [Way, string, string][] = [
   ['script', 'Google Apps Script', 'A small script in a Google account sends the emails'],
@@ -27,7 +27,7 @@ export function MailCard() {
     <div className="card mt-6" id="email">
       <h3 className="flex items-center gap-2.5"><Mail size={20} aria-hidden /> Email <span className={`badge ${m.on ? 'approved' : ''}`}>{m.on ? 'On' : 'Off'}</span></h3>
       <p className="mt-1 max-w-2xl text-sm text-muted">{m.on ? `Emails go out ${by}. ` : 'No email goes out yet. '}Teachers hear when a student sends a request. Students get their login and their 6-digit sign-in codes. All other news is in the bell.</p>
-      {m.sample ? <p className="note mt-3">A practice visit never sends email.</p> : open ? <MailForm now={m} close={() => setOpen(false)} /> : <button type="button" className={`btn sm mt-4 ${m.on ? 'ghost' : ''}`} onClick={() => setOpen(true)}>{m.on ? 'Change the mail settings' : 'Set up email'}</button>}
+      {open ? <MailForm now={m} close={() => setOpen(false)} /> : <button type="button" className={`btn sm mt-4 ${m.on ? 'ghost' : ''}`} onClick={() => setOpen(true)}>{m.on ? 'Change the mail settings' : 'Set up email'}</button>}
       {m.on && !open && (
         <form className="mt-4 flex max-w-xl flex-wrap gap-2.5" onSubmit={e => { e.preventDefault(); act.mutate({ path: '/admin/mail/test', body: { to }, done: `Test email sent to ${to}` }) }}>
           <input className="input min-w-52 flex-1" type="email" required aria-label="Send a test email to" placeholder="Your email address" value={to} onChange={e => setTo(e.target.value)} />

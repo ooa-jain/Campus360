@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import timedelta
 from typing import NamedTuple
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import ValidationError
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
@@ -13,7 +13,7 @@ from pymongo.errors import DuplicateKeyError
 from . import classlist, mailer, sheets
 from .accounts import add_account, first_error, fresh_passwords, login_sheet, renew, step_apart
 from .config import academic_year, now_iso, today
-from .db import db, visit
+from .db import db
 from .directory import all_forums, brief, events_of, roles_in
 from .reference import SEMESTERS, year_of
 from .routes_calendar import usn_key
@@ -325,7 +325,7 @@ def read_list(body: SheetIn, class_id: str = "", teacher_id: str = "", user: dic
     }
 
 
-def save_rows(group: dict, good: list[tuple[int, ClassRow]], plan: list[Fate], errors: list[dict], request: Request, send_mail: bool) -> dict:
+def save_rows(group: dict, good: list[tuple[int, ClassRow]], plan: list[Fate], errors: list[dict], send_mail: bool) -> dict:
     """Makes an account for every new student. First passwords are returned once, here, and never stored in plain text."""
     ready = iter(fresh_passwords(sum(f.what == "new" for f in plan)))
     created, updated, joined = [], 0, []
@@ -357,14 +357,12 @@ def save_rows(group: dict, good: list[tuple[int, ClassRow]], plan: list[Fate], e
             errors.append({"row": i, "error": "Someone else already has this email or register number."})
     return {
         "class": {"id": group["_id"], "name": group["name"]}, "created": created, "updated": updated, "joined": joined,
-        "errors": sorted(errors, key=lambda e: e["row"]), "file": login_sheet(created, request) if created else "",
+        "errors": sorted(errors, key=lambda e: e["row"]), "file": login_sheet(created) if created else "",
         "mailed": mailer.send_logins(created) if send_mail else 0,
     }
 
 
 def ready_rows(raw: list[dict], group: dict, user: dict) -> tuple[list[tuple[int, ClassRow]], list[Fate], list[dict]]:
-    if visit.get() and len(raw) > 20:
-        raise HTTPException(422, "The practice account adds up to 20 students at a time.")
     good, errors = check(raw)
     same_spelling([r for _, r in good])
     return good, fates([r for _, r in good], group, user), errors
@@ -383,7 +381,7 @@ def name_for(d: dict) -> str:
 
 
 @router.post("/classes", status_code=201)
-def add_class(body: NewClassIn, request: Request, user: dict = Depends(staff_only)):
+def add_class(body: NewClassIn, user: dict = Depends(staff_only)):
     group = {"_id": "", **teacher_named(user, body.teacher_id)}
     good, plan, errors = ready_rows(body.rows, group, user)
     used = [r for (_, r), fate in zip(good, plan) if fate.what != "no"]
@@ -395,23 +393,23 @@ def add_class(body: NewClassIn, request: Request, user: dict = Depends(staff_onl
     db.classes.insert_one(group)
     if user["role"] == "admin" and group["teacher_id"]:
         notify([group["teacher_id"]], f"You are the class teacher of {group['name']}", f"/classes/{group['_id']}")
-    return save_rows(group, good, plan, errors, request, body.send_mail)
+    return save_rows(group, good, plan, errors, body.send_mail)
 
 
 @router.post("/classes/{class_id}/students", status_code=201)
-def add_students(class_id: str, body: RowsIn, request: Request, user: dict = Depends(staff_only)):
+def add_students(class_id: str, body: RowsIn, user: dict = Depends(staff_only)):
     group = find_class(user, class_id, change=True)
     if group is LOOSE:
         raise HTTPException(404, "This class is not one of yours.")
     good, plan, errors = ready_rows(body.rows, group, user)
-    return save_rows(group, good, plan, errors, request, body.send_mail)
+    return save_rows(group, good, plan, errors, body.send_mail)
 
 
 # ---- one student, and the sign-ins ----
 
 
 @router.post("/classes/{class_id}/logins")
-def new_logins(class_id: str, body: LoginsIn, request: Request, user: dict = Depends(staff_only)):
+def new_logins(class_id: str, body: LoginsIn, user: dict = Depends(staff_only)):
     """New first passwords: for the students named, or for everyone in the class who has not signed in yet."""
     group = find_class(user, class_id, change=True)
     who = {**in_class(group), "active": True, **({"_id": {"$in": body.student_ids}} if body.student_ids else {"must_change_password": True})}
@@ -419,7 +417,7 @@ def new_logins(class_id: str, body: LoginsIn, request: Request, user: dict = Dep
     if not people:
         raise HTTPException(404 if body.student_ids else 409, "This student is not in your class." if body.student_ids else "Everyone in this class has already signed in.")
     made = [{**login, **{k: s.get(k, "") for k in DETAILS}} for login, s in zip(renew(people), people)]
-    return {"created": made, "file": login_sheet(made, request), "mailed": mailer.send_logins(made) if body.send_mail else 0}
+    return {"created": made, "file": login_sheet(made), "mailed": mailer.send_logins(made) if body.send_mail else 0}
 
 
 @router.put("/students/{student_id}")

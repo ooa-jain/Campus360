@@ -2,7 +2,7 @@ import * as Popover from '@radix-ui/react-popover'
 import { Bell, LogOut } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { api, useAct, useMe, useMeta, useNotes, useSwitchPerson, type Role } from '../lib/api'
+import { api, useAct, useMe, useNotes, useSwitchPerson, type Role } from '../lib/api'
 import { fmtDate } from '../lib/utils'
 import { Avatar } from './Avatar'
 import { useDock } from './Dock'
@@ -15,7 +15,7 @@ export type Tab = [to: string, label: string, also?: string]
 export const isOn = (pathname: string, [to, , also]: Tab) => [to, also].some(a => a && (pathname === a || (a !== '/' && pathname.startsWith(`${a}/`))))
 
 export const tabs: Record<Role | 'guest', Tab[]> = {
-  guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/room', 'Student portal'], ['/faculty', 'Faculty desk'], ['/verify', 'Verify a letter']],
+  guest: [['/', 'Home'], ['/how-it-works', 'How it works'], ['/verify', 'Verify a letter']],
   student: [['/room', 'My room'], ['/calendar', 'BBA calendar', '/events'], ['/plans', 'My plans', '/absence'], ['/library', 'My library'], ['/forums', 'Forums'], ['/passport', 'My passport']],
   faculty: [['/room', 'My room'], ['/calendar', 'BBA calendar', '/events'], ['/classes', 'My classes', '/committees'], ['/plans', 'Plans'], ['/forums', 'Forums'], ['/faculty', 'Faculty desk'], ['/register', 'AoL register'], ['/insights', 'Insights']],
   forum: [['/room', 'My room'], ['/calendar', 'BBA calendar'], ['/events', 'Our events'], ['/forms', 'Forms'], ['/team', 'Our team'], ['/plans', 'Plans'], ['/forums', 'Forums']],
@@ -80,7 +80,7 @@ export function useSignOut() {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { data: me } = useMe()
-  const { data: meta } = useMeta()
+  const { pathname } = useLocation()
   const signOut = useSignOut()
   const opening = useOpening(), dock = useDock()
   const late = `transition-opacity duration-500 ${opening.shown ? '' : 'invisible opacity-0'}`
@@ -90,7 +90,6 @@ export default function Layout({ children }: { children: ReactNode }) {
       <div className="bg-navy py-2 text-[13px] text-[#dfe5f5]">
         <div className="wrap flex flex-wrap items-center gap-x-4 gap-y-1">
           <span>Center for Management Studies · BBA<span className="max-sm:hidden"> · Academic Year 2026–27</span></span>
-          {meta?.demo && <span className="sm:ml-auto">Sample account with made-up data. Do not enter real details</span>}
         </div>
       </div>
       <nav className="z-20 bg-paper/95 py-3 backdrop-blur max-md:sticky max-md:top-0 xl:sticky xl:top-0" aria-label="Main">
@@ -110,7 +109,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <Link to="/account" className="max-md:hidden flex items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-sm font-semibold"><Avatar user={me} size={22} /><span className={many ? 'xl:sr-only' : ''}>{me.name}</span></Link>
                 <button onClick={signOut} className="max-md:hidden rounded-full bg-surface p-2.5" aria-label="Sign out"><LogOut size={18} /></button>
               </>
-            ) : <><ThemeToggle /><Link to="/login" className="btn sm max-[350px]:hidden">Sign in</Link></>}
+            ) : <><ThemeToggle />{pathname !== '/' && !pathname.startsWith('/login') && <Link to="/" className="btn sm max-[350px]:hidden">Sign in</Link>}</>}
             {!dock && <SideMenu />}
           </div>
         </div>
@@ -119,7 +118,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       {opening.shown && <footer className="bg-navy py-8 text-[13px] text-[#aab4d2]">
         <div className="wrap flex flex-wrap justify-between gap-3">
           <span>JAIN (Deemed-to-be University) · Center for Management Studies · EAA &amp; AoL</span>
-          <span className="flex gap-5"><Link className="underline" to="/how-it-works">How it works</Link><Link className="underline" to="/verify">Verify a letter</Link></span>
+          <span className="flex flex-wrap gap-x-5 gap-y-2">{!me && <><Link className="underline" to="/login/faculty">Faculty sign-in</Link><Link className="underline" to="/login/forum">Forum sign-in</Link><Link className="underline" to="/login/admin">Admin</Link></>}<Link className="underline" to="/how-it-works">How it works</Link><Link className="underline" to="/verify">Verify a letter</Link></span>
         </div>
       </footer>}
     </>

@@ -5,17 +5,17 @@ import time
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
-from . import mailer, practice
-from .accounts import note_sign_in
+from . import mailer
+from .accounts import door, note_sign_in
 from .config import settings
-from .db import db, is_sample, visit
+from .db import db, is_sample
 from .routes_calendar import usn_key
 from .schemas import CodeAskIn, CodeIn, DemoLoginIn, LoginIn, PasswordIn
 from .security import COOKIE, LoginThrottle, hash_password, public_user, session_user, start_session, throttle, verify_password
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
-# The three sections of the sign-in page, and the admin page, which is separate. Which accounts belong in each.
+# Each kind of user has a sign-in page of their own. Students use the home page. Which accounts belong on each.
 SECTIONS = {"student": ("student",), "faculty": ("faculty",), "forum": ("forum",), "admin": ("admin",)}
 
 
@@ -29,19 +29,12 @@ def login(body: LoginIn, request: Request, response: Response):
     usn = ident.upper()
     ways = ({"email": ident}, {"username": ident}, {"usn": usn}, {"usn": usn.removeprefix("JUUG")}, {"usn": f"JUUG{usn}"})
     user = next(filter(None, (db.users.find_one(q) for q in ways)), None)
-    if not user and ident in practice.LOGINS and body.password == settings.demo_password:
-        # Never a real record: the visitor gets a copy of their own with made-up people. A real account of that name comes first.
-        if not settings.demo_mode:
-            visit.set(practice.start())   # start_session names this copy in the cookie
-        user = db.users.find_one({"_id": practice.LOGINS[ident]})
     if not verify_password(body.password, user and user["password"]) or not user["active"]:
         throttle.fail(key)
         raise HTTPException(401, "That sign-in did not match. Check your username and password.")
     if body.who and user["role"] not in SECTIONS[body.who]:
         right = next(name for name, roles in SECTIONS.items() if user["role"] in roles)
-        if "admin" in (right, body.who):
-            raise HTTPException(403, f"This account signs in on the {right.capitalize()} page. Open /login/{right} and try again.")
-        raise HTTPException(403, f"This account signs in under {right.capitalize()}. Choose {right.capitalize()} above and try again.")
+        raise HTTPException(403, f"This is a {right} account. It signs in at {door(right)}")
     throttle.clear(key)
     note_sign_in(user)
     start_session(response, user)
@@ -137,8 +130,6 @@ def me(user: dict = Depends(session_user)):
 
 @router.post("/logout", status_code=204)
 def logout(response: Response):
-    if visit.get():
-        practice.end(visit.get())
     response.delete_cookie(COOKIE, path="/")
 
 

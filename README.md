@@ -15,26 +15,16 @@ You need Python 3.12 or newer, Node 20 or newer, and MongoDB running (`winget in
 
 The site starts empty, with no sample data. To practise with made-up people, run `start.ps1 -Demo`. It uses its own database, `eaa_aol_practice`, and never touches real data. Without MongoDB on the computer, it keeps the practice data in memory until you stop it.
 
-### Demo login
+### Where people sign in
 
-In demo mode the sign-in page opens with one click as a student, a teacher, a forum or an admin. The same accounts also work with a password, `sample-pass-2026`:
-
-| Role | Sign in with |
+| Who | Address |
 |---|---|
-| Student | `student.a@example.com` |
-| Faculty | `faculty.a@example.com` |
-| Forum | `finance.forum` |
-| Admin | `admin@example.com` |
+| Students | the address of the site itself. Share this one with students |
+| Faculty | `/login/faculty` (or `/faculty-login`) |
+| Forums | `/login/forum` (or `/forum-login`) |
+| Academic office | `/login/admin` |
 
-The real site holds no made-up data and does not mention a demo. To show it to someone, give them one of these logins, with the password `sample-pass-2026`:
-
-| Role | Sign in with |
-|---|---|
-| Student | `demo.student` |
-| Faculty | `demo.faculty` |
-| Forum | `demo.forum` |
-
-Each sign-in gets a practice copy of its own with made-up people, kept in the server's memory and forgotten after two idle hours (`backend/app/practice.py`). It can never read or change real records, and two people do not see each other's changes.
+There are no sample logins and no sample data on the real site. Faculty add their own students under **My classes**. Made-up people exist only in the practice copy on your own computer (`start.ps1 -Demo`) and in the automatic tests, where every account has the password `sample-pass-2026`, for example `student.a@example.com`.
 
 Admin has a sign-in page of their own, `/login/admin`, and always signs in with a password. To create that login, or change its password, run this on the server in the git copy of the project:
 
@@ -71,7 +61,7 @@ These are off until `NOTICES_PER_DAY` is more than 0. The same script asks for i
 
 When they are on, the academic office opens an event and presses **Email this event**. Each event goes out once, and a student gets at most two in seven days. The emails wait in the database, so a restart loses none. Every email has a link to stop them, and students can also switch them off under **My account**. Logins and codes always come. **Admin, Event emails** shows what was sent, what waits and what failed, and gives the address for the bounce and complaint reports of Amazon SES (an HTTPS subscription in Amazon SNS). The portal stops writing to those students.
 
-Practice visits and the demo never send email.
+The practice copy never sends email.
 
 ## First sign-in
 
@@ -111,6 +101,9 @@ To try all of this first with made-up people, run `start.ps1 -Demo`.
 
 - **My classes** (`/classes`): a teacher sees one tab for each class at the top, here and in the room after signing in, with a **+** to add a class. The open tab shows only that class: its students below, and every forum at the side. Click a forum to see who from this class works in it, its coming events with who takes part, and who was at the past ones. A teacher who takes a subject in someone else's class can add that class too, to look at.
 - **Our team** (`/team`): the forum adds its own people and roles. Department and semester come from the student's record. Someone who is not in the portal yet is added by email, and linked when their class is uploaded.
+- **Department** (in Admin): the specializations, the format of the assessment plan, who is area chair and program coordinator, the faculty mapping and the timetable. The two lists are Excel files with a format to download. The mapping is shown first and saved only after a second click. It sends each request to the teacher of that section and subject. The timetable fills in the class times of a plan.
+- **Outside events**: an event that is not on the calendar goes to the area chair and the program coordinator first. They check the proof on the faculty desk and sign with the signature saved under My account. Then the teachers hear of it. With nobody chosen in Admin, the teacher checks the proof. The office can sign for someone who is away.
+- **Open elective and lessons**: tick "open elective" on a course in Admin. When a student changes it, the old and the new teacher are told. Teachers write the lessons covered on the missed days, and the student reads them in My library.
 - **Forum events** (`/events`): a forum chooses who an event is for, by semester, by specialization, or only its members. Those students are told in the bell. They take part, or volunteer for a job. The forum can add questions of its own, like a Google Form, and shares the event with a link. Someone who is not signed in sees the poster first, then signs in and comes back to the form. The answers are in the list and in the Excel.
 - The forum's coming events are tabs at the top of its room. The **+** opens the calendar, to choose a free day before adding an event.
 - **Approval** is optional. **Send for approval** shows the event to the faculty coordinator of the forum and to the academic office, and to no student. They approve it, correct it themselves, or ask for a change. The forum can also press **Post now** at any time without the approval. A form for the event can be shared while it waits.
@@ -207,6 +200,7 @@ Set `TEST_MONGO_URL` to run the tests on a real MongoDB instead of the in-memory
 | `backend/app/routes_calendar.py` | Calendar, committees and the earlier class lists |
 | `backend/app/routes_classes.py`, `classlist.py`, `sheets.py` | Classes, understanding a class list, reading and writing Excel files |
 | `backend/app/accounts.py` | Usernames, first passwords and the Excel to hand them out |
+| `backend/app/department.py`, `routes_department.py`, `routes_proofs.py` | Faculty mapping, timetable, and verifying outside events |
 | `backend/app/routes_forums.py`, `routes_events.py`, `directory.py` | Forums and their teams, events, sign-up, door, passport |
 | `backend/app/routes_teams.py`, `mailer.py`, `mail_script.py`, `mail_settings.py` | Festing teams, and email |
 | `backend/app/notices.py`, `routes_notices.py` | Event emails to students |

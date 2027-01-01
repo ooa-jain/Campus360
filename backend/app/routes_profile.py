@@ -13,8 +13,8 @@ from .schemas import ForumProfileIn, PictureIn, StaffProfileIn, StudentProfileIn
 from .security import current_user, forum_only, public_user, staff_only, student_only
 
 router = APIRouter(prefix="/api", tags=["profile"])
-Kind = Literal["photo", "id_card"]
-LARGEST = {"photo": 600_000, "id_card": 2_500_000}
+Kind = Literal["photo", "id_card", "signature"]
+LARGEST = {"photo": 600_000, "id_card": 2_500_000, "signature": 400_000}
 
 
 def jpeg(body: PictureIn, largest: int) -> bytes:
@@ -85,6 +85,8 @@ def save_picture(kind: Kind, body: PictureIn, user: dict = Depends(current_user)
     """The website shrinks every picture and turns it into a JPEG first, which also removes hidden details such as the place it was taken."""
     if kind == "id_card" and user["role"] != "student":
         raise HTTPException(403, "Only students upload an ID card.")
+    if kind == "signature" and user["role"] not in ("faculty", "admin"):
+        raise HTTPException(403, "Only faculty and the academic office upload a signature.")
     data = jpeg(body, LARGEST[kind])
     at = now_iso()
     db.files.replace_one({"_id": f"{user['_id']}:{kind}"}, {"_id": f"{user['_id']}:{kind}", "data": data, "at": at}, upsert=True)
@@ -99,8 +101,8 @@ def remove_picture(kind: Kind, user: dict = Depends(current_user)):
 
 @router.get("/people/{user_id}/{kind}")
 def picture(user_id: str, kind: Kind, user: dict = Depends(current_user)):
-    """Photos: the person and staff. ID cards: the student and the academic office only. Forum logos: everyone who is signed in."""
-    allowed = user_id == user["_id"] or user["role"] == "admin" or (kind == "photo" and user["role"] == "faculty")
+    """Photos: the person and staff. ID cards: the student and the academic office only. A signature: nobody but its owner, except on what was signed. Forum logos: everyone who is signed in."""
+    allowed = user_id == user["_id"] or (kind != "signature" and user["role"] == "admin") or (kind == "photo" and user["role"] == "faculty")
     if not allowed and not (kind == "photo" and db.users.find_one({"_id": user_id, "role": "forum"}, {"_id": 1})):
         raise HTTPException(404, "There is no picture here.")
     return show(f"{user_id}:{kind}")

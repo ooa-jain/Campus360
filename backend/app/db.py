@@ -1,5 +1,3 @@
-from contextvars import ContextVar
-
 from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
 
 from .config import settings, today
@@ -12,32 +10,12 @@ if in_memory:
 else:
     client = MongoClient(settings.mongo_url, serverSelectionTimeoutMS=8000)
 
-_real = client[settings.mongo_db]
-# Set for the length of one request when it comes from a sample account (see practice.py).
-visit: ContextVar = ContextVar("visit", default=None)
-
-
-class _Database:
-    """The real database, or the visitor's own practice copy when the request belongs to a sample account."""
-
-    def __getattr__(self, name: str):
-        return getattr(self._now(), name)
-
-    def __getitem__(self, name: str):
-        return self._now()[name]
-
-    @staticmethod
-    def _now():
-        here = visit.get()
-        return here.db if here else _real
-
-
-db = _Database()
+db = client[settings.mongo_db]
 
 
 def is_sample() -> bool:
-    """True when everything this request can see is made up."""
-    return settings.demo_mode or visit.get() is not None
+    """True when everything in the database is made up: a developer's own computer, never the real site."""
+    return settings.demo_mode
 
 
 def ensure_indexes() -> None:
@@ -52,6 +30,8 @@ def ensure_indexes() -> None:
         [("student_id", ASCENDING), ("month", ASCENDING), ("type", ASCENDING)], unique=True
     )
     db.memberships.create_index("keys")
+    db.teaching.create_index("code")
+    db.requests.create_index("trip")
     db.fest_teams.create_index("key")
     db.fest_teams.create_index("name_key")
     db.notifications.create_index([("user_id", ASCENDING), ("at", DESCENDING)])

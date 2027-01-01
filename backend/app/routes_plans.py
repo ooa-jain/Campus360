@@ -6,9 +6,8 @@ from fastapi import APIRouter, Depends
 from .config import today
 from .db import db
 from .directory import all_forums, brief, classes_of, events_of, forums_behind
-from .reference import STATUSES
 from .routes_classes import seen
-from .routes_requests import submit_by
+from .routes_requests import label, submit_by
 from .security import current_user, staff_only
 
 router = APIRouter(prefix="/api/plans", tags=["plans"])
@@ -52,8 +51,8 @@ def plans(user: dict = Depends(current_user)):
     return {
         "plans": [{
             "id": r["_id"], **{k: r.get(k) or "" for k in ("student_id", "student_name", "usn", "section", "event", "event_id", "date_from", "date_to", "status")},
-            "status_label": STATUSES[r["status"]], "subjects": [c["name"] for c in r["courses"]], "code": r["courses"][0]["code"],
-            "teachers": [{"id": c["faculty_id"], "name": c["faculty_name"]} for c in r["courses"]],
+            "status_label": label(r), "subjects": [c["name"] for c in r["courses"]], "code": r["courses"][0]["code"],
+            "teachers": [t for c in r["courses"] for t in c.get("teachers") or [{"id": c["faculty_id"], "name": c["faculty_name"]}]],
             "hours_required": r["hours_required"], "hours_logged": r["hours_logged"], "submit_by": r["plan_due"] or submit_by(r["date_from"]),
             "days": max(len(c.get("days") or []) for c in r["courses"]) or (date.fromisoformat(r["date_to"]) - date.fromisoformat(r["date_from"])).days + 1,
             "forum_ids": behind[r["_id"]], "class_id": group.get(r["student_id"], "none"), "open": user["role"] != "faculty" or user["_id"] in r["faculty_ids"],

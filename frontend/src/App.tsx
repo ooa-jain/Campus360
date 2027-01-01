@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Failed, Loading } from './components/common'
 import { Dock } from './components/Dock'
 import Layout from './components/Layout'
+import { lastDoor, signInPage } from './components/SignIn'
 import { useMe, type Role } from './lib/api'
 import Absence from './pages/Absence'
 import Account from './pages/Account'
@@ -44,7 +45,9 @@ function Guard({ roles, children }: { roles?: Role[]; children: React.ReactNode 
   if (me.isPending) return <Loading />
   if (me.isError) return <Failed error={me.error} retry={me.refetch} />
   // Whoever opens a link before signing in, such as the code at an event's door, comes back to it afterwards. Signing out starts afresh.
-  if (!me.data) return <Navigate to="/login" replace state={here.current ? null : { to: pathname + search + hash }} />
+  // Each kind of user signs in on a page of their own. When several may open this one, it is the kind that was here last.
+  const last = lastDoor(), door = !roles || roles.includes(last) ? last : roles[0]
+  if (!me.data) return <Navigate to={signInPage(door)} replace state={here.current ? null : { to: pathname + search + hash }} />
   here.current = true
   if (me.data.must_change_password && pathname !== '/account') return <Navigate to="/account" replace />
   if (roles && !roles.includes(me.data.role)) return <Navigate to="/room" replace />
@@ -74,12 +77,12 @@ export default function App() {
   const page = (
     <>
       <ScrollTop />
-      {/* Changing the kind of login keeps what was already typed. */}
-      <Boundary key={pathname.startsWith('/login') ? '/login' : pathname}><Suspense fallback={<Loading />}>
+      <Boundary key={pathname}><Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/login/:who?" element={<Login />} />
+          {(['faculty', 'forum', 'admin'] as const).map(who => <Route key={who} path={`/${who}-login`} element={<Navigate to={`/login/${who}`} replace />} />)}
           <Route path="/verify/:code?" element={<Verify />} />
           <Route path="/stop/:id/:code" element={<StopMail />} />
           <Route path="/room" element={<Guard><Room /></Guard>} />

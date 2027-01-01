@@ -113,6 +113,7 @@ class RequestIn(Body):
     courses: list[MissedIn] = Field(min_length=1, max_length=12)
     note: Blankable = ""
     proof: PictureIn | None = None   # that they are enrolled. Needed when the student adds their own event
+    oe_from: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] = ""   # the open elective the student had before, if it changed
 
     @field_validator("track")
     @classmethod
@@ -152,11 +153,16 @@ class PlanIn(Body):
     plan: Long   # one activity on each line
     due: date | None = None
     times: list[ClassTimeIn] = Field(default=[], max_length=121)   # when the missed classes are, from the teacher's timetable
+    lessons: Blankable = ""   # what is taught on the missed days. The teacher can also write it afterwards
 
 
 class PlanManyIn(PlanIn):
     """One plan for everyone who asked to go to the same event."""
     ids: list[Short] = Field(min_length=1, max_length=200)
+
+
+class LessonsIn(Body):
+    lessons: Long
 
 
 class ReasonIn(Body):
@@ -276,6 +282,7 @@ class CourseIn(Body):
     hours: int = Field(ge=1, le=60)
     faculty_id: Short
     semester: Semester = ""   # empty: for every semester
+    elective: bool = False   # an open elective. A student takes one at a time and can change it
 
 
 # ---- a teacher's class ----

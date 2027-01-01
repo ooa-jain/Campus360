@@ -7,10 +7,10 @@ def _step(who: str, title: str, text: str, output: str) -> dict:
 
 
 STEPS = [
-    _step("Student", "Pick your event", "Choose sports or a fest, then pick it from the college calendar. If it is not there, add it yourself.", "Event and dates"),
+    _step("Student", "Pick your event", "Choose sports or a fest, then pick it from the college calendar. If it is not there, add it yourself with proof, and the area chair and program coordinator verify it.", "Event and dates"),
     _step("Student", "Choose the classes", "Tick each subject you will miss, and the days you will miss it.", "Subjects and days"),
     _step("Student", "Send it a week before", "The request goes to the teacher of each subject, at least 7 days before the event.", "Request for each subject"),
-    _step("Faculty", "Approve and give activities", "The teacher approves and lists the activities to finish before the event.", "Activities for the subject"),
+    _step("Faculty", "Approve and give activities", "The teacher approves, lists the activities to finish before the event, and writes the lessons covered on the missed days.", "Activities for the subject"),
     _step("Student", "Do the activities", "Open the subject in My Library and mark each activity done, with the hours it took.", "Activities and hours"),
     _step("Student", "Submit 2 days before", "Send the finished work at least 2 days before the event. If it is late, the portal reminds you.", "Work submitted"),
     _step("Faculty", "Check the work", "The teacher completes the subject, or sends it back with what to fix.", "Feedback"),

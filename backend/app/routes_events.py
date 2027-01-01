@@ -13,7 +13,7 @@ from pymongo import ReturnDocument
 from . import mailer, sheets
 from .accounts import study
 from .config import now_iso, settings, today
-from .db import db, is_sample, visit
+from .db import db, is_sample
 from .directory import all_forums, brief, roles_in
 from .reference import CERTIFICATES, FORUM_COLORS, semester_of
 from .routes_classes import my_student, seen
@@ -600,8 +600,7 @@ def check_in(event_id: str, body: DoorIn, user: dict = Depends(student_only)):
         raise HTTPException(409, f"Check-in opens on the day of the event: {when(found)}.")
     if not fits(found["audience"], user, member):
         raise HTTPException(403, "This event is for other classes.")
-    here = visit.get()
-    key = (here.id if here else "", f"{event_id}:{user['_id']}")
+    key = ("", f"{event_id}:{user['_id']}")
     door_tries.check(key)
     # The code before this one still works, so a slow phone is not turned away.
     if not any(hmac.compare_digest(body.code, door_code(event_id, back)) for back in (0, 1)):

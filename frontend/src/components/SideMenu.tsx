@@ -33,7 +33,7 @@ export function SideMenu({ className = '', open, onOpen }: { className?: string;
             <DownloadApp className="btn sun" />
             {me
               ? <Dialog.Close className="btn ghost" onClick={signOut}><LogOut size={18} aria-hidden /> Sign out</Dialog.Close>
-              : <Dialog.Close asChild><NavLink className="btn" to="/login"><LogIn size={18} aria-hidden /> Sign in</NavLink></Dialog.Close>}
+              : <Dialog.Close asChild><NavLink className="btn" to="/"><LogIn size={18} aria-hidden /> Student sign-in</NavLink></Dialog.Close>}
           </div>
         </Dialog.Content>
       </Dialog.Portal>

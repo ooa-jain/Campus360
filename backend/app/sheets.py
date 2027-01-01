@@ -88,6 +88,8 @@ def read_table(data: bytes, columns: dict[str, str], required: tuple[str, ...]) 
         where: dict[str, int] = {}
         for row in sheet:
             heads = [text(c).lower() for c in row]
+            if any("@" in h for h in heads):   # a line with an address is a person, whatever words are in it
+                heads = []
             here: dict[str, int] = {}
             for key, pattern in columns.items():
                 for i, head in enumerate(heads):

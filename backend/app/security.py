@@ -9,7 +9,7 @@ import jwt
 from fastapi import Depends, HTTPException, Request, Response
 
 from .config import settings
-from .db import db, visit
+from .db import db
 
 COOKIE = "eaa_session"
 _N, _R, _P = 2**15, 8, 3
@@ -66,8 +66,6 @@ throttle = LoginThrottle("Too many failed sign-ins. Try again in 10 minutes.")
 def start_session(response: Response, user: dict) -> None:
     expires = datetime.now(timezone.utc) + timedelta(hours=settings.session_hours)
     claims = {"sub": user["_id"], "tv": user.get("token_version", 0), "exp": expires}
-    if visit.get():
-        claims["practice"] = visit.get().id
     token = jwt.encode(claims, settings.secret_key, algorithm="HS256")
     response.set_cookie(
         COOKIE, token, httponly=True, samesite="lax", secure=settings.cookie_secure,
@@ -81,9 +79,8 @@ def session_user(request: Request) -> dict:
         claims = jwt.decode(request.cookies.get(COOKIE, ""), settings.secret_key, algorithms=["HS256"])
     except jwt.PyJWTError:
         raise HTTPException(401, "Please sign in.")
-    here = visit.get()
-    if claims.get("practice") != (here.id if here else None):
-        raise HTTPException(401, "This practice visit has ended. Start a new one from the sign-in page.")
+    if "practice" in claims:   # from the time when the site had sample logins
+        raise HTTPException(401, "Please sign in.")
     user = db.users.find_one({"_id": claims["sub"]})
     if not user or not user["active"] or user.get("token_version", 0) != claims["tv"]:
         raise HTTPException(401, "Please sign in again.")
@@ -126,7 +123,7 @@ def mail_of(user: dict) -> str:
 def public_user(user: dict) -> dict:
     keys = (
         "role", "name", "email", "usn", "section", "semester", "department", "active", "class_name", "year", "academic_year",
-        "personal_email", "official_email", "employee_id", "photo", "id_card", "username", "degree", "specialization", "class_teacher_name",
+        "personal_email", "official_email", "employee_id", "photo", "id_card", "username", "degree", "specialization", "class_teacher_name", "signature", "oe",
     )
     if user["role"] == "forum":
         keys += ("tagline", "about", "contact", "link", "color", "coordinator_name")
@@ -144,5 +141,5 @@ def public_user(user: dict) -> dict:
         "guide_seen": bool(user.get("guide_seen")),
         "forums_asked": bool(user.get("forums_asked")),
         "event_emails": not user.get("mail_stop"),
-        "demo": visit.get() is not None,
+        "duties": user.get("duties") or [],
     }

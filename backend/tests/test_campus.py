@@ -9,6 +9,7 @@ from openpyxl import Workbook
 
 from app import routes_events, sheets
 from app.classlist import understand
+from app.config import settings
 from app.db import db
 from app.main import app
 
@@ -22,7 +23,7 @@ def test_each_section_takes_its_own_accounts():
                                ("faculty.a@example.com", "faculty", "faculty"), ("admin@example.com", "admin", "admin"), ("Finance.Forum", "forum", "forum")):
         assert sign_in(who, SAMPLE, section)[1]["role"] == role
     _, wrong = sign_in("student.a", SAMPLE, "faculty")
-    assert wrong["status"] == 403 and "Student" in wrong["detail"]
+    assert wrong["status"] == 403 and "student account" in wrong["detail"] and wrong["detail"].endswith(settings.site_url)
     # The right section is only given away to someone who knows the password.
     assert sign_in("student.a", "not-the-password", "faculty")[1]["status"] == 401
     assert sign_in("student.a", SAMPLE)[1]["status"] == 200

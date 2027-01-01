@@ -7,6 +7,7 @@ import { Failed, Field, Head, Loading, Modal, Stats } from '../components/common
 import { ForumMark } from '../components/ForumMark'
 import { Logins } from '../components/Logins'
 import { Big } from '../components/Motion'
+import { Timetable, UploadTimetable } from '../components/Timetable'
 import { ClassTabs } from '../components/TopTabs'
 import { UploadClass, type Saved } from '../components/UploadClass'
 import { api, useAct, useClasses, useClassForum, useClassPage, useForumRequests, useMe, useMeta, useTeachers, type ClassCard, type ClassDetail, type ClassForumEvent, type ClassStudent, type Classmate, type ForumRequest, type Login, type User } from '../lib/api'
@@ -74,7 +75,7 @@ function EditStudent({ s, classId, classes, onClose }: { s: ClassStudent; classI
           <Field label="Register number"><input {...bind('usn')} maxLength={40} required={!f.email} /></Field>
           <Field label="Username"><input {...bind('username')} maxLength={40} minLength={3} required={!!s.username} pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}" title="Letters, numbers, dots and dashes" autoCapitalize="none" spellCheck={false} /></Field>
           <Field label="Degree"><input {...bind('degree')} /></Field>
-          <Field label="Specialization"><input {...bind('specialization')} /></Field>
+          <Field label="Specialization"><input {...bind('specialization')} list="specialization-list" /><datalist id="specialization-list">{meta?.specializations.map(s => <option key={s} value={s} />)}</datalist></Field>
           <Field label="Class"><input {...bind('class_name')} /></Field>
           <Field label="Section"><input {...bind('section')} /></Field>
           <Field label="Semester"><select {...bind('semester')}><option value="">Not known</option>{[...(f.semester && !meta?.semesters.includes(f.semester) ? [f.semester] : []), ...(meta?.semesters ?? [])].map(x => <option key={x}>{x}</option>)}</select></Field>
@@ -308,6 +309,7 @@ function OneClass({ id, admin, classes, teachers, onSaved }: { id: string; admin
         </div>
         <div className="min-w-0"><AllForums c={c} open={forum} onOpen={openForum} /></div>
       </div>
+      {!loose && <section className="card mt-6"><h3>Timetable</h3><p className="mt-1 mb-4 text-sm text-muted">Upload it at least 3 weeks before the classes start. Plans for missed classes then get the right times.</p><UploadTimetable /><Timetable classId={c.id} /></section>}
       {form === 'add' && <Modal wide title={`Add students to ${c.name}`} onClose={() => setForm(null)}><UploadClass into={c} onSaved={s => { setForm(null); onSaved(s) }} /></Modal>}
       {form === 'edit' && <EditClass c={c} teachers={admin ? teachers : undefined} onClose={() => setForm(null)} onGone={() => navigate('/classes')} />}
     </>

@@ -105,22 +105,22 @@ def send_code(student: dict, code: str, minutes: int) -> None:
     _try(mail_of(student), f"{code} is your Campus360 code", text)
 
 
-def send_logins(people: list[dict]) -> int:
-    """Emails students their own first login, and nobody else's. Returns how many have an address."""
+def send_logins(people: list[dict], who: str = "student") -> int:
+    """Emails students or faculty their own first login, and nobody else's. Returns how many have an address."""
     if not is_on() or is_sample():
         return 0
     to = [p for p in people if "@" in p["email"]]
     if to:
         db.users.update_many({"_id": {"$in": [p["id"] for p in to]}}, {"$set": {"login_mail": "waiting"}})
-        _queue.submit(_logins, to)
+        _queue.submit(_logins, to, who)
     return len(to)
 
 
-def _login_text(p: dict) -> str:
-    page = f"{settings.site_url.rstrip('/')}/login/student"
+def _login_text(p: dict, who: str = "student") -> str:
+    page = settings.site_url.rstrip("/") + ("" if who == "student" else f"/login/{who}")
     by_code = [
-        "The easy way: choose \"Email me a code\", then type this email address and your register number (USN).", f"We send you a 6-digit code to sign in with. Your register number is {p['usn']}.", "", "Or use your password:",
-    ] if p["usn"] else []
+        "The easy way: type this email address and your register number (USN), and press \"Email me a code\".", f"We send you a 6-digit code to sign in with. Your register number is {p['usn']}.", "", "Or use your password:",
+    ] if p["usn"] and who == "student" else []
     return "\n".join([
         f"Hello {' '.join(p['name'].split())},", "", "Your Campus360 account is ready.", "", f"Open {page}", "", *by_code,
         f"Username: {p['username'] or p['email']}", f"First password: {p['temporary_password']}", "",
@@ -128,7 +128,7 @@ def _login_text(p: dict) -> str:
     ])
 
 
-def _logins(people: list[dict]) -> None:
+def _logins(people: list[dict], who: str = "student") -> None:
     """A whole class goes out over one connection. A new one is made when the mail server hangs up."""
     left = list(people)
     while left:
@@ -138,7 +138,7 @@ def _logins(people: list[dict]) -> None:
                 while left:
                     p = left[0]
                     try:
-                        server.send_message(compose(p["email"], "Your Campus360 login", _login_text(p)))
+                        server.send_message(compose(p["email"], "Your Campus360 login", _login_text(p, who)))
                         state = "sent"
                     except (smtplib.SMTPServerDisconnected, smtplib.SMTPAuthenticationError):   # the same for everybody
                         raise

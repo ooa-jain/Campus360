@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 export type Role = 'student' | 'faculty' | 'forum' | 'admin'
 export type User = {
   id: string; role: Role; name: string; email: string; usn: string | null; section: string | null
-  semester: string | null; department: string | null; active: boolean; must_change_password: boolean; has_password: boolean; demo: boolean
+  semester: string | null; department: string | null; active: boolean; must_change_password: boolean; has_password: boolean; duties: string[]; signature?: string | null; oe?: string | null
   class_name: string | null; year: string | null; academic_year: string | null; personal_email: string | null; official_email: string | null
   employee_id: string | null; photo: string | null; id_card: string | null; profile_done: boolean; guide_seen: boolean; event_emails: boolean
   username: string | null; degree: string | null; specialization: string | null; class_teacher_name: string | null; forums_asked: boolean
@@ -15,9 +15,9 @@ export type Step = { who: string; title: string; text: string; output: string }
 export type Meta = {
   steps: Step[]; tracks: string[]; outcomes: Record<string, string>; pillars: Record<string, string>
   statuses: Record<string, string>; recognitions: Record<string, string>; demo: boolean; in_memory: boolean; today: string
-  mail: boolean; event_kinds: Record<string, string>; forum_roles: string[]; forum_colors: string[]; semesters: string[]
+  mail: boolean; event_kinds: Record<string, string>; forum_roles: string[]; forum_colors: string[]; semesters: string[]; specializations: string[]
 }
-export type Course = { code: string; name: string; concept: string; assessment: string; hours: number; faculty_id: string; faculty_name: string; semester?: string; mine?: boolean }
+export type Course = { code: string; name: string; concept: string; assessment: string; hours: number; faculty_id: string; faculty_name: string; semester?: string; mine?: boolean; elective?: boolean }
 export type Missed = Course & { days: string[] }
 export type Work = { id: string; date: string; hours: number; note: string; link: string; activity?: number | null }
 export type Status = 'requested' | 'planned' | 'submitted' | 'approved' | 'declined' | 'withdrawn'
@@ -31,8 +31,12 @@ export type Req = {
   returned: string; feedback: string; reviewed_by: string; outcomes: string[]; reflection: string
   timeline: { at: string; by: string; role: string; action: string; note: string }[]
   times: ClassTime[]
+  class_times: ClassTime[]   // from the uploaded timetable, for the teacher to confirm
+  lessons: string; waiting_for: string[]; checks: { duty: string; title: string; by: string; at: string }[]
+  oe_change: { from: string; from_name: string; to: string; to_name: string } | null
   who?: Who | null; class_id?: string   // only for staff
 }
+export type Department = { specializations: string[]; plan_template: string; area_chair: string[]; program_coordinator: string[]; teaching: number; timetable: number }
 /** When a missed class is, from the teacher's timetable. */
 export type ClassTime = { day: string; time_from: string; time_to: string }
 export type Who = {
@@ -181,6 +185,7 @@ export const useFestTeams = () => get<FestMember[]>(['fest-teams'], '/fest-teams
 export const usePlans = () => get<PlanBoard>(['plans'], '/plans')
 export const useTeachers = (on = true) =>
   useQuery({ queryKey: ['users'], queryFn: () => api<User[]>('/admin/users'), enabled: on, select: all => all.filter(u => u.role === 'faculty' && u.active) })
+export const useDepartment = (on = true) => get<Department>(['department'], '/department', on)
 export const useNotes = () =>
   useQuery({ queryKey: ['notes'], queryFn: () => api<Note[]>('/notifications'), refetchInterval: 60_000 })
 
@@ -190,7 +195,7 @@ export function useSwitchPerson() {
   return (to: User | null) => {
     qc.removeQueries({ predicate: q => !['me', 'meta'].includes(String(q.queryKey[0])) })
     qc.setQueryData(['me'], to)
-    qc.invalidateQueries({ queryKey: ['meta'] })   // says whether this is sample data
+    qc.invalidateQueries({ queryKey: ['meta'] })   // says what this person may use
   }
 }
 
