@@ -1,20 +1,22 @@
 import smtplib
+from dataclasses import replace
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import ValidationError
 
-from . import mailer
+from . import mail_settings, mailer
 from .accounts import create_user, first_error, login_sheet, renew
 from .config import settings, today
 from .db import db, in_memory, is_sample, visit
+from .mail_settings import Way
 from .reference import EVENT_KINDS, FORUM_COLORS, FORUM_ROLES, LATER_TRACKS, OUTCOMES, PILLARS, RECOGNITIONS, SEMESTERS, STATUSES, STEPS, TRACKS, semester_of
 from .routes_calendar import remind
 from .routes_classes import find_class, in_class
 from .routes_events import remind_events
 from .routes_register import last_friday
 from .routes_requests import COURSE_KEYS, remind_work
-from .schemas import ActiveIn, CourseIn, MailTestIn, UserIn, UsersIn
+from .schemas import ActiveIn, CourseIn, MailSettingsIn, MailTestIn, UserIn, UsersIn
 from .security import academic, admin_only, current_user, public_user, staff_only
 
 router = APIRouter(prefix="/api")
@@ -173,22 +175,59 @@ def delete_course(code: str, user: dict = Depends(admin_only)):
 
 @router.get("/admin/mail", tags=["admin"])
 def mail_status(user: dict = Depends(admin_only)):
-    return {"on": mailer.is_on() and not is_sample(), "sender": "" if is_sample() else "the Google account of the mail script" if mailer.by_script() else settings.mail_from}
+    """Everything but the key or password."""
+    way = Way("off") if is_sample() else mail_settings.current()
+    return {
+        "on": way.way != "off", "way": way.way, "url": way.url, "host": way.host, "port": way.port, "user": way.user, "sender": way.sender,
+        "has_secret": bool(way.secret), "where": way.where, "sample": is_sample(),
+    }
+
+
+def mail_trouble(e: Exception, script: bool) -> HTTPException:
+    if isinstance(e, smtplib.SMTPAuthenticationError):
+        return HTTPException(409, "The script refused the key. Run setup in the script again and copy the key from the log." if script else "The mail server refused the login or password. Gmail needs an app password.")
+    if script and isinstance(e, smtplib.SMTPServerDisconnected):
+        return HTTPException(409, "The daily limit of the Google account is reached. Try again tomorrow.")
+    if script:
+        return HTTPException(409, f"The script did not answer as it should ({type(e).__name__}). In the script, Deploy must say Execute as: Me, and Who has access: Anyone.")
+    return HTTPException(409, f"The mail server cannot be used ({type(e).__name__}). Check its name and the port.")
+
+
+@router.put("/admin/mail", tags=["admin"])
+def save_mail(body: MailSettingsIn, user: dict = Depends(admin_only)):
+    """Tries the new settings first. When they do not work, the present ones stay."""
+    if is_sample():
+        raise HTTPException(409, "A practice visit cannot change the email settings.")
+    left = None
+    if body.way == "server":
+        mail_settings.forget()
+    elif body.way == "off":
+        mail_settings.keep(Way("off"), user["_id"])
+    else:
+        new = Way(body.way, url=body.url, secret=body.secret) if body.way == "script" else Way("smtp", host=body.host, port=body.port, user=body.user, sender=body.sender, secret=body.secret)
+        if not new.secret:
+            # The present key or password is only used again at the same place. Otherwise it could be sent to a stranger.
+            old = mail_settings.current()
+            if (old.way, old.url, old.host, old.port, old.user) != (new.way, new.url, new.host, new.port, new.user) or not old.secret:
+                raise HTTPException(422, "Type the key of the script." if body.way == "script" else "Type the password of the mail account.")
+            new = replace(new, secret=old.secret)
+        try:
+            left = mailer.check(new)
+        except (OSError, smtplib.SMTPException, ValueError) as e:
+            raise mail_trouble(e, body.way == "script") from None
+        mail_settings.keep(new, user["_id"])
+    return {**mail_status(user), "left": left}
 
 
 @router.post("/admin/mail/test", tags=["admin"])
 def mail_test(body: MailTestIn, user: dict = Depends(admin_only)):
     """Sends one email now and says what went wrong, if something did."""
     if is_sample() or not mailer.is_on():
-        raise HTTPException(409, "Email is not set up yet. Run bash deploy/settings.sh on the server.")
+        raise HTTPException(409, "Email is not set up yet.")
     try:
         mailer.deliver(body.to, "Campus360 can send email", "This is a test. Teachers will get an email like this when a student sends a request.")
-    except smtplib.SMTPAuthenticationError:
-        raise HTTPException(409, "The mail script refused the key. Run bash deploy/settings.sh on the server." if mailer.by_script() else "The mail server refused the username or password. Gmail needs an app password.") from None
     except (OSError, smtplib.SMTPException) as e:
-        if mailer.by_script():
-            raise HTTPException(409, f"The mail script did not send it: {e if isinstance(e, smtplib.SMTPServerDisconnected) else type(e).__name__}. Check that Who has access is set to Anyone.") from None
-        raise HTTPException(409, f"The email could not be sent ({type(e).__name__}). Check the mail server and the port.") from None
+        raise mail_trouble(e, mailer.by_script()) from None
     return {"ok": True}
 
 

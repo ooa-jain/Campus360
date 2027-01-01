@@ -157,7 +157,7 @@ def test_the_office_tries_the_email(as_user, post, monkeypatch):
     admin, body = as_user("admin-a"), {"to": "office@example.com"}
     assert admin.get("/api/admin/mail").json()["on"] is False and admin.post("/api/admin/mail/test", json=body).status_code == 409
     monkeypatch.setattr(settings, "demo_mode", False)
-    assert admin.get("/api/admin/mail").json() == {"on": True, "sender": "office@example.com"}
+    assert {"on": True, "sender": "office@example.com", "where": "server"}.items() <= admin.get("/api/admin/mail").json().items()
     assert admin.post("/api/admin/mail/test", json=body).status_code == 200 and len(letters(post)) == 1
     assert as_user_refused(admin)
 

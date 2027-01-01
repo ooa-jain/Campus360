@@ -41,6 +41,7 @@ hide MONGO_URL "Connection string, starts with mongodb+srv://"
 ask MONGO_DB "Database name"
 echo
 echo "== Email to teachers, and login codes to students"
+echo "   What the academic office has set in the portal, under Admin, Email, is used first."
 echo "   1 = a mail account or mail service   2 = a Google Apps Script (see deploy/mail.gs)"
 WAY=1; [ -z "$(now MAIL_SCRIPT_URL)" ] || WAY=2
 read -r -p "Which one [$WAY]: " PICK || true

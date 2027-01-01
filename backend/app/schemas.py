@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from typing import Annotated, Literal
 
@@ -235,6 +236,32 @@ class ActiveIn(Body):
 
 class MailTestIn(Body):
     to: Email
+
+
+class MailSettingsIn(Body):
+    way: Literal["off", "script", "smtp", "server"]   # server: back to what is in backend/.env
+    url: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+    host: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=200)] = ""
+    port: Literal[465, 587, 2465, 2587] = 587
+    user: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    sender: Email | Literal[""] = ""
+    secret: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = Field(default="", repr=False)   # empty keeps the present one
+
+    @model_validator(mode="after")
+    def complete(self):
+        if self.way == "script":
+            if "/edit" in self.url or "/home/projects/" in self.url:
+                raise ValueError("This is the link of the editor. In the script, press Deploy, New deployment, Web app, and copy the URL that ends in /exec")
+            if not re.fullmatch(r"https://script\.google\.com/[\w./-]+/exec", self.url):
+                raise ValueError("The Web app URL starts with https://script.google.com/ and ends in /exec")
+        if self.way == "smtp":
+            if not re.fullmatch(r"([a-z0-9-]+\.)+[a-z]{2,}", self.host):
+                raise ValueError("Write the mail server, such as smtp.gmail.com")
+            if not self.user:
+                raise ValueError("Write the login of the mail account")
+            if not self.sender:
+                raise ValueError("Write the email address that people see as the sender")
+        return self
 
 
 class EventMailIn(Body):

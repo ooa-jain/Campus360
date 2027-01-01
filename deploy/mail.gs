@@ -8,7 +8,8 @@
  * 4. Press Deploy, New deployment, and choose the type Web app. Execute as: Me. Who has access: Anyone.
  *    "Anyone" is needed because the server has no Google account. Without the key nobody can send.
  * 5. Copy the Web app URL. It ends in /exec.
- * 6. On the server, run: bash deploy/settings.sh   It asks for the URL and the key.
+ * 6. In Campus360, sign in as the academic office and open Admin, Email, Set up email. Put in the URL and the key.
+ * 7. Share this project with nobody. Whoever can edit it can read the key.
  *
  * Never write the key in this file. It stays in the project settings, under Script properties.
  * If somebody else has seen the key, run "newKey" and then step 6 again.

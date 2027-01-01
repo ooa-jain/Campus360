@@ -52,15 +52,17 @@ It asks for the MongoDB connection string and the mail account, checks that both
 
 Teachers get an email when a student asks to miss a class or to be confirmed in a forum. Students get two kinds of email: their own login when a teacher adds the class, and the 6-digit code they sign in with. Everything else they see in the bell, unless event emails are switched on (see below). **Admin, Email** says whether it is on and sends a test.
 
+The academic office can also set the email in the portal, under **Admin, Email**: a Google Apps Script, a mail account, or off. New settings are tried first, and the present ones stay when they do not work. What is set there is used instead of `backend/.env`. The key or password is kept encrypted in the database and never shown again. It can only be opened with `SECRET_KEY`, so type it again after that changes.
+
 The mail account has a daily limit. Gmail allows about 500 emails a day and Google Workspace about 2,000, and the logins and the codes count towards it. When the limit is reached, students can still sign in with their password.
 
 ### Email through a Google Apps Script
 
-Instead of a mail account, a small script in Google can send the emails. Open `deploy/mail.gs`: the steps are at the top of it. Then run `bash deploy/settings.sh` and choose 2. It asks for the Web app URL and the key that the script made, and checks both.
+Instead of a mail account, a small script in Google can send the emails. Open `deploy/mail.gs`: the steps are at the top of it. Then put the Web app URL and the key that the script made in **Admin, Email**, or run `bash deploy/settings.sh` and choose 2. Both are checked.
 
 - The emails come from the Google account that owns the script. Use an office account.
 - An ordinary Gmail account can email 100 people a day this way, and Google Workspace 1,500. Google can change this.
-- The URL alone cannot send anything. The key stays in the script's properties and in `backend/.env`, never in GitHub.
+- The URL alone cannot send anything. Never put the key in GitHub or a chat.
 - Event emails to students do not go this way.
 
 ### Event emails to students
@@ -206,7 +208,7 @@ Set `TEST_MONGO_URL` to run the tests on a real MongoDB instead of the in-memory
 | `backend/app/routes_classes.py`, `classlist.py`, `sheets.py` | Classes, understanding a class list, reading and writing Excel files |
 | `backend/app/accounts.py` | Usernames, first passwords and the Excel to hand them out |
 | `backend/app/routes_forums.py`, `routes_events.py`, `directory.py` | Forums and their teams, events, sign-up, door, passport |
-| `backend/app/routes_teams.py`, `mailer.py`, `mail_script.py` | Festing teams, and email |
+| `backend/app/routes_teams.py`, `mailer.py`, `mail_script.py`, `mail_settings.py` | Festing teams, and email |
 | `backend/app/notices.py`, `routes_notices.py` | Event emails to students |
 | `backend/app/routes_forms.py` | Forms with a link, and their answers |
 | `backend/app/routes_plans.py` | Plans by faculty, by student and by forum |

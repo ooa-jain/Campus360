@@ -232,7 +232,7 @@ def _work() -> None:
 def start() -> None:
     """When the site starts. An email that was on its way when it stopped is sent again, because it may not have left."""
     _ending.clear()
-    if is_on():
+    if settings.notices_per_day > 0 and not is_sample():   # email itself can be switched on later, in the portal
         db.mails.update_many({"state": "sending"}, {"$set": {"state": "waiting"}})
         threading.Thread(target=_work, name="notices", daemon=True).start()
 

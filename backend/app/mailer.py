@@ -2,7 +2,7 @@
 
 All other news for students stays in the bell. Event notices, when they are switched on, are in notices.py.
 
-It is off until SMTP_HOST and MAIL_FROM, or MAIL_SCRIPT_URL and MAIL_SCRIPT_KEY, are in backend/.env. An email that cannot be sent never stops the request itself.
+It is off until the academic office sets it under Admin, Email, or it is in backend/.env (see mail_settings.py). An email that cannot be sent never stops the request itself.
 """
 import logging
 import smtplib
@@ -15,6 +15,7 @@ from email.message import EmailMessage
 from . import mail_script
 from .config import settings
 from .db import db, is_sample
+from .mail_settings import Way, current
 from .security import mail_of
 
 log = logging.getLogger("uvicorn.error")
@@ -25,36 +26,47 @@ END = ["", "Campus360, Center for Management Studies"]
 
 
 def by_script() -> bool:
-    return bool(settings.mail_script_url and settings.mail_script_key)
+    return current().way == "script"
 
 
 def is_on() -> bool:
-    return by_script() or bool(settings.smtp_host and settings.mail_from)
+    return current().way != "off"
 
 
 def compose(to: str, subject: str, text: str) -> EmailMessage:
     message = EmailMessage(policy=LINES)
-    message["From"], message["To"] = f"Campus360 <{settings.mail_from}>", to
+    message["From"], message["To"] = f"Campus360 <{current().sender}>", to
     message["Subject"] = " ".join(subject.split())[:180]   # a line break in an event's name must not become a new heading
     message.set_content(text)
     return message
 
 
 @contextmanager
-def mail_server():
-    if by_script():   # Google writes the sender itself: the account that owns the script
-        yield mail_script.ScriptServer(settings.mail_script_url, settings.mail_script_key)
+def mail_server(way: Way | None = None):
+    way = way or current()
+    if way.way == "off":
+        raise OSError("Email is off")
+    if way.way == "script":   # Google writes the sender itself: the account that owns the script
+        yield mail_script.ScriptServer(way.url, way.secret)
         return
-    if settings.smtp_port == 465:
-        server = smtplib.SMTP_SSL(settings.smtp_host, 465, timeout=20)
+    if way.port in (465, 2465):
+        server = smtplib.SMTP_SSL(way.host, way.port, timeout=20)
     else:
-        server = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=20)
+        server = smtplib.SMTP(way.host, way.port, timeout=20)
     with server:
-        if settings.smtp_port != 465:
+        if way.port not in (465, 2465):
             server.starttls()
-        if settings.smtp_user:
-            server.login(settings.smtp_user, settings.smtp_password)
+        if way.user:
+            server.login(way.user, way.secret)
         yield server
+
+
+def check(way: Way) -> int | None:
+    """Signs in without sending anything. A script also says how many people it can still email today."""
+    if way.way == "script":
+        return int(mail_script.ask(way.url, way.secret, check=True).get("left", 0))
+    with mail_server(way):
+        return None
 
 
 def deliver(to: str, subject: str, text: str) -> None:
